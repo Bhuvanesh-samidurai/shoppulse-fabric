@@ -87,13 +87,14 @@ def table_constraints(path):
     return {k.split(".", 2)[2]: v for k, v in props.items() if k.startswith("delta.constraints.")}
 
 
-def conform(df, schema, constraints, checks=None):
+def conform(df, schema, constraints, checks=None, keep=()):
     """Cast df to schema and split it. Returns (good, bad); bad has an extra `_reason` column.
-    `constraints` are SQL strings on the cast columns; `checks` are boolean Columns on df (e.g. FK flags)."""
+    `constraints` are SQL strings on the cast columns; `checks` are boolean Columns on df (e.g. FK flags).
+    `keep` columns of df are passed through unchanged (the caller drops them before writing)."""
     checks = checks or {}
     cast = [F.col(f.name).cast(f.dataType).alias(f.name) for f in schema]
     flags = [F.coalesce(c, F.lit(False)).alias(f"_chk_{n}") for n, c in checks.items()]
-    df = df.select(*cast, *flags)
+    df = df.select(*cast, *[F.col(k) for k in keep], *flags)
     reasons = [F.when(F.col(f.name).isNull(), F.lit(f"{f.name} is NULL")) for f in schema if not f.nullable]
     reasons += [F.when(~F.coalesce(F.expr(e), F.lit(False)), F.lit(f"check {n} failed")) for n, e in constraints.items()]
     reasons += [F.when(~F.col(f"_chk_{n}"), F.lit(f"check {n} failed")) for n in checks]
@@ -135,9 +136,9 @@ def apply(src, checks, target_path, quarantine_path, key, run_id):
     return {"rows_in": n_in, "quarantined": n_bad, "inserted": ins, "updated": upd, "deleted": dele}
 
 
-def log_run(ctx, table, started, status, rows_in=None, rows_out=None, rows_q=None, error=None):
+def log_run(ctx, table, started, status, rows_in=None, rows_out=None, rows_q=None, error=None, watermark=None):
     row = [(ctx.run_id, table, ctx.notebook, ctx.env, started, dt.datetime.now(dt.UTC).replace(tzinfo=None),
-            status, rows_in, rows_out, rows_q, None, error)]
+            status, rows_in, rows_out, rows_q, watermark, error)]
     spark.createDataFrame(row, spark.read.format("delta").load(ctx.run_log).schema) \
         .write.format("delta").mode("append").save(ctx.run_log)
 
@@ -163,12 +164,105 @@ def load_table(ctx, table, build, key):
 
 # CELL ********************
 
+# Incremental, insert-only loads for immutable events (#36).
+# - Reads Bronze rows with _ingested_at after the watermark of the last succeeded run minus OVERLAP.
+# - Inserts keys not yet in Silver (events never change; a replayed or overlapping event is a no-op).
+# - A row that fails ONLY foreign-key checks (its order or product is not in Silver yet) is deferred: not
+#   quarantined, and the watermark stays at or before it, so the next run reads it again. After DEFER_FOR it
+#   is quarantined like any other bad row.
+OVERLAP = dt.timedelta(minutes=10)
+DEFER_FOR = dt.timedelta(hours=24)
+TS_COL = "_ingested_at"
+
+
+def last_watermark(run_log_path, table):
+    """Watermark of the most recent succeeded run for table (not the max: a deferral may move it back)."""
+    row = (spark.read.format("delta").load(run_log_path)
+           .filter((F.col("target_table") == table) & (F.col("status") == "succeeded") & F.col("watermark").isNotNull())
+           .orderBy(F.col("ended_at").desc()).select("watermark").first())
+    return dt.datetime.fromisoformat(row[0]) if row else None
+
+
+def _insert_new(df, path, merge_on):
+    """Insert rows whose key is not in path (creates path if missing). Returns rows inserted."""
+    if not DeltaTable.isDeltaTable(spark, path):
+        df.write.format("delta").save(path)
+        return spark.read.format("delta").load(path).count()
+    target = DeltaTable.forPath(spark, path)
+    before = target.history(1).select("version").first()[0]
+    on = " AND ".join(f"t.`{k}` = s.`{k}`" for k in merge_on)
+    target.alias("t").merge(df.alias("s"), on).whenNotMatchedInsertAll().execute()
+    last = target.history(1).select("version", "operationMetrics").first()
+    return 0 if last["version"] == before else int((last["operationMetrics"] or {}).get("numTargetRowsInserted", 0))
+
+
+def incremental_apply(src, checks, target_path, quarantine_path, key, merge_on, run_id, now):
+    """conform + defer/quarantine + insert-only MERGE. Returns metrics incl. the new watermark (datetime or None)."""
+    schema = spark.read.format("delta").load(target_path).schema
+    src = src.withColumn("_updated_at", F.current_timestamp()).withColumn("_run_id", F.lit(run_id)).cache()
+    good, bad = conform(src, schema, table_constraints(target_path), checks, keep=(TS_COL,))
+    fk_only = F.forall(F.split("_reason", "; "), lambda r: r.startswith("check fk_"))
+    bad = bad.withColumn("_defer", fk_only & (F.col(TS_COL) > F.lit(now - DEFER_FOR))).cache()
+    deferred, quarantined = bad.filter("_defer"), bad.filter("NOT _defer").drop("_defer")
+    n_in, n_def, n_q = src.count(), deferred.count(), quarantined.count()
+    max_ts = src.agg(F.max(TS_COL)).first()[0]
+    min_def = deferred.agg(F.min(TS_COL)).first()[0]
+    if n_q:
+        _insert_new(quarantined.dropDuplicates(key), quarantine_path, key)
+    inserted = _insert_new(good.drop(TS_COL).dropDuplicates(key), target_path, merge_on)
+    src.unpersist()
+    bad.unpersist()
+    return {"rows_in": n_in, "inserted": inserted, "deferred": n_def, "quarantined": n_q,
+            "watermark": min_def if min_def is not None else max_ts}
+
+
+def load_incremental(ctx, table, source_table, build, key, merge_on):
+    """Load silver.<table> from bronze.<source_table>: build(bronze_slice) returns (DataFrame, checks)."""
+    started = dt.datetime.now(dt.UTC).replace(tzinfo=None)
+    target = f"silver.{table}"
+    try:
+        wm = last_watermark(ctx.run_log, target)
+        src = ctx.bronze_table(source_table)
+        if wm:
+            src = src.filter(F.col(TS_COL) > F.lit(wm - OVERLAP))
+        df, checks = build(src)
+        m = incremental_apply(df, checks, ctx.silver_path(table), ctx.silver_path(f"_quarantine_{table}"),
+                              key, merge_on, ctx.run_id, started)
+        new_wm = m["watermark"] or wm
+        log_run(ctx, target, started, "succeeded", m["rows_in"], m["inserted"], m["quarantined"],
+                watermark=new_wm.isoformat() if new_wm else None)
+        return {"table": target, **m, "watermark": str(new_wm)}
+    except Exception as e:
+        log_run(ctx, target, started, "failed", error=str(e)[:2000])
+        raise
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
 # Transforms: Bronze DataFrames in, (Silver-shaped DataFrame, extra checks) out.
 
+# WMS event type -> sign of the stock movement (contract: + receipt/return, - pick/adjust down; PACK and SHIP
+# move nothing). An unknown type gives a NULL quantity_signed, so the row is quarantined.
+MOVEMENT_SIGN = {"GOODS_RECEIPT": 1, "RETURN_RECEIPT": 1, "PICK": -1, "STOCK_ADJUST": -1, "PACK": 0, "SHIP": 0}
+
+
+def fk(df, checks, name, col, ref, ref_col):
+    """Left-join ref keys and add check fk_<name> (df[col] exists in ref[ref_col])."""
+    alias = f"_fk_{name}"
+    keys = ref.select(F.col(ref_col).alias(alias)).distinct()
+    checks[f"fk_{name}"] = F.col(alias).isNotNull()
+    return df.join(keys, df[col] == keys[alias], "left")
+
+
 def _known_postal(df, geography):
-    keys = geography.select(F.col("postal_code").alias("_geo_plz")).distinct()
-    df = df.join(keys, df["postal_code"] == keys["_geo_plz"], "left")
-    return df, {"fk_postal_code": F.col("_geo_plz").isNotNull()}
+    checks = {}
+    return fk(df, checks, "postal_code", "postal_code", geography, "postal_code"), checks
 
 
 def build_geography(ref_geography_de):
@@ -202,6 +296,56 @@ def build_product(shop_material, ref_category_translation):
 def build_seller(shop_vendor, geography):
     df = shop_vendor.select(F.col("vendor_id").alias("seller_id"), "postal_code", "city", "region_code")
     return _known_postal(df, geography)
+
+
+def build_sales_order(header, customer, warehouse):
+    df = header.select("order_id", "customer_id", "order_status", "purchase_ts", "approved_ts",
+                       "carrier_handover_ts", "delivered_ts", "estimated_delivery_date", "warehouse_code")
+    checks = {}
+    df = fk(df, checks, "customer_id", "customer_id", customer, "customer_id")
+    df = fk(df, checks, "warehouse_code", "warehouse_code", warehouse, "warehouse_code")
+    return df, checks
+
+
+def build_order_line(item, sales_order, product, seller):
+    """net = shop net price; vat = round(net x rate, 2); gross = net + vat (so the contract check holds exactly)."""
+    net = F.col("net_price").cast("decimal(12,2)")
+    vat = F.round(net * F.col("vat_rate"), 2).cast("decimal(12,2)")
+    df = item.select("order_id", "item_no", F.col("material_id").alias("product_id"),
+                     F.col("vendor_id").alias("seller_id"), "shipping_limit_ts", net.alias("net_amount"), "vat_rate",
+                     vat.alias("vat_amount"), (net + vat).cast("decimal(12,2)").alias("gross_amount"),
+                     F.col("freight").alias("freight_amount"))
+    checks = {}
+    df = fk(df, checks, "order_id", "order_id", sales_order, "order_id")
+    df = fk(df, checks, "product_id", "product_id", product, "product_id")
+    df = fk(df, checks, "seller_id", "seller_id", seller, "seller_id")
+    return df, checks
+
+
+def build_payment(payment, sales_order):
+    df = payment.select("order_id", "payment_seq", "payment_type", "installments", "amount")
+    checks = {}
+    return fk(df, checks, "order_id", "order_id", sales_order, "order_id"), checks
+
+
+def build_wms_movement(wms_event, product, warehouse):
+    sign = F.create_map(*[F.lit(x) for kv in MOVEMENT_SIGN.items() for x in kv])[F.col("event_type")]
+    df = wms_event.select("event_id", "event_type", "event_ts", "warehouse_code", "order_id", "item_no",
+                          F.col("material_id").alias("product_id"), (F.col("quantity") * sign).alias("quantity_signed"),
+                          "reason_code", "event_date", TS_COL)
+    checks = {}
+    df = fk(df, checks, "product_id", "product_id", product, "product_id")
+    df = fk(df, checks, "warehouse_code", "warehouse_code", warehouse, "warehouse_code")
+    return df, checks
+
+
+def build_shipment_event(carrier_event, sales_order, carrier):
+    df = carrier_event.select("event_id", "tracking_id", "order_id", "carrier_code", "status", "event_ts",
+                              "postal_code", "delay_reason", "event_date", TS_COL)
+    checks = {}
+    df = fk(df, checks, "order_id", "order_id", sales_order, "order_id")
+    df = fk(df, checks, "carrier_code", "carrier_code", carrier, "carrier_code")
+    return df, checks
 
 # METADATA ********************
 

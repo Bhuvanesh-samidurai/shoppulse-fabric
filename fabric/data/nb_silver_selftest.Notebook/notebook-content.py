@@ -161,11 +161,118 @@ def test_seller():
 
 # CELL ********************
 
+def df_of(rows, ddl):
+    return spark.createDataFrame(rows, ddl)
+
+
+HEADER = ("order_id string, customer_id string, order_status string, purchase_ts timestamp, approved_ts timestamp, "
+          "carrier_handover_ts timestamp, delivered_ts timestamp, estimated_delivery_date date, warehouse_code string, "
+          "currency string, changed_at timestamp")
+ITEM = ("order_id string, item_no int, material_id string, vendor_id string, shipping_limit_ts timestamp, "
+        "net_price decimal(12,2), freight decimal(12,2), vat_rate decimal(4,2), changed_at timestamp")
+WMS = ("event_id string, event_type string, event_ts timestamp, warehouse_code string, order_id string, item_no int, "
+       "material_id string, quantity int, reason_code string, event_date date, _ingested_at timestamp")
+D = dt.date(2025, 1, 1)
+
+
+def test_orders():
+    for t in ("sales_order", "order_line", "payment"):
+        scratch_table(t)
+    customer = df_of([("c2",)], "customer_id string")
+    warehouse = df_of([("HAM",), ("DOR",), ("MUC",)], "warehouse_code string")
+    product, seller = df_of([("p1",)], "product_id string"), df_of([("s1",)], "seller_id string")
+    hdr = [("o1", "c2", "approved", TS, TS, None, None, D, "HAM", "EUR", TS),
+           ("o2", "cX", "approved", TS, TS, None, None, D, "HAM", "EUR", TS)]
+    expect("sales_order run 1", run("sales_order", build_sales_order(df_of(hdr, HEADER), customer, warehouse), ["order_id"]),
+           {"inserted": 1, "updated": 0, "deleted": 0, "quarantined": 1})
+    expect("sales_order rerun is a no-op", run("sales_order", build_sales_order(df_of(hdr, HEADER), customer, warehouse), ["order_id"]),
+           {"inserted": 0, "updated": 0, "deleted": 0, "quarantined": 1})
+    later = [("o1", "c2", "delivered", TS, TS, TS, TS, D, "HAM", "EUR", TS), hdr[1]]
+    expect("later milestone updates the order", run("sales_order", build_sales_order(df_of(later, HEADER), customer, warehouse), ["order_id"]),
+           {"inserted": 0, "updated": 1, "deleted": 0, "quarantined": 1})
+    expect("order status after update", [(r.order_id, r.order_status) for r in read("sales_order").collect()], [("o1", "delivered")])
+    so = read("sales_order")
+    items = [("o1", 1, "p1", "s1", TS, Decimal("10.00"), Decimal("4.50"), Decimal("0.19"), TS),
+             ("o1", 2, "p1", "s1", TS, Decimal("9.99"), Decimal("0.00"), Decimal("0.07"), TS),
+             ("o1", 3, "p1", "s1", TS, Decimal("-1.00"), Decimal("0.00"), Decimal("0.19"), TS),
+             ("o2", 1, "p1", "s1", TS, Decimal("5.00"), Decimal("1.00"), Decimal("0.19"), TS)]
+    expect("order_line run 1", run("order_line", build_order_line(df_of(items, ITEM), so, product, seller), ["order_id", "item_no"]),
+           {"inserted": 2, "updated": 0, "deleted": 0, "quarantined": 2})
+    expect("order_line rerun is a no-op", run("order_line", build_order_line(df_of(items, ITEM), so, product, seller), ["order_id", "item_no"]),
+           {"inserted": 0, "updated": 0, "deleted": 0, "quarantined": 2})
+    amounts = {r.item_no: (r.net_amount, r.vat_amount, r.gross_amount) for r in read("order_line").collect()}
+    expect("net / VAT / gross", amounts, {1: (Decimal("10.00"), Decimal("1.90"), Decimal("11.90")),
+                                          2: (Decimal("9.99"), Decimal("0.70"), Decimal("10.69"))})
+    reasons = sorted(r._reason for r in read("_quarantine_order_line").select("_reason").distinct().collect())
+    expect("order_line quarantine reasons", reasons, ["check amounts_non_negative failed", "check fk_order_id failed"])
+    pay = df_of([("o1", 1, "credit_card", 1, Decimal("26.59"), TS), ("o2", 1, "sepa_debit", 1, Decimal("6.95"), TS)],
+                "order_id string, payment_seq int, payment_type string, installments int, amount decimal(12,2), changed_at timestamp")
+    expect("payment run 1", run("payment", build_payment(pay, so), ["order_id", "payment_seq"]),
+           {"inserted": 1, "updated": 0, "deleted": 0, "quarantined": 1})
+
+
+def inc(name, src_and_checks, now):
+    src, checks = src_and_checks
+    return incremental_apply(src, checks, f"{SCRATCH}/{name}", f"{SCRATCH}/_quarantine_{name}", ["event_id"],
+                             ["event_id", "event_date"], ctx.run_id, now)
+
+
+def test_events():
+    scratch_table("wms_movement")
+    now = dt.datetime(2025, 1, 2, 12, 0)
+    h = lambda n: now - dt.timedelta(hours=n)
+    warehouse = df_of([("HAM",)], "warehouse_code string")
+    rows = [("e1", "PICK", TS, "HAM", "o1", 1, "p1", 1, None, D, h(3)),
+            ("e1", "PICK", TS, "HAM", "o1", 1, "p1", 1, None, D, h(3)),        # duplicate delivery
+            ("e2", "GOODS_RECEIPT", TS, "HAM", None, None, "p1", 5, None, D, h(3)),
+            ("e3", "PACK", TS, "HAM", "o1", 1, "p1", 1, None, D, h(3)),
+            ("e4", "BOGUS", TS, "HAM", "o1", 1, "p1", 1, None, D, h(3)),       # unknown type -> quarantine
+            ("e5", "PICK", TS, "HAM", "o9", 1, "p9", 1, None, D, h(1)),        # product not in Silver yet -> defer
+            ("e6", "PICK", TS, "HAM", "o9", 1, "p9", 1, None, D, h(25))]       # ... for over 24 h -> quarantine
+    src = df_of(rows, WMS)
+    product = df_of([("p1",)], "product_id string")
+    m = inc("wms_movement", build_wms_movement(src, product, warehouse), now)
+    expect("wms run 1", {k: m[k] for k in ("rows_in", "inserted", "deferred", "quarantined")},
+           {"rows_in": 7, "inserted": 3, "deferred": 1, "quarantined": 2})
+    expect("watermark stays at the deferred event", m["watermark"], h(1))
+    signs = {r.event_id: r.quantity_signed for r in read("wms_movement").collect()}
+    expect("quantity_signed", signs, {"e1": -1, "e2": 5, "e3": 0})
+    m = inc("wms_movement", build_wms_movement(src, product, warehouse), now)
+    expect("wms rerun inserts nothing", (m["inserted"], m["deferred"]), (0, 1))
+    expect("quarantine is not duplicated", read("_quarantine_wms_movement").count(), 2)
+    product = df_of([("p1",), ("p9",)], "product_id string")
+    m = inc("wms_movement", build_wms_movement(src, product, warehouse), now)
+    expect("deferred event loads once its product exists", (m["inserted"], m["deferred"], m["watermark"]), (2, 0, h(1)))
+
+
+def test_last_watermark():
+    path = f"{SCRATCH}/run_log"
+    rl_schema = spark.read.format("delta").load(ctx.run_log).schema
+    t = lambda m: dt.datetime(2025, 1, 1, 12, m)
+    rows = [("r1", "silver.x", "nb", "feat", t(0), t(1), "succeeded", 1, 1, 0, "2025-01-01T12:30:00", None),
+            ("r2", "silver.x", "nb", "feat", t(2), t(3), "succeeded", 1, 1, 0, "2025-01-01T12:20:00", None),
+            ("r3", "silver.x", "nb", "feat", t(4), t(5), "failed", None, None, None, "2025-01-01T13:00:00", "x")]
+    spark.createDataFrame(rows, rl_schema).write.format("delta").save(path)
+    expect("watermark = latest succeeded run, not the max", last_watermark(path, "silver.x"), dt.datetime(2025, 1, 1, 12, 20))
+    expect("no watermark for a new table", last_watermark(path, "silver.y"), None)
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
 try:
     test_geography()
     test_customer()
     test_product()
     test_seller()
+    test_orders()
+    test_events()
+    test_last_watermark()
 finally:
     notebookutils.fs.rm(SCRATCH, True)
 print(f"selftest passed: {len(checks_run)} checks")

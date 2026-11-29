@@ -17,7 +17,7 @@ from generator.geography import REGIONS
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DATA = ROOT / "fabric" / "data"
 LIB = DATA / "nb_silver_lib.Notebook" / "notebook-content.py"
-USERS = ["nb_silver_ref", "nb_silver_master", "nb_silver_selftest"]
+USERS = ["nb_silver_ref", "nb_silver_master", "nb_silver_orders", "nb_silver_events", "nb_silver_selftest"]
 
 
 def _source(nb: str) -> str:
@@ -57,19 +57,52 @@ def test_notebooks_include_lib_first():
         assert cells[0].splitlines()[0] == "%run nb_silver_lib", nb
 
 
+LOADERS = ["nb_silver_ref", "nb_silver_master", "nb_silver_orders", "nb_silver_events"]
+
+
+def _contract(table):
+    return yaml.safe_load((ROOT / f"contracts/silver/{table}.yml").read_text(encoding="utf-8"))
+
+
 def _loads():
-    for nb in ("nb_silver_ref", "nb_silver_master"):
+    for nb in LOADERS:
         for table, key in re.findall(r'load_table\(ctx, "(\w+)",.*?(\[[^\]]*\])\),', _source(nb), flags=re.DOTALL):
             yield nb, table, ast.literal_eval(key)
 
 
+def _incremental_loads():
+    pattern = r'load_incremental\(ctx, "(\w+)", "(\w+)",.*?(\[[^\]]*\]), (\[[^\]]*\])\),'
+    for nb in LOADERS:
+        for table, source, key, merge_on in re.findall(pattern, _source(nb), flags=re.DOTALL):
+            yield nb, table, source, ast.literal_eval(key), ast.literal_eval(merge_on)
+
+
 def test_loads_match_contracts():
     loads = list(_loads())
-    assert {t for _, t, _ in loads} == {"geography", "holiday", "customer", "product", "seller"}
+    assert {t for _, t, _ in loads} == {"geography", "holiday", "customer", "product", "seller",
+                                        "sales_order", "order_line", "payment"}
     for nb, table, key in loads:
-        contract = yaml.safe_load((ROOT / f"contracts/silver/{table}.yml").read_text(encoding="utf-8"))
+        contract = _contract(table)
         assert key == contract["primary_key"], f"{nb}: {table} key {key} != contract {contract['primary_key']}"
         assert f"build_{table}" in LIB.read_text(encoding="utf-8"), f"no build_{table} in nb_silver_lib"
+
+
+def test_incremental_loads_match_contracts():
+    loads = list(_incremental_loads())
+    assert {t for _, t, *_ in loads} == {"wms_movement", "shipment_event"}
+    for nb, table, source, key, merge_on in loads:
+        contract = _contract(table)
+        assert key == contract["primary_key"], f"{nb}: {table}"
+        assert merge_on == key + contract["partition_by"], f"{nb}: {table} MERGE should prune on the partition column"
+        assert contract["source"] == f"bronze.{source}", f"{nb}: {table} reads {source}, contract says {contract['source']}"
+
+
+def test_movement_signs_cover_bronze_event_types():
+    contract = yaml.safe_load((ROOT / "contracts/bronze/wms_event.yml").read_text(encoding="utf-8"))
+    desc = next(c for c in contract["columns"] if c["name"] == "event_type")["description"]
+    signs = _lib_constant("MOVEMENT_SIGN")
+    assert set(signs) == {v.strip() for v in desc.split("|")}
+    assert signs["GOODS_RECEIPT"] == signs["RETURN_RECEIPT"] == 1 and signs["PICK"] == -1
 
 
 def test_pii_not_selected_into_silver():

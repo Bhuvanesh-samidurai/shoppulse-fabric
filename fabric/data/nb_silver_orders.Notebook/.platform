@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_silver_orders",
+    "description": "Bronze shop orders/items/payments -> silver.sales_order, order_line, payment (MERGE). Owner: DE1."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "d040ab7c-d53c-4268-b2a6-05936cf28066"
+  }
+}
