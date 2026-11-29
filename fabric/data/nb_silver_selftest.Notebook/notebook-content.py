@@ -10,7 +10,7 @@
 
 # CELL ********************
 
-get_ipython().run_line_magic("run", "nb_silver_lib")  # same as %run; keeps the file valid Python
+%run nb_silver_lib
 
 # METADATA ********************
 

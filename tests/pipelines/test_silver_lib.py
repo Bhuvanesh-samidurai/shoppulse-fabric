@@ -50,9 +50,11 @@ def test_macro_region_values_match_contract():
 def test_notebooks_include_lib_first():
     for nb in USERS:
         src = _source(nb)
-        ast.parse(src)  # the notebooks stay valid Python (CI lints them)
+        # Fabric only resolves a literal `%run <notebook>` line (IPython's run_line_magic looks for a local file).
+        # Everything else must be valid Python.
+        ast.parse("\n".join("" if line.startswith("%run ") else line for line in src.splitlines()))
         cells = [c.strip() for c in re.split(r"^# CELL \*+$", src, flags=re.MULTILINE)[1:]]
-        assert cells[0].splitlines()[0].startswith('get_ipython().run_line_magic("run", "nb_silver_lib")'), nb
+        assert cells[0].splitlines()[0] == "%run nb_silver_lib", nb
 
 
 def _loads():
