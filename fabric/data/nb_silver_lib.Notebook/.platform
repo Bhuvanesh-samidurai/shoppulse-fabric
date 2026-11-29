@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_silver_lib",
+    "description": "Shared Silver load helpers (conform, quarantine, full-sync MERGE, run log, transforms). Included with %run; writes nothing. Owner: DE1."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a19e8fb1-82c3-44ff-aa24-20f87fb42e2d"
+  }
+}
