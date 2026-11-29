@@ -5,7 +5,9 @@
 Compares what the replayer should have delivered for [from, to) with what is actually in the agent's
 feature workspace: sqldb_shop, the Bronze mirror shortcuts, the KQL hot path (distinct event_id) and the
 Bronze contract event tables (after nb_ingest_events). Also checks that no order shows a milestone that
-lies after `to` (progressive status). Exit code 1 on any mismatch.
+lies after `to` (progressive status). With --silver (#36, after nb_silver_orders / nb_silver_events) it also
+checks the Silver order, line and event counts and that every Silver order has the same status as its Bronze
+mirror row (later milestones were picked up). Exit code 1 on any mismatch.
 """
 from __future__ import annotations
 
@@ -55,15 +57,20 @@ def actual(agent, start, end, silver=False) -> dict[str, int]:
 
     h = {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
     ws = next(w["id"] for w in requests.get(f"{API}/workspaces", headers=h, timeout=60).json()["value"] if w["displayName"] == f"shoppulse-feat-{agent}")
-    lh = next(i["id"] for i in requests.get(f"{API}/workspaces/{ws}/items?type=Lakehouse", headers=h, timeout=60).json()["value"]
-              if i["displayName"] == "lh_bronze")
+    lakehouses = {i["displayName"]: i["id"] for i in
+                  requests.get(f"{API}/workspaces/{ws}/items?type=Lakehouse", headers=h, timeout=60).json()["value"]}
     so = {"bearer_token": cred.get_token("https://storage.azure.com/.default").token, "use_fabric_endpoint": "true"}
 
-    def bronze(table, ts_col, cols):
-        df = deltalake.DeltaTable(f"abfss://{ws}@onelake.dfs.fabric.microsoft.com/{lh}/Tables/dbo/{table}", storage_options=so) \
-            .to_pandas(engine="datafusion", columns=cols)
+    def table(name, lakehouse, cols):
+        uri = f"abfss://{ws}@onelake.dfs.fabric.microsoft.com/{lakehouses[lakehouse]}/Tables/dbo/{name}"
+        return deltalake.DeltaTable(uri, storage_options=so).to_pandas(engine="datafusion", columns=cols)
+
+    def read(name, ts_col, cols, lakehouse="lh_bronze"):
+        df = table(name, lakehouse, cols)
         ts = pd.to_datetime(df[ts_col], utc=True).dt.tz_localize(None)
         return df[(ts >= start) & (ts < end)]
+
+    bronze = read
 
     out["bronze_mirror_orders"] = len(bronze("shop_sales_order_header", "purchase_ts", ["order_id", "purchase_ts"]))
     out["bronze_wms_events"] = bronze("wms_event", "event_ts", ["event_id", "event_ts"])["event_id"].nunique()
@@ -73,8 +80,7 @@ def actual(agent, start, end, silver=False) -> dict[str, int]:
         b_orders = bronze("shop_sales_order_header", "purchase_ts", ["order_id", "purchase_ts", "order_status"])
         s_orders = read("sales_order", "purchase_ts", ["order_id", "purchase_ts", "order_status"], "lh_silver")
         out["silver_orders"] = len(s_orders)
-        s_lines = deltalake.DeltaTable(f"abfss://{ws}@onelake.dfs.fabric.microsoft.com/{lakehouses['lh_silver']}/Tables/dbo/order_line",
-                                       storage_options=so).to_pandas(engine="datafusion", columns=["order_id"])
+        s_lines = table("order_line", "lh_silver", ["order_id"])
         out["silver_order_lines"] = int(s_lines["order_id"].isin(set(s_orders["order_id"])).sum())
         both = b_orders.merge(s_orders, on="order_id", suffixes=("_b", "_s"))
         out["silver_status_differs"] = int((both["order_status_b"] != both["order_status_s"]).sum())
@@ -113,6 +119,14 @@ def main() -> int:
         "bronze wms_event": (exp["wms_events"], act["bronze_wms_events"]),
         "bronze carrier_event": (exp["carrier_events"], act["bronze_carrier_events"]),
     }
+    if a.silver:
+        checks |= {
+            "silver sales_order": (exp["orders"], act["silver_orders"]),
+            "silver order_line": (exp["order_items"], act["silver_order_lines"]),
+            "silver status = bronze status (diffs)": (0, act["silver_status_differs"]),
+            "silver wms_movement": (exp["wms_events"], act["silver_wms_movements"]),
+            "silver shipment_event": (exp["carrier_events"], act["silver_shipment_events"]),
+        }
     for k, (e, v) in checks.items():
         print(f"{'OK ' if e == v else 'BAD'} {k:36} expected {e:6}  actual {v}")
     print(json.dumps({"window": [str(a.start), str(a.end)]}))
