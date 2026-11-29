@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_silver_selftest",
+    "description": "Spark unit tests for nb_silver_lib on scratch tables; writes no real table. Owner: DE1."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "15725bd7-e68a-4cdd-9de4-c407ba5f72f6"
+  }
+}
