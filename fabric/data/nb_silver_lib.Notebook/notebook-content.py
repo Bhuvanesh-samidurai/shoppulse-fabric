@@ -108,12 +108,16 @@ def sync(good, path, key):
     changed = " OR ".join(f"NOT (t.`{c}` <=> s.`{c}`)" for c in compare) or "false"
     on = " AND ".join(f"t.`{k}` = s.`{k}`" for k in key)
     target = DeltaTable.forPath(spark, path)
+    before = target.history(1).select("version").first()[0]
     (target.alias("t").merge(good.alias("s"), on)
         .whenMatchedUpdateAll(condition=changed)
         .whenNotMatchedInsertAll()
         .whenNotMatchedBySourceDelete()
         .execute())
-    m = target.history(1).select("operationMetrics").first()[0] or {}
+    last = target.history(1).select("version", "operation", "operationMetrics").first()
+    if last["version"] == before:  # a MERGE that changes nothing makes no commit on this runtime
+        return 0, 0, 0
+    m = last["operationMetrics"] or {}
     return tuple(int(m.get(k, 0)) for k in ("numTargetRowsInserted", "numTargetRowsUpdated", "numTargetRowsDeleted"))
 
 
