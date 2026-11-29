@@ -196,11 +196,13 @@ def _insert_new(df, path, merge_on):
     return 0 if last["version"] == before else int((last["operationMetrics"] or {}).get("numTargetRowsInserted", 0))
 
 
-def incremental_apply(src, checks, target_path, quarantine_path, key, merge_on, run_id, now):
-    """conform + defer/quarantine + insert-only MERGE. Returns metrics incl. the new watermark (datetime or None)."""
-    schema = spark.read.format("delta").load(target_path).schema
+def incremental_apply(src, checks, target_path, quarantine_path, key, merge_on, run_id, now, schema_from=None):
+    """conform + defer/quarantine + insert-only MERGE. Returns metrics incl. the new watermark (datetime or None).
+    Schema and CHECK constraints come from schema_from (default: the target; the selftest passes the real table)."""
+    schema_from = schema_from or target_path
+    schema = spark.read.format("delta").load(schema_from).schema
     src = src.withColumn("_updated_at", F.current_timestamp()).withColumn("_run_id", F.lit(run_id)).cache()
-    good, bad = conform(src, schema, table_constraints(target_path), checks, keep=(TS_COL,))
+    good, bad = conform(src, schema, table_constraints(schema_from), checks, keep=(TS_COL,))
     fk_only = F.forall(F.split("_reason", "; "), lambda r: r.startswith("check fk_"))
     bad = bad.withColumn("_defer", fk_only & (F.col(TS_COL) > F.lit(now - DEFER_FOR))).cache()
     deferred, quarantined = bad.filter("_defer"), bad.filter("NOT _defer").drop("_defer")

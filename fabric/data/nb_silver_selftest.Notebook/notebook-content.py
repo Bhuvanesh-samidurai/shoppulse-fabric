@@ -214,7 +214,7 @@ def test_orders():
 def inc(name, src_and_checks, now):
     src, checks = src_and_checks
     return incremental_apply(src, checks, f"{SCRATCH}/{name}", f"{SCRATCH}/_quarantine_{name}", ["event_id"],
-                             ["event_id", "event_date"], ctx.run_id, now)
+                             ["event_id", "event_date"], ctx.run_id, now, schema_from=ctx.silver_path(name))
 
 
 def test_events():
