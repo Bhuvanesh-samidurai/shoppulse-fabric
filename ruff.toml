@@ -1,3 +1,11 @@
+# Fabric notebooks that include another notebook with `%run` are not plain Python (Fabric resolves only the
+# literal magic line). tests/pipelines/test_silver_lib.py checks that everything else in them parses.
+extend-exclude = [
+  "fabric/data/nb_silver_ref.Notebook/notebook-content.py",
+  "fabric/data/nb_silver_master.Notebook/notebook-content.py",
+  "fabric/data/nb_silver_selftest.Notebook/notebook-content.py",
+]
+
 # Fabric notebooks get globals injected at runtime (spark, notebookutils, mssparkutils, display, sc).
 [lint.per-file-ignores]
 "fabric/**/notebook-content.py" = ["F821"]
