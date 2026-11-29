@@ -63,7 +63,7 @@ def pseudo_salt(ctx):
     Until then feature/Dev use a fixed placeholder (5% synthetic sample only); Test/Prod fail."""
     try:
         kv = notebookutils.variableLibrary.get("$(/**/vl_shoppulse/key_vault_uri)")
-    except Exception:
+    except Exception:  # noqa: BLE001 - the variable does not exist until #34 adds it
         kv = None
     if kv:
         return notebookutils.credentials.getSecret(kv, SALT_SECRET)

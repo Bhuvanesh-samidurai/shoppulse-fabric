@@ -27,6 +27,6 @@ def test_silver_selftest_passes_in_fabric():
            "--pattern", "nb_silver_selftest"]
     if os.environ.get("SHOPPULSE_SECRETS_FILE"):
         cmd += ["--secrets-file", os.environ["SHOPPULSE_SECRETS_FILE"]]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=30 * 60)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=30 * 60, check=False)
     print(r.stdout, r.stderr)
     assert r.returncode == 0 and "Completed" in r.stdout

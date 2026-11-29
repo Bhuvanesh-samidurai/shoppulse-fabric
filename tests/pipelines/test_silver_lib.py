@@ -49,13 +49,15 @@ def test_macro_region_values_match_contract():
 
 def test_notebooks_include_lib_first():
     for nb in USERS:
-        cells = [c.strip() for c in re.split(r"^# CELL \*+$", _source(nb), flags=re.M)[1:]]
-        assert cells[0].splitlines()[0] == "%run nb_silver_lib", nb
+        src = _source(nb)
+        ast.parse(src)  # the notebooks stay valid Python (CI lints them)
+        cells = [c.strip() for c in re.split(r"^# CELL \*+$", src, flags=re.MULTILINE)[1:]]
+        assert cells[0].splitlines()[0].startswith('get_ipython().run_line_magic("run", "nb_silver_lib")'), nb
 
 
 def _loads():
     for nb in ("nb_silver_ref", "nb_silver_master"):
-        for table, key in re.findall(r'load_table\(ctx, "(\w+)",.*?(\[[^\]]*\])\),', _source(nb), flags=re.S):
+        for table, key in re.findall(r'load_table\(ctx, "(\w+)",.*?(\[[^\]]*\])\),', _source(nb), flags=re.DOTALL):
             yield nb, table, ast.literal_eval(key)
 
 
