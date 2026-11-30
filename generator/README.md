@@ -167,6 +167,21 @@ relocated tables ──► virtual clock (start, speed) ──► SqlSink       
 - **Configuration:** connection strings come from `infra/.env` (`SQLDB_FEAT_CONNECTION_STRING`, `EVENTSTREAM_FEAT_*_CONNECTION_STRING`). The environment comes from `--env`.
 - **F2 rule:** only one environment gets live data at a time, so stop the replayer when you're not working.
 
+## Stock receipts (built, #38)
+
+Order events only take stock out (PICK) or return a little (RETURN_RECEIPT). `generator/stock.py` adds
+`GOODS_RECEIPT` events with a deterministic (s, S) policy per warehouse x product, so on-hand is never negative:
+
+| Rule | Detail |
+|---|---|
+| Opening stock | S = 6 units, one day before the pair's first movement |
+| Replenishment | On-hand <= s = 1: order S - on-hand units, arriving after 1-3 days (deterministic) |
+| Expedite | A pick that would go below 0 pulls the delivery to 1 minute before it (or creates an emergency receipt) |
+| Opening balance | `replay run --start T0` also sends one receipt per pair with the on-hand at T0 (not with `--resume`) |
+| IDs | `uuid5(warehouse|material|GOODS_RECEIPT|n)`; opening balance `uuid5(...|OPENING_BALANCE|T0)` |
+
+5% sample: 41,902 order events, 4,504 receipts (4,444 opening, 59 replenishment, 1 expedited), minimum on-hand 0.
+`generator.e2e --opening` includes the opening balances when `--from` is the replay start.
+
 **Still open for the replayer issue:**
-- Stock replenishment (`GOODS_RECEIPT`) so stock levels don't go negative.
 - Whether the replayer runs on the laptop or the VPS.

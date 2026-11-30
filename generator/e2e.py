@@ -25,10 +25,13 @@ from generator.replay import feature_sqldb, window_events
 API = "https://api.fabric.microsoft.com/v1"
 
 
-def expected(tables, start, end) -> dict[str, int]:
+def expected(tables, start, end, opening=False) -> dict[str, int]:
+    from generator.stock import opening_events, with_stock
+
     soh = tables["sales_order_header"]
     ids = set(soh[(soh["purchase_ts"] >= start) & (soh["purchase_ts"] < end)]["order_id"])
-    evs = [e for e in window_events(tables) if start <= e.ts < end]
+    every = with_stock(window_events(tables))
+    evs = [e for e in every if start <= e.ts < end] + (opening_events(every, start) if opening else [])
     return {"orders": len(ids), "order_items": int(tables["sales_order_item"]["order_id"].isin(ids).sum()),
             "wms_events": sum(e.stream == "wms" for e in evs), "carrier_events": sum(e.stream == "carrier" for e in evs)}
 
@@ -105,10 +108,11 @@ def main() -> int:
     ap.add_argument("--to", dest="end", required=True, type=pd.Timestamp)
     ap.add_argument("--dir", type=pathlib.Path, default=OUT / "sample_0.05")
     ap.add_argument("--silver", action="store_true", help="also check Silver (after nb_silver_orders / nb_silver_events)")
+    ap.add_argument("--opening", action="store_true", help="--from is where `replay run --start` began (opening balances sent)")
     a = ap.parse_args()
     tables = {n: pd.read_parquet(a.dir / f"{n}.parquet") for n in
               ["customer", "material", "vendor", "sales_order_header", "sales_order_item", "payment", "review"]}
-    exp, act = expected(tables, a.start, a.end), actual(a.agent, a.start, a.end, a.silver)
+    exp, act = expected(tables, a.start, a.end, a.opening), actual(a.agent, a.start, a.end, a.silver)
     checks = {
         "sql orders": (exp["orders"], act["orders"]),
         "sql order items": (exp["order_items"], act["order_items"]),
