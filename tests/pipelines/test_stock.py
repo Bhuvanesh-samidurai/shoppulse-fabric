@@ -12,8 +12,14 @@ pytest.importorskip("pyarrow")
 
 from generator.relocate import relocate
 from generator.replay import Event, event_id, window_events
-from generator.stock import ORDER_UP_TO, SIGN, on_hand, opening_events, stock_events, with_stock
-
+from generator.stock import (
+    ORDER_UP_TO,
+    SIGN,
+    on_hand,
+    opening_events,
+    stock_events,
+    with_stock,
+)
 from tests.pipelines.test_generator import TARGET, olist
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
