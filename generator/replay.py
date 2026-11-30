@@ -215,7 +215,8 @@ def main() -> None:
         events = EventstreamSink(f"shoppulse-feat-{a.agent}", credential(a.agent))
         print(f"live replay: agent {a.agent}, virtual start {start}, speed {a.speed:g}x, {a.minutes:g} min", flush=True)
         try:
-            summary = run(tables, sql, events, a.agent, start, a.speed, a.minutes, a.tick, log=lambda m: print(m, flush=True))
+            summary = run(tables, sql, events, a.agent, start, a.speed, a.minutes, a.tick, log=lambda m: print(m, flush=True),
+                          opening=not a.resume)
         finally:
             for s in (sql, events):
                 try:

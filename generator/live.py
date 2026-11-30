@@ -79,10 +79,15 @@ def save_checkpoint(agent: str, vt: pd.Timestamp, stats: dict) -> None:
 
 
 def run(tables: dict[str, pd.DataFrame], sql_sink, event_sink, agent: str, start: pd.Timestamp, speed: float,
-        minutes: float, tick_s: float = 20, log=print) -> dict:
+        minutes: float, tick_s: float = 20, log=print, opening: bool = False) -> dict:
     """Run the virtual clock until --minutes elapse or a sink fails. Returns a summary; the checkpoint only
-    ever points at the end of the last fully delivered window."""
-    all_events = window_events({k: tables[k] for k in tables})
+    ever points at the end of the last fully delivered window. Events include stock receipts (#38); with
+    opening=True (a fresh --start, not --resume) the first tick also sends the opening balances at `start`."""
+    from generator.stock import opening_events, with_stock
+
+    all_events = with_stock(window_events({k: tables[k] for k in tables}))
+    if opening:
+        all_events = sorted(all_events + opening_events(all_events, start), key=lambda e: e.ts)
     vt = start
     wall0 = time.monotonic()
     totals = {"ticks": 0, "sql_rows": 0, "events": 0}
