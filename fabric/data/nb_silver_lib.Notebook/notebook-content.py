@@ -165,14 +165,24 @@ def load_table(ctx, table, build, key):
 # CELL ********************
 
 # Incremental, insert-only loads for immutable events (#36).
-# - Reads Bronze rows with _ingested_at after the watermark of the last succeeded run minus OVERLAP.
+# - Reads Bronze rows that LANDED in the table after the watermark of the last succeeded run minus OVERLAP.
+#   Landing time = modification time of the Delta data file holding the row (_metadata.file_modification_time).
+#   Not _ingested_at: that is the Eventstream enqueue time, and events held by a paused destination arrive
+#   hours later with their old enqueue time, behind the watermark. (Bronze is insert-only, so a row's file
+#   is written when the row arrives; a weekly OPTIMIZE rewrites files, which only causes harmless re-reads.)
 # - Inserts keys not yet in Silver (events never change; a replayed or overlapping event is a no-op).
 # - A row that fails ONLY foreign-key checks (its order or product is not in Silver yet) is deferred: not
 #   quarantined, and the watermark stays at or before it, so the next run reads it again. After DEFER_FOR it
 #   is quarantined like any other bad row.
 OVERLAP = dt.timedelta(minutes=10)
 DEFER_FOR = dt.timedelta(hours=24)
-TS_COL = "_ingested_at"
+TS_COL = "_landed_at"
+
+
+def landed_after(df, wm):
+    """Add _landed_at (data file modification time) and keep rows that landed after wm - OVERLAP (all if no wm)."""
+    df = df.select("*", F.col("_metadata.file_modification_time").alias(TS_COL))
+    return df.filter(F.col(TS_COL) > F.lit(wm - OVERLAP)) if wm else df
 
 
 def last_watermark(run_log_path, table):
@@ -224,10 +234,7 @@ def load_incremental(ctx, table, source_table, build, key, merge_on):
     target = f"silver.{table}"
     try:
         wm = last_watermark(ctx.run_log, target)
-        src = ctx.bronze_table(source_table)
-        if wm:
-            src = src.filter(F.col(TS_COL) > F.lit(wm - OVERLAP))
-        df, checks = build(src)
+        df, checks = build(landed_after(ctx.bronze_table(source_table), wm))
         m = incremental_apply(df, checks, ctx.silver_path(table), ctx.silver_path(f"_quarantine_{table}"),
                               key, merge_on, ctx.run_id, started)
         new_wm = m["watermark"] or wm

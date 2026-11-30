@@ -171,7 +171,7 @@ HEADER = ("order_id string, customer_id string, order_status string, purchase_ts
 ITEM = ("order_id string, item_no int, material_id string, vendor_id string, shipping_limit_ts timestamp, "
         "net_price decimal(12,2), freight decimal(12,2), vat_rate decimal(4,2), changed_at timestamp")
 WMS = ("event_id string, event_type string, event_ts timestamp, warehouse_code string, order_id string, item_no int, "
-       "material_id string, quantity int, reason_code string, event_date date, _ingested_at timestamp")
+       "material_id string, quantity int, reason_code string, event_date date, _landed_at timestamp")
 D = dt.date(2025, 1, 1)
 
 
@@ -245,6 +245,21 @@ def test_events():
     expect("deferred event loads once its product exists", (m["inserted"], m["deferred"], m["watermark"]), (2, 0, h(1)))
 
 
+def test_landed_after():
+    """A late-delivered event (old enqueue time) that lands now is read; the watermark uses landing time."""
+    path = f"{SCRATCH}/bronze_events"
+    old = dt.datetime(2020, 1, 1)
+    df_of([("late", old)], "event_id string, _ingested_at timestamp").write.format("delta").save(path)
+    src = spark.read.format("delta").load(path)
+    now = dt.datetime.now(dt.UTC).replace(tzinfo=None)
+    got = [r.event_id for r in landed_after(src, now - dt.timedelta(minutes=5)).collect()]
+    expect("late-delivered event is read by landing time", got, ["late"])
+    expect("landing time comes from the data file, not _ingested_at",
+           landed_after(src, None).first()[TS_COL] > old, True)
+    expect("rows that landed before the watermark are skipped",
+           landed_after(src, now + dt.timedelta(hours=1)).count(), 0)
+
+
 def test_last_watermark():
     path = f"{SCRATCH}/run_log"
     rl_schema = spark.read.format("delta").load(ctx.run_log).schema
@@ -272,6 +287,7 @@ try:
     test_seller()
     test_orders()
     test_events()
+    test_landed_after()
     test_last_watermark()
 finally:
     notebookutils.fs.rm(SCRATCH, True)

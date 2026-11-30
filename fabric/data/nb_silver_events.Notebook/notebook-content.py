@@ -25,7 +25,8 @@
 # WMS and carrier events Bronze -> Silver, incremental and insert-only (events are immutable):
 # - silver.wms_movement   <- bronze.wms_event (quantity_signed from event_type, see MOVEMENT_SIGN)
 # - silver.shipment_event <- bronze.carrier_event
-# Reads rows ingested after the last watermark in ops.run_log minus 10 minutes; dedup on event_id.
+# Reads rows that landed in Bronze (data file time) after the last watermark in ops.run_log minus 10 minutes,
+# so events delivered late after a capacity pause are not skipped; dedup on event_id.
 # Events whose order / product is not in Silver yet are deferred to the next run (quarantined after 24 h).
 # Run after nb_silver_orders.
 ctx = Ctx("nb_silver_events", "sevt")
