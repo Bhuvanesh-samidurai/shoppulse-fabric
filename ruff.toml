@@ -4,6 +4,8 @@ extend-exclude = [
   "fabric/data/nb_silver_ref.Notebook/notebook-content.py",
   "fabric/data/nb_silver_master.Notebook/notebook-content.py",
   "fabric/data/nb_silver_selftest.Notebook/notebook-content.py",
+  "fabric/data/nb_silver_orders.Notebook/notebook-content.py",
+  "fabric/data/nb_silver_events.Notebook/notebook-content.py",
 ]
 
 # Fabric notebooks get globals injected at runtime (spark, notebookutils, mssparkutils, display, sc).
