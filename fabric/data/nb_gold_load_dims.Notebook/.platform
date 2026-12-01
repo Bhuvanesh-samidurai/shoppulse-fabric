@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_gold_load_dims",
+    "description": "Silver -> Gold dimensions: SCD1 geography/seller/warehouse/carrier, SCD2 customer/product. Owner: DE1."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "ddf0bc9d-a17d-4b9d-932b-effc2025b0ce"
+  }
+}

@@ -38,11 +38,13 @@ TS = dt.datetime(2025, 1, 1, 12, 0)
 checks_run = []
 
 
-def scratch_table(name):
-    """Empty scratch copy of silver.<name>: same schema; CHECK constraints come from the real table."""
+def scratch_table(name, layer="silver"):
+    """Scratch copy of <layer>.<name>: same schema; CHECK constraints come from the real table.
+    Gold copies keep the -1 unknown member row."""
     path = f"{SCRATCH}/{name}"
-    spark.createDataFrame([], spark.read.format("delta").load(ctx.silver_path(name)).schema) \
-        .write.format("delta").save(path)
+    real = spark.read.format("delta").load(ctx.path(layer, name))
+    seed = real.filter(f"`{real.columns[0]}` = -1") if layer == "gold" else spark.createDataFrame([], real.schema)
+    seed.write.format("delta").save(path)
     return path
 
 
@@ -260,6 +262,70 @@ def test_landed_after():
            landed_after(src, now + dt.timedelta(hours=1)).count(), 0)
 
 
+def gold_run(name, src_and_checks, key, sk):
+    src, checks = src_and_checks
+    schema = spark.read.format("delta").load(ctx.gold_path(name)).schema
+    src = src.withColumn("_updated_at", F.current_timestamp()).withColumn("_run_id", F.lit(ctx.run_id))
+    good, bad = conform(src, schema, table_constraints(ctx.gold_path(name)), checks)
+    ins, upd, dele = sync(good, f"{SCRATCH}/{name}", key, protect=f"t.`{sk}` = -1")
+    return {"inserted": ins, "updated": upd, "deleted": dele, "quarantined": bad.count()}
+
+
+GEO = "postal_code string, city string, region_code string, region_name string, macro_region string, lat double, lon double"
+
+
+def test_gold_scd1():
+    scratch_table("dim_geography", "gold")
+    rows = [("10115", "Berlin", "BE", "Berlin", "Ost", 52.5, 13.4), ("80331", "Muenchen", "BY", "Bayern", "Sued", 48.1, 11.6)]
+    run_ = lambda r: gold_run("dim_geography", build_dim_geography(df_of(r, GEO)), ["postal_code"], "geography_key")
+    expect("dim_geography run 1", run_(rows), {"inserted": 2, "updated": 0, "deleted": 0, "quarantined": 0})
+    expect("dim_geography rerun is a no-op", run_(rows), {"inserted": 0, "updated": 0, "deleted": 0, "quarantined": 0})
+    expect("dim_geography change + delete", run_([("10115", "Berlin-Mitte", "BE", "Berlin", "Ost", 52.5, 13.4)]),
+           {"inserted": 0, "updated": 1, "deleted": 1, "quarantined": 0})
+    keys = {r.postal_code: r.geography_key for r in read("dim_geography").collect()}
+    expect("unknown member kept", keys.get("unknown"), -1)
+    expect("surrogate key = xxhash64(postal_code)", keys["10115"],
+           spark.range(1).select(F.xxhash64(F.lit("10115"))).first()[0])
+
+
+CUST = "customer_id string, customer_pseudo_id string, postal_code string, city string, region_code string, first_seen_at timestamp"
+
+
+def test_gold_scd2():
+    scratch_table("dim_customer", "gold")
+    geo = read("dim_geography")  # from test_gold_scd1: 10115 (Berlin-Mitte) + unknown
+    t1, t2, t3 = dt.datetime(2025, 1, 1), dt.datetime(2025, 2, 1), dt.datetime(2025, 3, 1)
+    path, now = f"{SCRATCH}/dim_customer", dt.datetime(2026, 1, 1)
+    apply_ = lambda rows, at=now: scd2_apply(build_dim_customer(df_of(rows, CUST), geo), path, "customer_pseudo_id",
+                                             "customer_key", DIM_CUSTOMER_TRACKED, ctx.run_id, at)
+    base = [("c1", "P1", "10115", "Berlin", "BE", t1), ("c2", "P1", "80331", "Muenchen", "BY", t2),
+            ("c9", "P2", "10115", "Berlin", "BE", t1)]
+    expect("scd2 run 1", apply_(base), {"rows_in": 2, "inserted": 2, "changed": 0, "deleted": 0})
+    p1 = [r for r in read("dim_customer").collect() if r.customer_pseudo_id == "P1"]
+    expect("person = latest record, first order = earliest", (len(p1), p1[0].region_code, str(p1[0].first_order_date),
+           p1[0].geography_key, str(p1[0].valid_from)), (1, "BY", "2025-01-01", -1, "1900-01-01 00:00:00"))
+    expect("scd2 rerun is a no-op", apply_(base), {"rows_in": 2, "inserted": 0, "changed": 0, "deleted": 0})
+    moved = base + [("c3", "P1", "10115", "Berlin", "BE", t3)]
+    expect("new location = one new version", apply_(moved), {"rows_in": 2, "inserted": 0, "changed": 1, "deleted": 0})
+    p1 = sorted((r for r in read("dim_customer").collect() if r.customer_pseudo_id == "P1"), key=lambda r: r.valid_from)
+    expect("versions: old closed at the change time, new current", [(r.is_current, str(r.valid_from), str(r.valid_to)) for r in p1],
+           [(False, "1900-01-01 00:00:00", "2025-03-01 00:00:00"), (True, "2025-03-01 00:00:00", "9999-12-31 00:00:00")])
+    expect("version keys differ", p1[0].customer_key != p1[1].customer_key, True)
+    corrected = moved[:2] + [("c9", "P2", "80331", "Muenchen", "BY", t1), moved[3]]
+    expect("in-place correction", apply_(corrected), {"rows_in": 2, "inserted": 0, "changed": 1, "deleted": 0})
+    p2 = sorted((r for r in read("dim_customer").collect() if r.customer_pseudo_id == "P2"), key=lambda r: r.valid_from)
+    expect("correction starts at the business time when later than the current version",
+           str(p2[1].valid_from), "2025-01-01 00:00:00")
+    again = moved[:2] + [("c9", "P2", "10115", "Berlin", "BE", t1), moved[3]]
+    apply_(again)
+    p2 = sorted((r for r in read("dim_customer").collect() if r.customer_pseudo_id == "P2"), key=lambda r: r.valid_from)
+    expect("second correction at the same business time starts at the run time", str(p2[-1].valid_from), "2026-01-01 00:00:00")
+    expect("one current row per person", read("dim_customer").filter("is_current AND customer_key <> -1")
+           .groupBy("customer_pseudo_id").count().filter("count <> 1").count(), 0)
+    expect("person deleted at the source: all versions removed", apply_([moved[3], moved[0], moved[1]])["deleted"], 1)
+    expect("unknown member kept", read("dim_customer").filter("customer_key = -1 AND is_current").count(), 1)
+
+
 def test_last_watermark():
     path = f"{SCRATCH}/run_log"
     rl_schema = spark.read.format("delta").load(ctx.run_log).schema
@@ -289,6 +355,8 @@ try:
     test_events()
     test_landed_after()
     test_last_watermark()
+    test_gold_scd1()
+    test_gold_scd2()
 finally:
     notebookutils.fs.rm(SCRATCH, True)
 print(f"selftest passed: {len(checks_run)} checks")

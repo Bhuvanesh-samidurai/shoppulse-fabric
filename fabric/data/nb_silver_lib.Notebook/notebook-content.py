@@ -48,7 +48,7 @@ class Ctx:
         self.env = notebookutils.variableLibrary.get("$(/**/vl_shoppulse/env_name)")
         ws = notebookutils.runtime.context["currentWorkspaceId"]
         root = lambda lh: f"abfss://{ws}@onelake.dfs.fabric.microsoft.com/{notebookutils.lakehouse.get(lh)['id']}"
-        self.bronze, self.silver = root("lh_bronze"), root("lh_silver")
+        self.bronze, self.silver, self.gold = root("lh_bronze"), root("lh_silver"), root("lh_gold")
         self.run_log = self.silver + "/Tables/ops/run_log"
 
     def bronze_table(self, name):
@@ -56,6 +56,15 @@ class Ctx:
 
     def silver_path(self, name):
         return f"{self.silver}/Tables/dbo/{name}"
+
+    def gold_path(self, name):
+        return f"{self.gold}/Tables/dbo/{name}"
+
+    def path(self, layer, name):
+        return {"silver": self.silver_path, "gold": self.gold_path}[layer](name)
+
+    def table(self, layer, name):
+        return spark.read.format("delta").load(self.path(layer, name))
 
 
 def pseudo_salt(ctx):
@@ -102,8 +111,9 @@ def conform(df, schema, constraints, checks=None, keep=()):
     return df.filter(F.col("_reason") == "").drop("_reason"), df.filter(F.col("_reason") != "")
 
 
-def sync(good, path, key):
-    """MERGE good into path: insert new, update changed, delete missing. Returns (inserted, updated, deleted)."""
+def sync(good, path, key, protect=None):
+    """MERGE good into path: insert new, update changed, delete missing. Returns (inserted, updated, deleted).
+    `protect`: SQL condition on t for rows that are never deleted (Gold: the -1 unknown member)."""
     good = good.dropDuplicates(key)
     compare = [c for c in good.columns if c not in key and c not in TECH_COLS]
     changed = " OR ".join(f"NOT (t.`{c}` <=> s.`{c}`)" for c in compare) or "false"
@@ -113,7 +123,7 @@ def sync(good, path, key):
     (target.alias("t").merge(good.alias("s"), on)
         .whenMatchedUpdateAll(condition=changed)
         .whenNotMatchedInsertAll()
-        .whenNotMatchedBySourceDelete()
+        .whenNotMatchedBySourceDelete(condition=f"NOT ({protect})" if protect else None)
         .execute())
     last = target.history(1).select("version", "operation", "operationMetrics").first()
     if last["version"] == before:  # a MERGE that changes nothing makes no commit on this runtime
@@ -122,7 +132,7 @@ def sync(good, path, key):
     return tuple(int(m.get(k, 0)) for k in ("numTargetRowsInserted", "numTargetRowsUpdated", "numTargetRowsDeleted"))
 
 
-def apply(src, checks, target_path, quarantine_path, key, run_id):
+def apply(src, checks, target_path, quarantine_path, key, run_id, protect=None):
     """conform + quarantine + sync for one table. Returns a metrics dict."""
     schema = spark.read.format("delta").load(target_path).schema
     src = src.withColumn("_updated_at", F.current_timestamp()).withColumn("_run_id", F.lit(run_id))
@@ -131,7 +141,7 @@ def apply(src, checks, target_path, quarantine_path, key, run_id):
     n_in, n_bad = src.count(), bad.count()
     if n_bad:
         bad.write.format("delta").mode("append").option("mergeSchema", "true").save(quarantine_path)
-    ins, upd, dele = sync(good, target_path, key)
+    ins, upd, dele = sync(good, target_path, key, protect)
     good.unpersist()
     return {"rows_in": n_in, "quarantined": n_bad, "inserted": ins, "updated": upd, "deleted": dele}
 
@@ -143,16 +153,16 @@ def log_run(ctx, table, started, status, rows_in=None, rows_out=None, rows_q=Non
         .write.format("delta").mode("append").save(ctx.run_log)
 
 
-def load_table(ctx, table, build, key):
-    """Load silver.<table>: build() returns (source DataFrame, extra checks)."""
+def load_table(ctx, table, build, key, layer="silver", protect=None):
+    """Load <layer>.<table>: build() returns (source DataFrame, extra checks)."""
     started = dt.datetime.now(dt.UTC).replace(tzinfo=None)
     try:
         src, checks = build()
-        m = apply(src, checks, ctx.silver_path(table), ctx.silver_path(f"_quarantine_{table}"), key, ctx.run_id)
-        log_run(ctx, f"silver.{table}", started, "succeeded", m["rows_in"], m["inserted"] + m["updated"], m["quarantined"])
-        return {"table": f"silver.{table}", **m}
+        m = apply(src, checks, ctx.path(layer, table), ctx.path(layer, f"_quarantine_{table}"), key, ctx.run_id, protect)
+        log_run(ctx, f"{layer}.{table}", started, "succeeded", m["rows_in"], m["inserted"] + m["updated"], m["quarantined"])
+        return {"table": f"{layer}.{table}", **m}
     except Exception as e:
-        log_run(ctx, f"silver.{table}", started, "failed", error=str(e)[:2000])
+        log_run(ctx, f"{layer}.{table}", started, "failed", error=str(e)[:2000])
         raise
 
 # METADATA ********************
@@ -355,6 +365,133 @@ def build_shipment_event(carrier_event, sales_order, carrier):
     df = fk(df, checks, "order_id", "order_id", sales_order, "order_id")
     df = fk(df, checks, "carrier_code", "carrier_code", carrier, "carrier_code")
     return df, checks
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
+# Gold dimensions (#39).
+# - Surrogate keys: xxhash64(business key); SCD2 dims xxhash64(business key, valid_from). -1 = unknown member
+#   (seeded by nb_ddl_40_gold, never updated or deleted here).
+# - SCD1: compare-MERGE on the business key (sync with protect="t.<key> = -1").
+# - SCD2: one staged MERGE. For a business key whose row_hash changed, the staged source holds the new version
+#   twice: once with _merge_key = business key (matches the current row -> close it: valid_to = new valid_from,
+#   is_current = false) and once with _merge_key = NULL (never matches -> insert the new version). New keys are
+#   inserted. valid_from: 1900-01-01 for a key's first version (every fact finds a row); later versions start at
+#   the business time of the change (_change_ts) or, for an in-place correction, at the run time.
+UNKNOWN_FROM = dt.datetime(1900, 1, 1)
+OPEN_END = dt.datetime(9999, 12, 31)
+
+
+def row_hash(cols):
+    return F.sha2(F.concat_ws("||", *[F.coalesce(F.col(c).cast("string"), F.lit("<null>")) for c in cols]), 256)
+
+
+def with_geography_key(df, dim_geography):
+    keys = dim_geography.filter("geography_key <> -1").select(F.col("postal_code").alias("_gk_plz"),
+                                                               F.col("geography_key").alias("_gk"))
+    return (df.join(keys, df["postal_code"] == keys["_gk_plz"], "left")
+              .withColumn("geography_key", F.coalesce(F.col("_gk"), F.lit(-1).cast("bigint"))).drop("_gk_plz", "_gk"))
+
+
+def scd2_apply(src, target_path, bk, sk, tracked, run_id, now):
+    """src: one row per business key with the contract attributes and _change_ts (may be NULL).
+    Returns {"rows_in", "inserted" (new keys), "changed" (new versions), "deleted" (keys gone, all versions)}."""
+    target = DeltaTable.forPath(spark, target_path)
+    schema = target.toDF().schema
+    cols = [f.name for f in schema]
+    src = src.dropDuplicates([bk]).withColumn("row_hash", row_hash(tracked)).cache()
+    cur = (target.toDF().filter(f"is_current AND `{sk}` <> -1")
+           .select(bk, F.col("valid_from").alias("_cur_from"), F.col("row_hash").alias("_cur_hash")))
+    j = src.join(cur, bk, "left")
+    new = j.filter("_cur_hash IS NULL").withColumn("valid_from", F.lit(UNKNOWN_FROM)).withColumn("_chg", F.lit(False))
+    later = F.greatest(F.lit(now), F.col("_cur_from") + F.expr("INTERVAL 1 SECOND"))
+    chg = (j.filter("_cur_hash IS NOT NULL AND _cur_hash <> row_hash")
+             .withColumn("valid_from", F.when(F.col("_change_ts") > F.col("_cur_from"), F.col("_change_ts")).otherwise(later))
+             .withColumn("_chg", F.lit(True)))
+    versions = (new.unionByName(chg)
+                .withColumn(sk, F.xxhash64(F.col(bk), F.col("valid_from")))
+                .withColumn("valid_to", F.lit(OPEN_END)).withColumn("is_current", F.lit(True))
+                .withColumn("_updated_at", F.current_timestamp()).withColumn("_run_id", F.lit(run_id))
+                .select("_chg", *[F.col(c).cast(schema[c].dataType).alias(c) for c in cols])).cache()
+    n_new, n_chg = versions.filter("NOT _chg").count(), versions.filter("_chg").count()
+    if n_new or n_chg:
+        staged = (versions.withColumn("_merge_key", F.lit(None).cast("string"))
+                  .unionByName(versions.filter("_chg").withColumn("_merge_key", F.col(bk).cast("string"))))
+        (target.alias("t").merge(staged.alias("s"), f"t.`{bk}` = s._merge_key AND t.is_current AND t.`{sk}` <> -1")
+            .whenMatchedUpdate(set={"valid_to": "s.valid_from", "is_current": "false",
+                                    "_updated_at": "s._updated_at", "_run_id": "s._run_id"})
+            .whenNotMatchedInsert(values={c: f"s.`{c}`" for c in cols})
+            .execute())
+    gone = target.toDF().filter(f"`{sk}` <> -1").select(bk).distinct().join(src.select(bk), bk, "left_anti").count()
+    if gone:
+        (target.alias("t").merge(src.select(bk).alias("s"), f"t.`{bk}` = s.`{bk}`")
+            .whenNotMatchedBySourceDelete(condition=f"t.`{sk}` <> -1").execute())
+    n_in = src.count()
+    src.unpersist()
+    versions.unpersist()
+    return {"rows_in": n_in, "inserted": n_new, "changed": n_chg, "deleted": gone}
+
+
+def load_scd2(ctx, table, build, bk, sk, tracked):
+    """Load gold.<table> as SCD2: build() returns the source DataFrame (one row per business key)."""
+    started = dt.datetime.now(dt.UTC).replace(tzinfo=None)
+    try:
+        m = scd2_apply(build(), ctx.gold_path(table), bk, sk, tracked, ctx.run_id, started)
+        log_run(ctx, f"gold.{table}", started, "succeeded", m["rows_in"], m["inserted"] + m["changed"], 0)
+        return {"table": f"gold.{table}", **m}
+    except Exception as e:
+        log_run(ctx, f"gold.{table}", started, "failed", error=str(e)[:2000])
+        raise
+
+
+def build_dim_geography(geography):
+    df = geography.select(F.xxhash64("postal_code").alias("geography_key"), "postal_code", "city", "region_code",
+                          "region_name", "macro_region", "lat", "lon")
+    return df, {}
+
+
+def build_dim_seller(seller, dim_geography):
+    df = with_geography_key(seller.select(F.xxhash64("seller_id").alias("seller_key"), "seller_id", "postal_code"), dim_geography)
+    return df, {}
+
+
+def build_dim_warehouse(warehouse, dim_geography):
+    df = with_geography_key(warehouse.select(F.xxhash64("warehouse_code").alias("warehouse_key"), "warehouse_code",
+                                             "warehouse_name", "postal_code"), dim_geography)
+    return df, {}
+
+
+def build_dim_carrier(carrier):
+    return carrier.select(F.xxhash64("carrier_code").alias("carrier_key"), "carrier_code", "carrier_name"), {}
+
+
+DIM_CUSTOMER_TRACKED = ["geography_key", "region_code", "first_order_date"]
+DIM_PRODUCT_TRACKED = ["category_en", "category_de", "weight_g", "volume_cm3", "vat_rate"]
+
+
+def build_dim_customer(customer, dim_geography):
+    """One row per person (customer_pseudo_id). Silver has one row per Olist customer_id (one per order):
+    the person's latest record gives the location; first_order_date is the earliest record."""
+    from pyspark.sql import Window
+
+    w = Window.partitionBy("customer_pseudo_id").orderBy(F.col("first_seen_at").desc(), F.col("customer_id").desc())
+    latest = customer.withColumn("_rn", F.row_number().over(w)).filter("_rn = 1")
+    agg = customer.groupBy("customer_pseudo_id").agg(F.min("first_seen_at").alias("_first"),
+                                                     F.max("first_seen_at").alias("_change_ts"))
+    df = latest.join(agg, "customer_pseudo_id").select("customer_pseudo_id", "postal_code", "region_code",
+                                                       F.to_date("_first").alias("first_order_date"), "_change_ts")
+    return with_geography_key(df, dim_geography)
+
+
+def build_dim_product(product):
+    return product.select("product_id", "category_en", "category_de", "weight_g", "volume_cm3", "vat_rate",
+                          F.lit(None).cast("timestamp").alias("_change_ts"))
 
 # METADATA ********************
 
