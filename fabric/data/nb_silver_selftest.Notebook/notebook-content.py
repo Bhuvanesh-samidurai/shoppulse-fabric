@@ -363,6 +363,11 @@ def test_gold_facts():
     expect("o1 pick-to-ship hours from first pick", o1.pick_to_ship_hours, 21.0)
     expect("o2 not delivered: on-time unknown", (rows["o2"].is_on_time, rows["o2"].is_in_full, rows["o2"].delivered_date_key),
            (None, True, -1))
+    base5 = base.filter("order_id = 'o1'").withColumn("order_id", F.lit("o5"))
+    fd5, _ = build_fact_delivery(base5, df_of([("o5", 1)], "order_id string, item_no int"), mv.filter("false"), se.filter("false"), carriers)
+    r5 = fd5.first()
+    expect("handed over but no SHIP events: in-full unknown, not false", (r5.delivery_status, r5.is_in_full, r5.is_otif),
+           ("delivered", None, None))
 
     prod = df_of([(-1, "unknown", dt.datetime(1900, 1, 1), dt.datetime(9999, 12, 31)), (21, "p1", dt.datetime(1900, 1, 1),
                   dt.datetime(9999, 12, 31))], "product_key bigint, product_id string, valid_from timestamp, valid_to timestamp")

@@ -591,7 +591,9 @@ def build_fact_delivery(base, order_line, wms_movement, shipment_event, dim_carr
     hours = lambda a, b: (F.unix_timestamp(b) - F.unix_timestamp(a)) / 3600.0
     on_time = F.when(F.col("delivered_ts").isNotNull(),
                      F.col("delivered_ts") < F.date_add(F.col("estimated_delivery_date"), 1).cast("timestamp"))
-    in_full = F.when(F.col("shipped_ts").isNotNull(), F.col("items_shipped") == F.col("items_ordered"))
+    # in full: known only once shipped AND the warehouse reported SHIP events (no events = no evidence -> NULL)
+    in_full = F.when(F.col("shipped_ts").isNotNull() & (F.col("items_shipped") > 0),
+                     F.col("items_shipped") == F.col("items_ordered"))
     df = df.withColumn("is_on_time", on_time).withColumn("is_in_full", in_full)
     return df.select(
         F.xxhash64("order_id").alias("delivery_key"), "order_id", "customer_key", "warehouse_key", "carrier_key",
