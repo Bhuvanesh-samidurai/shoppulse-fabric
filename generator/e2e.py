@@ -113,7 +113,7 @@ def actual(agent, start, end, silver=False) -> dict[str, int]:
               if d["displayName"] == "kqldb_shoppulse")
     kt = cred.get_token("https://kusto.kusto.windows.net/.default").token
     for t, key in [("wms_event", "kql_wms_events"), ("carrier_event", "kql_carrier_events")]:
-        csl = f"{t} | where event_ts >= datetime({start.isoformat()}) and event_ts < datetime({end.isoformat()}) | summarize dcount(event_id)"
+        csl = f"{t} | where event_ts >= datetime({start.isoformat()}) and event_ts < datetime({end.isoformat()}) | summarize count_distinct(event_id)"  # exact; dcount() is an estimate
         r = requests.post(f"{db['properties']['queryServiceUri']}/v1/rest/query", headers={"Authorization": f"Bearer {kt}"},
                           json={"db": db["id"], "csl": csl}, timeout=60)
         out[key] = r.json()["Tables"][0]["Rows"][0][0]
