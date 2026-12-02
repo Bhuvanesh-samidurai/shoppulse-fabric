@@ -67,19 +67,34 @@ class Ctx:
         return spark.read.format("delta").load(self.path(layer, name))
 
 
-def pseudo_salt(ctx):
-    """Salt for customer_pseudo_id. Key Vault secret `pseudo-salt` once vl_shoppulse has key_vault_uri (#34).
-    Until then feature/Dev use a fixed placeholder (5% synthetic sample only); Test/Prod fail."""
+def var(name):
+    """vl_shoppulse variable, or None if the library has no such variable."""
     try:
-        kv = notebookutils.variableLibrary.get("$(/**/vl_shoppulse/key_vault_uri)")
-    except Exception:  # noqa: BLE001 - the variable does not exist until #34 adds it
-        kv = None
-    if kv:
-        return notebookutils.credentials.getSecret(kv, SALT_SECRET)
-    if ctx.env in NONPROD_ENVS:
-        print(f"WARNING: no key_vault_uri in vl_shoppulse; using the non-prod placeholder salt in env '{ctx.env}' (#34)")
-        return "shoppulse-nonprod-placeholder-salt"
-    raise RuntimeError(f"No pseudonymisation salt for env '{ctx.env}': set key_vault_uri in vl_shoppulse (#34)")
+        return notebookutils.variableLibrary.get(f"$(/**/vl_shoppulse/{name})")
+    except Exception:  # noqa: BLE001 - a variable that does not exist yet
+        return None
+
+
+def secret(name):
+    """Key Vault secret `name` from vl_shoppulse key_vault_uri, read as the identity running the notebook."""
+    kv = var("key_vault_uri")
+    if not kv:
+        raise RuntimeError("vl_shoppulse has no key_vault_uri (#34)")
+    return notebookutils.credentials.getSecret(kv, name)
+
+
+def pseudo_salt(ctx):
+    """Salt for customer_pseudo_id: Key Vault secret named by vl_shoppulse salt_secret (#34).
+    Feature/Dev fall back to a fixed placeholder while the vault is not set up yet (5% synthetic sample only);
+    Test/Prod fail. Switching from the placeholder to the vault salt changes every pseudonym once."""
+    name = var("salt_secret") or SALT_SECRET
+    try:
+        return secret(name)
+    except Exception as e:  # missing vault, secret or permission
+        if ctx.env in NONPROD_ENVS:
+            print(f"WARNING: salt '{name}' not readable ({type(e).__name__}); non-prod placeholder salt in env '{ctx.env}' (#34)")
+            return "shoppulse-nonprod-placeholder-salt"
+        raise RuntimeError(f"No pseudonymisation salt for env '{ctx.env}' (Key Vault secret '{name}', #34)") from e
 
 # METADATA ********************
 
@@ -643,6 +658,145 @@ def build_fact_stock_snapshot(wms_movement, dim_product, dim_warehouse):
     df = day.select(date_key(F.col("event_date")).alias("snapshot_date_key"), "warehouse_key", "product_key",
                     "on_hand_qty", "receipts_qty", "issues_qty", "returns_qty")
     return df, {"fk_product_key": F.col("product_key") != -1, "fk_warehouse_key": F.col("warehouse_key") != -1}
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
+# Silver review enrichment (#37) and fact_review (#53).
+# - Text = title + message. Only non-empty texts go to the LLM; the cache table silver._llm_cache is keyed by
+#   (sha2(text), model), so a text is never sent twice. Reviews whose call failed load with NULL enrichment and
+#   are retried on the next run. At most max_new new texts per run (cost and F2 time bound).
+# - The LLM answer is validated: unknown topic -> other, sentiment_score clamped to -1..1, a missing or
+#   unknown label is derived from the score.
+REVIEW_TOPICS = ["delivery", "product_quality", "wrong_item", "packaging", "price", "service", "other"]
+SENTIMENTS = ["positive", "neutral", "negative"]
+LLM_SYSTEM = (
+    "You analyse customer reviews from an online shop. The review text is usually Brazilian Portuguese. "
+    "Return only a JSON object with these keys: "
+    '"language": ISO 639-1 code of the review text; '
+    '"comment_en": a faithful, short English translation without added content; '
+    '"sentiment_label": one of positive, neutral, negative; '
+    '"sentiment_score": a number from -1 (very negative) to 1 (very positive); '
+    '"topic": the main topic, one of delivery, product_quality, wrong_item, packaging, price, service, other.')
+LLM_CACHE_SCHEMA = ("llm_text_hash string, llm_model string, language string, comment_en string, sentiment_label string, "
+                    "sentiment_score double, topic string, created_at timestamp")
+
+
+def clean_llm_result(raw):
+    """Validated enrichment from an LLM answer (dict). Raises ValueError if it is unusable."""
+    if not isinstance(raw, dict):
+        raise TypeError("LLM answer is not a JSON object")
+    try:
+        score = max(-1.0, min(1.0, float(raw.get("sentiment_score"))))
+    except (TypeError, ValueError):
+        score = None
+    label = str(raw.get("sentiment_label") or "").strip().lower()
+    if label not in SENTIMENTS:
+        if score is None:
+            raise ValueError("no usable sentiment")
+        label = "positive" if score > 0.25 else "negative" if score < -0.25 else "neutral"
+    topic = str(raw.get("topic") or "").strip().lower()
+    lang = str(raw.get("language") or "").strip().lower()[:2] or None
+    comment = raw.get("comment_en")
+    return {"language": lang, "comment_en": str(comment).strip() if comment else None, "sentiment_label": label,
+            "sentiment_score": score, "topic": topic if topic in REVIEW_TOPICS else "other"}
+
+
+def nebius_caller(base_url, api_key, model, timeout=60, retries=3):
+    """call(text) -> dict for an OpenAI-compatible chat endpoint; retries 429 / 5xx / network errors with backoff."""
+    import json
+    import time
+
+    import requests
+
+    url = base_url.rstrip("/") + "/chat/completions"
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+
+    def call(text):
+        body = {"model": model, "temperature": 0, "max_tokens": 500, "response_format": {"type": "json_object"},
+                "messages": [{"role": "system", "content": LLM_SYSTEM}, {"role": "user", "content": text[:4000]}]}
+        for attempt in range(retries + 1):
+            try:
+                r = requests.post(url, headers=headers, json=body, timeout=timeout)
+            except requests.RequestException:
+                r = None
+            if r is not None and r.status_code == 200:
+                content = r.json()["choices"][0]["message"]["content"]
+                start, end = content.find("{"), content.rfind("}")
+                return json.loads(content[start:end + 1])
+            if r is not None and r.status_code not in (408, 429) and r.status_code < 500:
+                raise RuntimeError(f"LLM call failed: HTTP {r.status_code}")
+            if attempt < retries:
+                time.sleep(2 ** (attempt + 1))
+        raise RuntimeError("LLM call failed after retries")
+
+    return call
+
+
+def enrich_reviews(bronze_review, cache_path, call, model, max_new=300, workers=8):
+    """(Silver-shaped review DataFrame, stats). `call` may be None (no LLM configured): rows load unenriched."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    text = F.trim(F.concat_ws("\n", F.coalesce("title", F.lit("")), F.coalesce("message", F.lit(""))))
+    rv = (bronze_review.select("review_id", "order_id", F.col("score").cast("int").alias("score"), "created_ts",
+                               text.alias("_text"))
+          .withColumn("has_comment", F.length("_text") > 0)
+          .withColumn("llm_text_hash", F.when(F.col("has_comment"), F.sha2("_text", 256))))
+    exists = DeltaTable.isDeltaTable(spark, cache_path)
+    cache = spark.read.format("delta").load(cache_path) if exists else spark.createDataFrame([], LLM_CACHE_SCHEMA)
+    cached = cache.filter(F.col("llm_model") == model).select("llm_text_hash")
+    todo_df = (rv.filter("has_comment").select("llm_text_hash", "_text").dropDuplicates(["llm_text_hash"])
+               .join(cached, "llm_text_hash", "left_anti"))
+    pending_total = todo_df.count()
+    todo = todo_df.limit(max_new).collect() if call else []
+    results, failed = [], 0
+
+    def one(row):
+        try:
+            return row["llm_text_hash"], clean_llm_result(call(row["_text"]))
+        except Exception as e:  # noqa: BLE001 - one bad answer must not stop the batch; retried next run
+            return row["llm_text_hash"], e
+
+    now = dt.datetime.now(dt.UTC).replace(tzinfo=None)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for h, res in pool.map(one, todo):
+            if isinstance(res, Exception):
+                failed += 1
+            else:
+                results.append((h, model, res["language"], res["comment_en"], res["sentiment_label"],
+                                res["sentiment_score"], res["topic"], now))
+    if results:
+        spark.createDataFrame(results, LLM_CACHE_SCHEMA).write.format("delta").mode("append").save(cache_path)
+        cache = spark.read.format("delta").load(cache_path)
+    enr = (cache.filter(F.col("llm_model") == model).dropDuplicates(["llm_text_hash"])
+           .select("llm_text_hash", "llm_model", "language", "comment_en", "sentiment_label", "sentiment_score", "topic"))
+    df = rv.join(enr, "llm_text_hash", "left").select(
+        "review_id", "order_id", "score", "created_ts", "has_comment", "language", "comment_en", "sentiment_label",
+        "sentiment_score", "topic", "llm_model", "llm_text_hash")
+    stats = {"texts_needing_llm": pending_total, "called": len(todo), "enriched_now": len(results), "failed": failed,
+             "still_pending": pending_total - len(results)}
+    return df, stats
+
+
+def build_review(enriched, sales_order):
+    checks = {}
+    return fk(enriched, checks, "order_id", "order_id", sales_order, "order_id"), checks
+
+
+def build_fact_review(review, base):
+    b = base.select("order_id", F.col("customer_key").alias("_ck"), F.col("warehouse_key").alias("_wk"))
+    df = review.join(b, "order_id", "left")
+    return df.select(F.xxhash64("review_id", "order_id").alias("review_key"), "review_id", "order_id",
+                     date_key(F.col("created_ts")).alias("review_date_key"),
+                     F.coalesce("_ck", F.lit(-1).cast("bigint")).alias("customer_key"),
+                     F.coalesce("_wk", F.lit(-1).cast("bigint")).alias("warehouse_key"),
+                     "score", "has_comment", "language", "sentiment_label", "sentiment_score", "topic"), {}
 
 # METADATA ********************
 

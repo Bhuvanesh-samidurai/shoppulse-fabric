@@ -28,7 +28,8 @@
 #   carrier_key -1 until handover; OTIF flags).
 # - fact_return: RETURN_RECEIPT movements, refund = gross amount of the order line.
 # - fact_stock_snapshot: end-of-day stock per warehouse x product on days with a movement.
-# SCD2 keys = version valid at purchase_ts; failed lookups -> -1. fact_review follows in #53 (after #37).
+# - fact_review (#53): score, sentiment, topic per review; no free text.
+# SCD2 keys = version valid at purchase_ts; failed lookups -> -1.
 # Run after nb_gold_load_dims.
 ctx = Ctx("nb_gold_load_facts", "gfct")
 silver = lambda t: ctx.table("silver", t)
@@ -47,6 +48,7 @@ results = [
     fact("fact_stock_snapshot", lambda: build_fact_stock_snapshot(silver("wms_movement"), gold("dim_product"),
                                                                   gold("dim_warehouse")),
          ["snapshot_date_key", "warehouse_key", "product_key"]),
+    fact("fact_review", lambda: build_fact_review(silver("review"), base), ["review_id", "order_id"]),
 ]
 base.unpersist()
 for r in results:
