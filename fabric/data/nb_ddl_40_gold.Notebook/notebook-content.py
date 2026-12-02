@@ -1246,7 +1246,7 @@ SPECS = json.loads(r'''[
   "lakehouse": "lh_gold",
   "schema": "dbo",
   "name": "fact_stock_snapshot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "columns": [
    [
     "snapshot_date_key",

@@ -47,7 +47,7 @@ erDiagram
 | `fact_order_line` | Transaction | One order item | — |
 | `fact_payment` | Transaction | One payment line of an order | — |
 | `fact_delivery` | Accumulating snapshot | One order. Milestones (approve, pick, pack, ship, deliver) fill in as events arrive; OTIF flags | — |
-| `fact_stock_snapshot` | Periodic snapshot | Day × warehouse × product | — |
+| `fact_stock_snapshot` | Periodic snapshot | Day × warehouse × product, on days with a movement (end-of-day balance; reports carry the last balance forward) | — |
 | `fact_review` | Transaction | One review per order. Score, sentiment, topic; no free text | — |
 | `fact_return` | Transaction | One return receipt at a warehouse | — |
 | `dim_customer` | Dimension | One version per pseudonymised person | **2** |
@@ -61,7 +61,7 @@ erDiagram
 |---|---|
 | OTIF, delivery days, pick-to-ship hours | `fact_delivery` |
 | Return rate | `fact_return` ÷ `fact_order_line` |
-| Stock coverage days | `fact_stock_snapshot.on_hand_qty` ÷ average daily `issues_qty` |
+| Stock coverage days | Last `fact_stock_snapshot.on_hand_qty` on or before the date ÷ average daily `issues_qty` |
 | Sentiment | `fact_review` |
 | GMV net and gross | `fact_order_line` |
 

@@ -1,11 +1,11 @@
 # Data contract gold.fact_stock_snapshot (owner: DE2). Change = PR + version bump + Manager approval.
 table: gold.fact_stock_snapshot
-version: 1.0.0
+version: 1.1.0
 owner: de2
 layer: gold
 lakehouse: lh_gold
 description: Periodic snapshot of stock per warehouse and product at end of day.
-grain: one row per day x warehouse x product with stock or movement
+grain: one row per day x warehouse x product with a movement (end-of-day balance; carry the last balance forward between rows)
 load: merge
 source: silver.wms_movement
 scd: none
