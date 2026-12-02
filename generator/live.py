@@ -63,6 +63,32 @@ def tick_rows(tables: dict[str, pd.DataFrame], start: pd.Timestamp, end: pd.Time
     return win
 
 
+def preload_rows(tables: dict[str, pd.DataFrame], t0: pd.Timestamp, materials: set | None = None) -> dict[str, pd.DataFrame]:
+    """Shop rows a fresh replay starting at t0 relies on (#49), MERGEd once before the first tick:
+    - orders purchased before t0 whose later milestones fall at or after t0 (the ticks re-send their headers),
+      as they looked just before t0, with their items, payments and earlier reviews;
+    - every customer, product and seller those orders reference, plus `materials` (products of the opening
+      balances), so the opening GOODS_RECEIPT events find their product in Silver."""
+    soh = tables["sales_order_header"]
+    later = pd.Series(False, index=soh.index)
+    for c in MILESTONES[1:]:
+        later |= soh[c] >= t0
+    orders = header_snapshot(soh[(soh["purchase_ts"] < t0) & later], t0 - pd.Timedelta(microseconds=1))
+    ids = set(orders["order_id"])
+    items = tables["sales_order_item"][tables["sales_order_item"]["order_id"].isin(ids)]
+    rev = tables["review"]
+    mats = set(items["material_id"]) | set(materials or ())
+    return {
+        "customer": tables["customer"][tables["customer"]["customer_id"].isin(set(orders["customer_id"]))],
+        "material": tables["material"][tables["material"]["material_id"].isin(mats)],
+        "vendor": tables["vendor"][tables["vendor"]["vendor_id"].isin(set(items["vendor_id"]))],
+        "sales_order_header": orders,
+        "sales_order_item": items,
+        "payment": tables["payment"][tables["payment"]["order_id"].isin(ids)],
+        "review": rev[rev["order_id"].isin(ids) & (rev["created_ts"] < t0)],
+    }
+
+
 def tick_events(all_events, start: pd.Timestamp, end: pd.Timestamp):
     return [e for e in all_events if start <= e.ts < end]
 
@@ -82,12 +108,18 @@ def run(tables: dict[str, pd.DataFrame], sql_sink, event_sink, agent: str, start
         minutes: float, tick_s: float = 20, log=print, opening: bool = False) -> dict:
     """Run the virtual clock until --minutes elapse or a sink fails. Returns a summary; the checkpoint only
     ever points at the end of the last fully delivered window. Events include stock receipts (#38); with
-    opening=True (a fresh --start, not --resume) the first tick also sends the opening balances at `start`."""
+    opening=True (a fresh --start, not --resume) the first tick also sends the opening balances at `start`, and the
+    shop rows the replay relies on are MERGEd first (preload_rows, #49)."""
     from generator.stock import opening_events, with_stock
 
     all_events = with_stock(window_events({k: tables[k] for k in tables}))
     if opening:
-        all_events = sorted(all_events + opening_events(all_events, start), key=lambda e: e.ts)
+        opening_evs = opening_events(all_events, start)
+        all_events = sorted(all_events + opening_evs, key=lambda e: e.ts)
+        pre = preload_rows(tables, start, {e.payload["material_id"] for e in opening_evs})
+        merged = sql_sink.write_all(pre)
+        log(f"preload before {start}: {len(pre['sales_order_header'])} open orders, {len(pre['material'])} products "
+            f"({sum(sum(v.values()) for v in merged.values())} rows changed)")
     vt = start
     wall0 = time.monotonic()
     totals = {"ticks": 0, "sql_rows": 0, "events": 0}
