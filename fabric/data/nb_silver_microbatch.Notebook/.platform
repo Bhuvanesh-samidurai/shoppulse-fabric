@@ -1,0 +1,12 @@
+{
+  "config": {
+    "version": "2.0",
+    "logicalId": "7528713f-7489-4073-92fa-ec8fbf3f48f7"
+  },
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_silver_microbatch",
+    "description": "15-minute micro-batch: ingest -> Silver -> Gold in one Spark session; skips when Bronze is unchanged. Owner: DE1."
+  },
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json"
+}

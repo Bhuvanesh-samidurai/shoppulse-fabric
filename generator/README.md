@@ -183,5 +183,16 @@ Order events only take stock out (PICK) or return a little (RETURN_RECEIPT). `ge
 5% sample: 41,902 order events, 4,504 receipts (4,444 opening, 59 replenishment, 1 expedited), minimum on-hand 0.
 `generator.e2e --opening` includes the opening balances when `--from` is the replay start.
 
+## Micro-batch schedule (#41)
+
+`nb_silver_microbatch` runs ingest -> Silver -> Gold in one Spark session and skips Silver/Gold when Bronze did not change. Switch its 15-minute schedule on only while the replayer runs; it ends by itself after `--hours` (default 2):
+
+```powershell
+.\.venv\Scripts\python.exe -m generator.schedule on  --workspace shoppulse-feat-de1 --secrets-file infra\secrets\sp-agent-de1.env
+.\.venv\Scripts\python.exe -m generator.schedule off --workspace shoppulse-feat-de1 --secrets-file infra\secrets\sp-agent-de1.env
+```
+
+In Dev, Test and Prod run it without `--secrets-file` (signs in as Bhuvanesh); scheduled runs use the identity that created the schedule.
+
 **Still open for the replayer issue:**
 - Whether the replayer runs on the laptop or the VPS.
