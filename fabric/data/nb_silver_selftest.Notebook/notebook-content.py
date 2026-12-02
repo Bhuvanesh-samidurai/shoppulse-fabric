@@ -326,6 +326,65 @@ def test_gold_scd2():
     expect("unknown member kept", read("dim_customer").filter("customer_key = -1 AND is_current").count(), 1)
 
 
+def test_gold_facts():
+    t = lambda d, h=12: dt.datetime(2025, 5, d, h, 0)
+    dim_c = df_of([(-1, "unknown", dt.datetime(1900, 1, 1), dt.datetime(9999, 12, 31)),
+                   (11, "P1", dt.datetime(1900, 1, 1), t(10)), (12, "P1", t(10), dt.datetime(9999, 12, 31))],
+                  "customer_key bigint, customer_pseudo_id string, valid_from timestamp, valid_to timestamp")
+    orders = df_of([("o1", t(5)), ("o2", t(15)), ("o3", t(15))], "order_id string, purchase_ts timestamp")
+    orders = orders.join(df_of([("o1", "P1"), ("o2", "P1"), ("o3", "PX")], "order_id string, customer_pseudo_id string"), "order_id")
+    got = {r.order_id: r.customer_key for r in scd2_key(orders, dim_c, "customer_pseudo_id", "customer_pseudo_id",
+                                                        "customer_key", "purchase_ts", "customer_key").collect()}
+    expect("SCD2 key = version valid at purchase_ts, else -1", got, {"o1": 11, "o2": 12, "o3": -1})
+    expect("date / time keys", spark.range(1).select(date_key(F.lit(t(5, 9))), time_key(F.lit(dt.datetime(2025, 5, 5, 9, 7))),
+                                                     date_key(F.lit(None).cast("timestamp"))).first()[:], (20250505, 907, -1))
+
+    base = df_of([("o1", t(1), "delivered", t(1, 13), t(2), t(4), dt.date(2025, 5, 4), 5, 6, 7),
+                  ("o2", t(1), "shipped", t(1, 13), t(2), None, dt.date(2025, 5, 9), 5, 6, 7),
+                  ("o3", t(1), "approved", t(1, 13), None, None, dt.date(2025, 5, 9), 5, 6, 7),
+                  ("o4", t(1), "canceled", None, None, None, dt.date(2025, 5, 9), 5, 6, 7)],
+                 "order_id string, purchase_ts timestamp, order_status string, approved_ts timestamp, carrier_handover_ts timestamp, "
+                 "delivered_ts timestamp, estimated_delivery_date date, customer_key bigint, warehouse_key bigint, ship_to_geography_key bigint")
+    lines = df_of([("o1", 1), ("o1", 2), ("o2", 1), ("o3", 1), ("o4", 1)], "order_id string, item_no int")
+    mv = df_of([("o1", 1, "PICK", t(1, 15)), ("o1", 2, "PICK", t(1, 16)), ("o1", 1, "PACK", t(1, 17)), ("o1", 2, "PACK", t(1, 17)),
+                ("o1", 1, "SHIP", t(2)), ("o1", 2, "SHIP", t(2)), ("o2", 1, "PICK", t(1, 15)), ("o2", 1, "SHIP", t(2)),
+                ("o3", 1, "PICK", t(1, 15))], "order_id string, item_no int, event_type string, event_ts timestamp")
+    se = df_of([("o1", "DHL", "LABEL_CREATED", t(2)), ("o1", "DHL", "PICKED_UP", t(2)), ("o1", "DHL", "DELIVERED", t(4)),
+                ("o2", "DPD", "PICKED_UP", t(2))], "order_id string, carrier_code string, status string, event_ts timestamp")
+    carriers = df_of([(-1, "unknown"), (101, "DHL"), (102, "DPD")], "carrier_key bigint, carrier_code string")
+    fd, _ = build_fact_delivery(base, lines, mv, se, carriers)
+    rows = {r.order_id: r for r in fd.collect()}
+    expect("delivery status per milestone", {k: r.delivery_status for k, r in rows.items()},
+           {"o1": "delivered", "o2": "shipped", "o3": "picked", "o4": "canceled"})
+    expect("carrier -1 until handover", {k: r.carrier_key for k, r in rows.items()}, {"o1": 101, "o2": 102, "o3": -1, "o4": -1})
+    o1 = rows["o1"]
+    expect("o1 OTIF (delivered on promised day, all items shipped)", (o1.is_on_time, o1.is_in_full, o1.is_otif, o1.items_shipped,
+                                                                       o1.delivered_date_key), (True, True, True, 2, 20250504))
+    expect("o1 pick-to-ship hours from first pick", o1.pick_to_ship_hours, 21.0)
+    expect("o2 not delivered: on-time unknown", (rows["o2"].is_on_time, rows["o2"].is_in_full, rows["o2"].delivered_date_key),
+           (None, True, -1))
+    base5 = base.filter("order_id = 'o1'").withColumn("order_id", F.lit("o5"))
+    fd5, _ = build_fact_delivery(base5, df_of([("o5", 1)], "order_id string, item_no int"), mv.filter("false"), se.filter("false"), carriers)
+    r5 = fd5.first()
+    expect("handed over but no SHIP events: in-full unknown, not false", (r5.delivery_status, r5.is_in_full, r5.is_otif),
+           ("delivered", None, None))
+
+    prod = df_of([(-1, "unknown", dt.datetime(1900, 1, 1), dt.datetime(9999, 12, 31)), (21, "p1", dt.datetime(1900, 1, 1),
+                  dt.datetime(9999, 12, 31))], "product_key bigint, product_id string, valid_from timestamp, valid_to timestamp")
+    wh = df_of([(-1, "unknown"), (31, "HAM")], "warehouse_key bigint, warehouse_code string")
+    d1, d2 = dt.date(2025, 5, 1), dt.date(2025, 5, 3)
+    smv = df_of([("HAM", "p1", "GOODS_RECEIPT", 6, d1), ("HAM", "p1", "PICK", -1, d1), ("HAM", "p1", "PACK", 0, d1),
+                 ("HAM", "p1", "PICK", -2, d2), ("HAM", "p1", "RETURN_RECEIPT", 1, d2), ("HAM", "p9", "GOODS_RECEIPT", 6, d1)],
+                "warehouse_code string, product_id string, event_type string, quantity_signed int, event_date date")
+    snap, checks = build_fact_stock_snapshot(smv, prod, wh)
+    got = sorted((r.snapshot_date_key, r.product_key, r.on_hand_qty, r.receipts_qty, r.issues_qty, r.returns_qty)
+                 for r in snap.collect())
+    expect("stock snapshot: end-of-day balance carried over", got,
+           [(20250501, -1, 6, 6, 0, 0), (20250501, 21, 5, 6, 1, 0), (20250503, 21, 4, 0, 2, 1)])
+    expect("unknown product is quarantined in the snapshot",
+           snap.select(*[c.alias(n) for n, c in checks.items()]).filter("NOT fk_product_key").count(), 1)
+
+
 def test_last_watermark():
     path = f"{SCRATCH}/run_log"
     rl_schema = spark.read.format("delta").load(ctx.run_log).schema
@@ -357,6 +416,7 @@ try:
     test_last_watermark()
     test_gold_scd1()
     test_gold_scd2()
+    test_gold_facts()
 finally:
     notebookutils.fs.rm(SCRATCH, True)
 print(f"selftest passed: {len(checks_run)} checks")

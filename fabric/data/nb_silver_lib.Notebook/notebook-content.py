@@ -493,6 +493,157 @@ def build_dim_product(product):
     return product.select("product_id", "category_en", "category_de", "weight_g", "volume_cm3", "vat_rate",
                           F.lit(None).cast("timestamp").alias("_change_ts"))
 
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
+# Gold facts (#40). Full recompute from Silver each run + compare-MERGE on the business key (sync), so only
+# changed rows are written: an order reaching a later milestone updates its fact_delivery row.
+# - Date keys yyyymmdd, time keys hour*100+minute, -1 when the moment has not happened.
+# - SCD2 lookups (customer, product) take the version valid at the order purchase_ts; any failed lookup -> -1.
+HANDED_OVER = ["PICKED_UP", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "DELIVERY_FAILED", "RETURNED"]
+
+
+def date_key(c):
+    return F.when(c.isNull(), F.lit(-1)).otherwise(F.date_format(c, "yyyyMMdd").cast("int"))
+
+
+def time_key(c):
+    return F.when(c.isNull(), F.lit(-1)).otherwise(F.hour(c) * 100 + F.minute(c))
+
+
+def lookup_key(df, dim, df_col, dim_col, sk, out):
+    d = dim.filter(f"`{sk}` <> -1").select(F.col(dim_col).alias(f"_lk_{out}"), F.col(sk).alias(f"_lv_{out}"))
+    return (df.join(d, df[df_col] == d[f"_lk_{out}"], "left")
+              .withColumn(out, F.coalesce(F.col(f"_lv_{out}"), F.lit(-1).cast("bigint"))).drop(f"_lk_{out}", f"_lv_{out}"))
+
+
+def scd2_key(df, dim, df_col, dim_col, sk, at_col, out):
+    """Surrogate key of the SCD2 version valid at df[at_col] (valid_from <= at < valid_to), else -1."""
+    d = dim.filter(f"`{sk}` <> -1").select(F.col(dim_col).alias(f"_sk_bk_{out}"), F.col(sk).alias(f"_sk_v_{out}"),
+                                           F.col("valid_from").alias(f"_sk_f_{out}"), F.col("valid_to").alias(f"_sk_t_{out}"))
+    cond = ((df[df_col] == d[f"_sk_bk_{out}"]) & (df[at_col] >= d[f"_sk_f_{out}"]) & (df[at_col] < d[f"_sk_t_{out}"]))
+    return (df.join(d, cond, "left").withColumn(out, F.coalesce(F.col(f"_sk_v_{out}"), F.lit(-1).cast("bigint")))
+              .drop(f"_sk_bk_{out}", f"_sk_v_{out}", f"_sk_f_{out}", f"_sk_t_{out}"))
+
+
+def order_base(sales_order, customer, dim_customer, dim_warehouse, dim_geography):
+    """One row per order: purchase_ts, status, customer_key (SCD2 at purchase), warehouse_key, ship-to geography."""
+    cust = customer.select("customer_id", "customer_pseudo_id", F.col("postal_code").alias("_ship_plz"))
+    df = sales_order.join(cust, "customer_id", "left")
+    df = scd2_key(df, dim_customer, "customer_pseudo_id", "customer_pseudo_id", "customer_key", "purchase_ts", "customer_key")
+    df = lookup_key(df, dim_warehouse, "warehouse_code", "warehouse_code", "warehouse_key", "warehouse_key")
+    return lookup_key(df, dim_geography, "_ship_plz", "postal_code", "geography_key", "ship_to_geography_key")
+
+
+def build_fact_order_line(order_line, base, dim_product, dim_seller):
+    b = base.select("order_id", "purchase_ts", "order_status", "customer_key", "warehouse_key", "ship_to_geography_key")
+    df = order_line.join(b, "order_id", "left")
+    df = scd2_key(df, dim_product, "product_id", "product_id", "product_key", "purchase_ts", "product_key")
+    df = lookup_key(df, dim_seller, "seller_id", "seller_id", "seller_key", "seller_key")
+    return df.select(F.xxhash64("order_id", "item_no").alias("order_line_key"), "order_id", "item_no",
+                     date_key(F.col("purchase_ts")).alias("order_date_key"), time_key(F.col("purchase_ts")).alias("order_time_key"),
+                     "customer_key", "product_key", "seller_key", "warehouse_key", "ship_to_geography_key", "order_status",
+                     F.lit(1).alias("quantity"), "net_amount", "vat_amount", "gross_amount", "freight_amount"), {}
+
+
+def build_fact_payment(payment, base):
+    df = payment.join(base.select("order_id", "purchase_ts", "customer_key"), "order_id", "left")
+    return df.select(F.xxhash64("order_id", "payment_seq").alias("payment_key"), "order_id", "payment_seq",
+                     date_key(F.col("purchase_ts")).alias("order_date_key"), "customer_key", "payment_type",
+                     "installments", "amount"), {}
+
+
+def build_fact_delivery(base, order_line, wms_movement, shipment_event, dim_carrier):
+    """Accumulating snapshot per order; milestones fill in as Silver receives them."""
+    ts_of = lambda kind: F.when(F.col("event_type") == kind, F.col("event_ts"))
+    wms = wms_movement.filter(F.col("order_id").isNotNull()).groupBy("order_id").agg(
+        F.min(ts_of("PICK")).alias("_first_pick"), F.max(ts_of("PICK")).alias("picked_ts"),
+        F.max(ts_of("PACK")).alias("packed_ts"), F.max(ts_of("SHIP")).alias("_ship_wms"),
+        F.countDistinct(F.when(F.col("event_type") == "SHIP", F.col("item_no"))).alias("_items_shipped"),
+        F.max(ts_of("RETURN_RECEIPT")).alias("_returned_ts"))
+    st = lambda s: F.when(F.col("status") == s, F.col("event_ts"))
+    handed = F.col("status").isin(HANDED_OVER)
+    car = shipment_event.groupBy("order_id").agg(
+        F.max_by(F.when(handed, F.col("carrier_code")), F.when(handed, F.col("event_ts"))).alias("_carrier_code"),
+        F.max(st("DELIVERED")).alias("_delivered_evt"), F.max(st("DELIVERY_FAILED")).alias("_failed_ts"),
+        F.max(st("RETURNED")).alias("_returned_carrier"), F.max("event_ts").alias("_last_carrier_ts"))
+    items = order_line.groupBy("order_id").agg(F.count("*").alias("_items_ordered"))
+    df = base.join(wms, "order_id", "left").join(car, "order_id", "left").join(items, "order_id", "left")
+    df = (df.withColumn("shipped_ts", F.coalesce("_ship_wms", "carrier_handover_ts"))
+            .withColumn("delivered_ts", F.coalesce(F.col("delivered_ts"), F.col("_delivered_evt")))
+            .withColumn("items_ordered", F.coalesce("_items_ordered", F.lit(0)))
+            .withColumn("items_shipped", F.coalesce("_items_shipped", F.lit(0))))
+    df = df.withColumn("_carrier_code", F.when(F.col("shipped_ts").isNotNull(), F.col("_carrier_code")))
+    df = lookup_key(df, dim_carrier, "_carrier_code", "carrier_code", "carrier_key", "carrier_key")
+    returned = F.col("_returned_ts").isNotNull() | F.col("_returned_carrier").isNotNull()
+    failed = F.col("_failed_ts").isNotNull() & (F.col("delivered_ts").isNull() | (F.col("_failed_ts") > F.col("delivered_ts")))
+    status = (F.when(F.col("order_status").isin("canceled", "unavailable"), "canceled").when(returned, "returned")
+               .when(failed, "failed").when(F.col("delivered_ts").isNotNull(), "delivered")
+               .when(F.col("shipped_ts").isNotNull(), "shipped").when(F.col("packed_ts").isNotNull(), "packed")
+               .when(F.col("picked_ts").isNotNull(), "picked").otherwise("open"))
+    hours = lambda a, b: (F.unix_timestamp(b) - F.unix_timestamp(a)) / 3600.0
+    on_time = F.when(F.col("delivered_ts").isNotNull(),
+                     F.col("delivered_ts") < F.date_add(F.col("estimated_delivery_date"), 1).cast("timestamp"))
+    # in full: known only once shipped AND the warehouse reported SHIP events (no events = no evidence -> NULL)
+    in_full = F.when(F.col("shipped_ts").isNotNull() & (F.col("items_shipped") > 0),
+                     F.col("items_shipped") == F.col("items_ordered"))
+    df = df.withColumn("is_on_time", on_time).withColumn("is_in_full", in_full)
+    return df.select(
+        F.xxhash64("order_id").alias("delivery_key"), "order_id", "customer_key", "warehouse_key", "carrier_key",
+        "ship_to_geography_key", date_key(F.col("purchase_ts")).alias("purchase_date_key"),
+        date_key(F.col("estimated_delivery_date")).alias("promised_date_key"),
+        date_key(F.col("delivered_ts")).alias("delivered_date_key"), "purchase_ts", "approved_ts", "picked_ts", "packed_ts",
+        "shipped_ts", "delivered_ts",
+        F.greatest("purchase_ts", "approved_ts", "picked_ts", "packed_ts", "shipped_ts", "delivered_ts", "_last_carrier_ts",
+                   "_returned_ts").alias("last_event_ts"),
+        status.alias("delivery_status"), "items_ordered", "items_shipped",
+        F.when(F.col("shipped_ts").isNotNull() & F.col("_first_pick").isNotNull(),
+               hours(F.col("_first_pick"), F.col("shipped_ts"))).alias("pick_to_ship_hours"),
+        F.when(F.col("delivered_ts").isNotNull(), hours(F.col("purchase_ts"), F.col("delivered_ts")) / 24.0).alias("delivery_days"),
+        "is_on_time", "is_in_full", (F.col("is_on_time") & F.col("is_in_full")).alias("is_otif")), {}
+
+
+def build_fact_return(wms_movement, order_line, base, dim_product, dim_warehouse):
+    rr = wms_movement.filter(F.col("event_type") == "RETURN_RECEIPT").select(
+        "event_id", "order_id", "item_no", "event_ts", F.col("warehouse_code").alias("_return_wh"),
+        F.col("quantity_signed").alias("quantity"), "reason_code")
+    ol = order_line.select("order_id", "item_no", "product_id", F.col("gross_amount").alias("refund_amount"))
+    df = rr.join(ol, ["order_id", "item_no"], "left").join(base.select("order_id", "purchase_ts", "customer_key"), "order_id", "left")
+    df = scd2_key(df, dim_product, "product_id", "product_id", "product_key", "purchase_ts", "product_key")
+    df = lookup_key(df, dim_warehouse, "_return_wh", "warehouse_code", "warehouse_key", "warehouse_key")
+    return df.select(F.xxhash64("event_id").alias("return_key"), "event_id", "order_id", "item_no",
+                     date_key(F.col("event_ts")).alias("return_date_key"), "customer_key", "product_key", "warehouse_key",
+                     "quantity", "refund_amount", "reason_code"), {}
+
+
+def build_fact_stock_snapshot(wms_movement, dim_product, dim_warehouse):
+    """End-of-day stock per warehouse x product, one row per day with a movement (on_hand carries over between
+    rows; a report takes the last row on or before a date). Rows whose product or warehouse is not in Gold yet are
+    quarantined (the key is part of the primary key, so -1 would collide)."""
+    from pyspark.sql import Window
+
+    qty = lambda cond: F.sum(F.when(cond, F.col("quantity_signed")).otherwise(0))
+    day = wms_movement.groupBy("warehouse_code", "product_id", "event_date").agg(
+        qty(F.col("event_type") == "GOODS_RECEIPT").alias("receipts_qty"),
+        (-qty(F.col("event_type").isin("PICK", "STOCK_ADJUST"))).alias("issues_qty"),
+        qty(F.col("event_type") == "RETURN_RECEIPT").alias("returns_qty"),
+        F.sum("quantity_signed").alias("_net"))
+    w = Window.partitionBy("warehouse_code", "product_id").orderBy("event_date").rowsBetween(Window.unboundedPreceding, 0)
+    day = (day.withColumn("on_hand_qty", F.sum("_net").over(w))
+              .withColumn("_eod", F.expr("cast(date_add(event_date, 1) as timestamp) - INTERVAL 1 SECOND")))
+    day = scd2_key(day, dim_product, "product_id", "product_id", "product_key", "_eod", "product_key")
+    day = lookup_key(day, dim_warehouse, "warehouse_code", "warehouse_code", "warehouse_key", "warehouse_key")
+    df = day.select(date_key(F.col("event_date")).alias("snapshot_date_key"), "warehouse_key", "product_key",
+                    "on_hand_qty", "receipts_qty", "issues_qty", "returns_qty")
+    return df, {"fk_product_key": F.col("product_key") != -1, "fk_warehouse_key": F.col("warehouse_key") != -1}
+
 # METADATA ********************
 
 # META {

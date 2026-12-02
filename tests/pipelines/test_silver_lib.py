@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 DATA = ROOT / "fabric" / "data"
 LIB = DATA / "nb_silver_lib.Notebook" / "notebook-content.py"
 USERS = ["nb_silver_ref", "nb_silver_master", "nb_silver_orders", "nb_silver_events", "nb_silver_selftest",
-         "nb_gold_load_dims"]
+         "nb_gold_load_dims", "nb_gold_load_facts"]
 
 
 def _source(nb: str) -> str:
@@ -154,3 +154,13 @@ def test_gold_dims_have_unknown_member_and_no_pii():
     assert "customer_unique_id" not in gold_part
     # SCD2 versions are cast to exactly the target table's columns, so no Silver-only column reaches Gold
     assert '.select("_chg", *[F.col(c).cast(schema[c].dataType).alias(c) for c in cols])' in gold_part
+
+
+def test_gold_facts_match_contracts():
+    src = _source("nb_gold_load_facts")
+    loads = re.findall(r'fact\("(\w+)",.*?(\[[^\]]*\])\),', src, flags=re.DOTALL)
+    assert {t for t, _ in loads} == {"fact_order_line", "fact_payment", "fact_delivery", "fact_return", "fact_stock_snapshot"}
+    for table, key in loads:
+        c = _gold_contract(table)
+        assert ast.literal_eval(key) == c["business_key"], table
+        assert f"build_{table}" in LIB.read_text(encoding="utf-8"), table
