@@ -56,3 +56,10 @@ def test_opening_balance_products_are_preloaded(full):
 def test_reviews_only_before_t0(full):
     t0 = _t0(full)
     assert (preload_rows(full, t0)["review"]["created_ts"] < t0).all()
+
+
+def test_orders_reviewed_after_t0_are_preloaded(full):
+    t0 = _t0(full)
+    soh, rev = full["sales_order_header"], full["review"]
+    later = set(rev[rev["created_ts"] >= t0]["order_id"]) & set(soh[soh["purchase_ts"] < t0]["order_id"])
+    assert later <= set(preload_rows(full, t0)["sales_order_header"]["order_id"])

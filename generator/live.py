@@ -65,7 +65,7 @@ def tick_rows(tables: dict[str, pd.DataFrame], start: pd.Timestamp, end: pd.Time
 
 def preload_rows(tables: dict[str, pd.DataFrame], t0: pd.Timestamp, materials: set | None = None) -> dict[str, pd.DataFrame]:
     """Shop rows a fresh replay starting at t0 relies on (#49), MERGEd once before the first tick:
-    - orders purchased before t0 whose later milestones fall at or after t0 (the ticks re-send their headers),
+    - orders purchased before t0 whose later milestones or reviews fall at or after t0 (the ticks re-send them),
       as they looked just before t0, with their items, payments and earlier reviews;
     - every customer, product and seller those orders reference, plus `materials` (products of the opening
       balances), so the opening GOODS_RECEIPT events find their product in Silver."""
@@ -73,10 +73,11 @@ def preload_rows(tables: dict[str, pd.DataFrame], t0: pd.Timestamp, materials: s
     later = pd.Series(False, index=soh.index)
     for c in MILESTONES[1:]:
         later |= soh[c] >= t0
+    rev = tables["review"]
+    later |= soh["order_id"].isin(set(rev[rev["created_ts"] >= t0]["order_id"]))  # reviews sent after t0 (fk_rev_header)
     orders = header_snapshot(soh[(soh["purchase_ts"] < t0) & later], t0 - pd.Timedelta(microseconds=1))
     ids = set(orders["order_id"])
     items = tables["sales_order_item"][tables["sales_order_item"]["order_id"].isin(ids)]
-    rev = tables["review"]
     mats = set(items["material_id"]) | set(materials or ())
     return {
         "customer": tables["customer"][tables["customer"]["customer_id"].isin(set(orders["customer_id"]))],
