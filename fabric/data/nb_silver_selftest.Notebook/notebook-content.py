@@ -446,21 +446,20 @@ def test_last_watermark():
 
 # CELL ********************
 
+TESTS = [test_geography, test_customer, test_product, test_seller, test_orders, test_events, test_landed_after,
+         test_last_watermark, test_gold_scd1, test_gold_scd2, test_gold_facts, test_review_enrichment]
+started = dt.datetime.now(dt.UTC).replace(tzinfo=None)
 try:
-    test_geography()
-    test_customer()
-    test_product()
-    test_seller()
-    test_orders()
-    test_events()
-    test_landed_after()
-    test_last_watermark()
-    test_gold_scd1()
-    test_gold_scd2()
-    test_gold_facts()
-    test_review_enrichment()
+    for test in TESTS:
+        current = test.__name__
+        test()
+except Exception as e:
+    # the failure is also written to ops.run_log (target selftest), readable without the Spark logs
+    log_run(ctx, "selftest", started, "failed", len(checks_run), None, None, error=f"{current}: {type(e).__name__}: {e}"[:2000])
+    raise
 finally:
     notebookutils.fs.rm(SCRATCH, True)
+log_run(ctx, "selftest", started, "succeeded", len(checks_run), len(checks_run), 0)
 print(f"selftest passed: {len(checks_run)} checks")
 for c in checks_run:
     print("  ok", c)
