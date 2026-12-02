@@ -8,7 +8,6 @@ pytest.importorskip("pyarrow")
 
 from generator.live import MILESTONES, preload_rows, tick_rows
 from generator.relocate import relocate
-
 from tests.pipelines.test_generator import TARGET, olist
 
 
