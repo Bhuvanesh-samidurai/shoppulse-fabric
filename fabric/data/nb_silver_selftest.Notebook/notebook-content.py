@@ -402,7 +402,7 @@ def test_review_enrichment():
                 "topic": "delivery"}
 
     rv = df_of([("r1", "o1", 1, "Atraso", "chegou tarde", TS), ("r2", "o2", 1, "Atraso", "chegou tarde", TS),
-                ("r3", "o3", 5, None, None, TS), ("r4", "o4", 2, None, "boom", TS), ("r5", "o5", 4, None, "weird", TS)],
+                ("r3", "o3", 5, None, None, TS), ("r6", "o6", 5, "  ", "\n", TS), ("r4", "o4", 2, None, "boom", TS), ("r5", "o5", 4, None, "weird", TS)],
                "review_id string, order_id string, score tinyint, title string, message string, created_ts timestamp")
     df, stats = enrich_reviews(rv, cache, fake, "m1", max_new=10, workers=2)
     expect("first run: one call per distinct text, failure counted",

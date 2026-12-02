@@ -743,7 +743,8 @@ def enrich_reviews(bronze_review, cache_path, call, model, max_new=300, workers=
     """(Silver-shaped review DataFrame, stats). `call` may be None (no LLM configured): rows load unenriched."""
     from concurrent.futures import ThreadPoolExecutor
 
-    text = F.trim(F.concat_ws("\n", F.coalesce("title", F.lit("")), F.coalesce("message", F.lit(""))))
+    # concat_ws skips NULLs; strip all surrounding whitespace incl. newlines (F.trim removes spaces only)
+    text = F.regexp_replace(F.concat_ws("\n", "title", "message"), r"^\s+|\s+$", "")
     rv = (bronze_review.select("review_id", "order_id", F.col("score").cast("int").alias("score"), "created_ts",
                                text.alias("_text"))
           .withColumn("has_comment", F.length("_text") > 0)
