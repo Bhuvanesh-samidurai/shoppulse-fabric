@@ -6,7 +6,7 @@ import pytest
 pd = pytest.importorskip("pandas", reason="pip install -r generator/requirements.txt")
 pytest.importorskip("pyarrow")
 
-from generator.live import MILESTONES, preload_rows, tick_rows
+from generator.live import MILESTONES, preload_rows, tick_rows, with_receipt_products
 from generator.relocate import relocate
 from tests.pipelines.test_generator import TARGET, olist
 
@@ -63,3 +63,14 @@ def test_orders_reviewed_after_t0_are_preloaded(full):
     soh, rev = full["sales_order_header"], full["review"]
     later = set(rev[rev["created_ts"] >= t0]["order_id"]) & set(soh[soh["purchase_ts"] < t0]["order_id"])
     assert later <= set(preload_rows(full, t0)["sales_order_header"]["order_id"])
+
+def test_receipt_products_are_sent_with_the_receipt(full):
+    from generator.replay import Event
+
+    mat = full["material"]["material_id"].iloc[-1]
+    ts = pd.Timestamp("2025-01-01")
+    ev = Event("wms", {"event_id": "x", "event_type": "GOODS_RECEIPT", "event_ts": ts, "warehouse_code": "HAM", "order_id": None,
+                       "item_no": None, "material_id": mat, "quantity": 6, "reason_code": "opening_stock", "event_date": ts.date()})
+    rows = with_receipt_products({"material": full["material"].iloc[0:0]}, full, [ev])
+    assert list(rows["material"]["material_id"]) == [mat]
+    assert with_receipt_products({}, full, []) == {}

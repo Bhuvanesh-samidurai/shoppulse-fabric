@@ -90,6 +90,19 @@ def preload_rows(tables: dict[str, pd.DataFrame], t0: pd.Timestamp, materials: s
     }
 
 
+def with_receipt_products(rows: dict[str, pd.DataFrame], tables: dict[str, pd.DataFrame], evs) -> dict[str, pd.DataFrame]:
+    """Add the products of this tick's GOODS_RECEIPT events to the SQL rows (#49): an opening-stock receipt arrives
+    a day before the product's first order, so its product row must reach sqldb_shop with the receipt, or Silver
+    defers the event (FK product). MERGE makes re-sending a known product a no-op."""
+    mats = {e.payload["material_id"] for e in evs if e.stream == "wms" and e.payload["event_type"] == "GOODS_RECEIPT"}
+    if not mats:
+        return rows
+    extra = tables["material"][tables["material"]["material_id"].isin(mats)]
+    rows = dict(rows)
+    rows["material"] = pd.concat([rows.get("material", extra.iloc[0:0]), extra]).drop_duplicates("material_id")
+    return rows
+
+
 def tick_events(all_events, start: pd.Timestamp, end: pd.Timestamp):
     return [e for e in all_events if start <= e.ts < end]
 
@@ -128,6 +141,7 @@ def run(tables: dict[str, pd.DataFrame], sql_sink, event_sink, agent: str, start
         time.sleep(tick_s)
         end = start + pd.Timedelta(seconds=(time.monotonic() - wall0) * speed)
         rows, evs = tick_rows(tables, vt, end), tick_events(all_events, vt, end)
+        rows = with_receipt_products(rows, tables, evs)
         try:
             merged = sql_sink.write_all(rows)
             sent = event_sink.send(evs)
