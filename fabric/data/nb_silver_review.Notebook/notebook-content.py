@@ -40,7 +40,8 @@ except Exception as e:  # noqa: BLE001 - vault or secret not there yet
     print(f"WARNING: no LLM configured ({type(e).__name__}); reviews load without enrichment (#34)")
     call, model = None, "none"
 enriched, stats = enrich_reviews(ctx.bronze_table("shop_review"), ctx.silver_path("_llm_cache"), call, model, MAX_NEW)
-log_run(ctx, "silver.review.llm", started, "succeeded", stats["texts_needing_llm"], stats["enriched_now"], stats["failed"])
+log_run(ctx, "silver.review.llm", started, "succeeded", stats["texts_needing_llm"], stats["enriched_now"], stats["failed"],
+        error=stats["first_error"])  # first LLM error (never contains the key), for diagnosis
 result = load_table(ctx, "review", lambda: build_review(enriched, ctx.table("silver", "sales_order")), ["review_id", "order_id"])
 print(result)
 print(stats)

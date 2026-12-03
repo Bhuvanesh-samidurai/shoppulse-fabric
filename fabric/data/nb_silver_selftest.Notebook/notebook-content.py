@@ -412,6 +412,7 @@ def test_review_enrichment():
            ("delivery", "delivery", True))
     expect("empty review: no LLM, has_comment false", (rows["r3"].has_comment, rows["r3"].llm_text_hash, rows["r3"].topic), (False, None, None))
     expect("failed call loads unenriched", (rows["r4"].has_comment, rows["r4"].sentiment_label), (True, None))
+    expect("first LLM error kept for the run log", stats["first_error"], "RuntimeError: API down")
     expect("answer validated (clamp, label from score, unknown topic, 2-letter language)",
            (rows["r5"].sentiment_score, rows["r5"].sentiment_label, rows["r5"].topic, rows["r5"].language), (1.0, "positive", "other", "pt"))
     calls.clear()
