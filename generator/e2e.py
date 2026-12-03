@@ -36,10 +36,47 @@ def expected(tables, start, end, opening=False) -> dict[str, int]:
             "wms_events": sum(e.stream == "wms" for e in evs), "carrier_events": sum(e.stream == "carrier" for e in evs)}
 
 
+def lakehouse_queries(silver: bool) -> dict[str, str]:
+    """T-SQL for the lakehouse checks, run on the lakehouse SQL analytics endpoint (database lh_bronze; Silver by
+    three-part name). Each takes the window (start, end) as its two parameters. No deltalake: Smart App Control
+    blocks its native library on the laptop (#52)."""
+    w = "{c} >= ? AND {c} < ?"
+    q = {
+        "bronze_mirror_orders": f"SELECT COUNT(*) FROM dbo.shop_sales_order_header WHERE {w.format(c='purchase_ts')}",
+        "bronze_wms_events": f"SELECT COUNT(DISTINCT event_id) FROM dbo.wms_event WHERE {w.format(c='event_ts')}",
+        "bronze_carrier_events": f"SELECT COUNT(DISTINCT event_id) FROM dbo.carrier_event WHERE {w.format(c='event_ts')}",
+    }
+    if silver:
+        q |= {
+            "silver_orders": f"SELECT COUNT(*) FROM lh_silver.dbo.sales_order WHERE {w.format(c='purchase_ts')}",
+            "silver_order_lines": "SELECT COUNT(*) FROM lh_silver.dbo.order_line l JOIN lh_silver.dbo.sales_order s "
+                                  f"ON s.order_id = l.order_id WHERE {w.format(c='s.purchase_ts')}",
+            "silver_status_differs": "SELECT COUNT(*) FROM dbo.shop_sales_order_header b JOIN lh_silver.dbo.sales_order s "
+                                     f"ON s.order_id = b.order_id WHERE {w.format(c='b.purchase_ts')} AND s.order_status <> b.order_status",
+            "silver_wms_movements": f"SELECT COUNT(DISTINCT event_id) FROM lh_silver.dbo.wms_movement WHERE {w.format(c='event_ts')}",
+            "silver_shipment_events": f"SELECT COUNT(DISTINCT event_id) FROM lh_silver.dbo.shipment_event WHERE {w.format(c='event_ts')}",
+        }
+    return q
+
+
+def refresh_sql_endpoints(ws: str, h: dict, names: list[str], wait_s: int = 180) -> None:
+    """Sync SQL analytics endpoint metadata with the Delta tables (it lags, especially after a capacity resume)."""
+    import time
+
+    for ep in requests.get(f"{API}/workspaces/{ws}/sqlEndpoints", headers=h, timeout=60).json()["value"]:
+        if ep["displayName"] not in names:
+            continue
+        r = requests.post(f"{API}/workspaces/{ws}/sqlEndpoints/{ep['id']}/refreshMetadata", headers=h, json={}, timeout=180)
+        t0 = time.time()
+        while r.status_code == 202 and time.time() - t0 < wait_s:
+            time.sleep(5)
+            if requests.get(r.headers["Location"], headers=h, timeout=60).json().get("status") in ("Succeeded", "Failed"):
+                break
+
+
 def actual(agent, start, end, silver=False) -> dict[str, int]:
     import struct
 
-    import deltalake
     import pyodbc
 
     server, database, cred = feature_sqldb(agent)
@@ -62,39 +99,21 @@ def actual(agent, start, end, silver=False) -> dict[str, int]:
     ws = next(w["id"] for w in requests.get(f"{API}/workspaces", headers=h, timeout=60).json()["value"] if w["displayName"] == f"shoppulse-feat-{agent}")
     lakehouses = {i["displayName"]: i["id"] for i in
                   requests.get(f"{API}/workspaces/{ws}/items?type=Lakehouse", headers=h, timeout=60).json()["value"]}
-    so = {"bearer_token": cred.get_token("https://storage.azure.com/.default").token, "use_fabric_endpoint": "true"}
-
-    def table(name, lakehouse, cols):
-        uri = f"abfss://{ws}@onelake.dfs.fabric.microsoft.com/{lakehouses[lakehouse]}/Tables/dbo/{name}"
-        return deltalake.DeltaTable(uri, storage_options=so).to_pandas(engine="datafusion", columns=cols)
-
-    def read(name, ts_col, cols, lakehouse="lh_bronze"):
-        df = table(name, lakehouse, cols)
-        ts = pd.to_datetime(df[ts_col], utc=True).dt.tz_localize(None)
-        return df[(ts >= start) & (ts < end)]
-
-    bronze = read
-
-    out["bronze_mirror_orders"] = len(bronze("shop_sales_order_header", "purchase_ts", ["order_id", "purchase_ts"]))
-    out["bronze_wms_events"] = bronze("wms_event", "event_ts", ["event_id", "event_ts"])["event_id"].nunique()
-    out["bronze_carrier_events"] = bronze("carrier_event", "event_ts", ["event_id", "event_ts"])["event_id"].nunique()
-
-    if silver:
-        b_orders = bronze("shop_sales_order_header", "purchase_ts", ["order_id", "purchase_ts", "order_status"])
-        s_orders = read("sales_order", "purchase_ts", ["order_id", "purchase_ts", "order_status"], "lh_silver")
-        out["silver_orders"] = len(s_orders)
-        s_lines = table("order_line", "lh_silver", ["order_id"])
-        out["silver_order_lines"] = int(s_lines["order_id"].isin(set(s_orders["order_id"])).sum())
-        both = b_orders.merge(s_orders, on="order_id", suffixes=("_b", "_s"))
-        out["silver_status_differs"] = int((both["order_status_b"] != both["order_status_s"]).sum())
-        out["silver_wms_movements"] = read("wms_movement", "event_ts", ["event_id", "event_ts"], "lh_silver")["event_id"].nunique()
-        out["silver_shipment_events"] = read("shipment_event", "event_ts", ["event_id", "event_ts"], "lh_silver")["event_id"].nunique()
+    refresh_sql_endpoints(ws, h, ["lh_bronze", "lh_silver"] if silver else ["lh_bronze"])
+    ep = requests.get(f"{API}/workspaces/{ws}/lakehouses/{lakehouses['lh_bronze']}", headers=h,
+                      timeout=60).json()["properties"]["sqlEndpointProperties"]["connectionString"]
+    tok = cred.get_token("https://database.windows.net/.default").token.encode("utf-16-le")
+    lk = pyodbc.connect(f"Driver={{ODBC Driver 18 for SQL Server}};Server={ep};Database=lh_bronze;Encrypt=yes",
+                        attrs_before={1256: struct.pack(f"<I{len(tok)}s", len(tok), tok)}, timeout=120)
+    for key, sql in lakehouse_queries(silver).items():
+        out[key] = lk.cursor().execute(sql, start.to_pydatetime(), end.to_pydatetime()).fetchone()[0]
+    lk.close()
 
     db = next(d for d in requests.get(f"{API}/workspaces/{ws}/kqlDatabases", headers=h, timeout=60).json()["value"]
               if d["displayName"] == "kqldb_shoppulse")
     kt = cred.get_token("https://kusto.kusto.windows.net/.default").token
     for t, key in [("wms_event", "kql_wms_events"), ("carrier_event", "kql_carrier_events")]:
-        csl = f"{t} | where event_ts >= datetime({start.isoformat()}) and event_ts < datetime({end.isoformat()}) | summarize dcount(event_id)"
+        csl = f"{t} | where event_ts >= datetime({start.isoformat()}) and event_ts < datetime({end.isoformat()}) | summarize count_distinct(event_id)"  # exact; dcount() is an estimate
         r = requests.post(f"{db['properties']['queryServiceUri']}/v1/rest/query", headers={"Authorization": f"Bearer {kt}"},
                           json={"db": db["id"], "csl": csl}, timeout=60)
         out[key] = r.json()["Tables"][0]["Rows"][0][0]
