@@ -731,7 +731,7 @@ def nebius_caller(base_url, api_key, model, timeout=60, retries=3):
                 start, end = content.find("{"), content.rfind("}")
                 return json.loads(content[start:end + 1])
             if r is not None and r.status_code not in (408, 429) and r.status_code < 500:
-                raise RuntimeError(f"LLM call failed: HTTP {r.status_code}")
+                raise RuntimeError(f"LLM call failed: HTTP {r.status_code}: {r.text[:300]}")
             if attempt < retries:
                 time.sleep(2 ** (attempt + 1))
         raise RuntimeError("LLM call failed after retries")
@@ -756,7 +756,7 @@ def enrich_reviews(bronze_review, cache_path, call, model, max_new=300, workers=
                .join(cached, "llm_text_hash", "left_anti"))
     pending_total = todo_df.count()
     todo = todo_df.limit(max_new).collect() if call else []
-    results, failed = [], 0
+    results, failed, first_error = [], 0, None
 
     def one(row):
         try:
@@ -769,6 +769,7 @@ def enrich_reviews(bronze_review, cache_path, call, model, max_new=300, workers=
         for h, res in pool.map(one, todo):
             if isinstance(res, Exception):
                 failed += 1
+                first_error = first_error or f"{type(res).__name__}: {res}"[:500]
             else:
                 results.append((h, model, res["language"], res["comment_en"], res["sentiment_label"],
                                 res["sentiment_score"], res["topic"], now))
@@ -781,7 +782,7 @@ def enrich_reviews(bronze_review, cache_path, call, model, max_new=300, workers=
         "review_id", "order_id", "score", "created_ts", "has_comment", "language", "comment_en", "sentiment_label",
         "sentiment_score", "topic", "llm_model", "llm_text_hash")
     stats = {"texts_needing_llm": pending_total, "called": len(todo), "enriched_now": len(results), "failed": failed,
-             "still_pending": pending_total - len(results)}
+             "still_pending": pending_total - len(results), "first_error": first_error}
     return df, stats
 
 
