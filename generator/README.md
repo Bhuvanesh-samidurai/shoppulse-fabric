@@ -178,6 +178,7 @@ Order events only take stock out (PICK) or return a little (RETURN_RECEIPT). `ge
 | Replenishment | On-hand <= s = 1: order S - on-hand units, arriving after 1-3 days (deterministic) |
 | Expedite | A pick that would go below 0 pulls the delivery to 1 minute before it (or creates an emergency receipt) |
 | Opening balance | `replay run --start T0` also sends one receipt per pair with the on-hand at T0 (not with `--resume`) |
+| Pre-load (#49) | A fresh `--start T0` first MERGEs the orders still open at T0 (as they looked just before T0) and every customer, product and seller they or the opening balances reference, so no tick hits a foreign-key error |
 | IDs | `uuid5(warehouse|material|GOODS_RECEIPT|n)`; opening balance `uuid5(...|OPENING_BALANCE|T0)` |
 
 5% sample: 41,902 order events, 4,504 receipts (4,444 opening, 59 replenishment, 1 expedited), minimum on-hand 0.
