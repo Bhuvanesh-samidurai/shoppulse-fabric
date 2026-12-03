@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 DATA = ROOT / "fabric" / "data"
 LIB = DATA / "nb_silver_lib.Notebook" / "notebook-content.py"
 USERS = ["nb_silver_ref", "nb_silver_master", "nb_silver_orders", "nb_silver_events", "nb_silver_selftest",
-         "nb_gold_load_dims", "nb_gold_load_facts"]
+         "nb_gold_load_dims", "nb_gold_load_facts", "nb_silver_review"]
 
 
 def _source(nb: str) -> str:
@@ -58,7 +58,7 @@ def test_notebooks_include_lib_first():
         assert cells[0].splitlines()[0] == "%run nb_silver_lib", nb
 
 
-LOADERS = ["nb_silver_ref", "nb_silver_master", "nb_silver_orders", "nb_silver_events"]
+LOADERS = ["nb_silver_ref", "nb_silver_master", "nb_silver_orders", "nb_silver_events", "nb_silver_review"]
 
 
 def _contract(table):
@@ -67,7 +67,7 @@ def _contract(table):
 
 def _loads():
     for nb in LOADERS:
-        for table, key in re.findall(r'load_table\(ctx, "(\w+)",.*?(\[[^\]]*\])\),', _source(nb), flags=re.DOTALL):
+        for table, key in re.findall(r'load_table\(ctx, "(\w+)",.*?(\[[^\]]*\])\)(?:,|$)', _source(nb), flags=re.DOTALL | re.MULTILINE):
             yield nb, table, ast.literal_eval(key)
 
 
@@ -81,7 +81,7 @@ def _incremental_loads():
 def test_loads_match_contracts():
     loads = list(_loads())
     assert {t for _, t, _ in loads} == {"geography", "holiday", "customer", "product", "seller",
-                                        "sales_order", "order_line", "payment"}
+                                        "sales_order", "order_line", "payment", "review"}
     for nb, table, key in loads:
         contract = _contract(table)
         assert key == contract["primary_key"], f"{nb}: {table} key {key} != contract {contract['primary_key']}"
@@ -159,8 +159,19 @@ def test_gold_dims_have_unknown_member_and_no_pii():
 def test_gold_facts_match_contracts():
     src = _source("nb_gold_load_facts")
     loads = re.findall(r'fact\("(\w+)",.*?(\[[^\]]*\])\),', src, flags=re.DOTALL)
-    assert {t for t, _ in loads} == {"fact_order_line", "fact_payment", "fact_delivery", "fact_return", "fact_stock_snapshot"}
+    assert {t for t, _ in loads} == {"fact_order_line", "fact_payment", "fact_delivery", "fact_return", "fact_stock_snapshot",
+                                     "fact_review"}
     for table, key in loads:
         c = _gold_contract(table)
         assert ast.literal_eval(key) == c["business_key"], table
         assert f"build_{table}" in LIB.read_text(encoding="utf-8"), table
+
+def test_llm_topics_and_sentiments_match_contract():
+    desc = {c["name"]: c.get("description", "") for c in _contract("review")["columns"]}
+    assert set(_lib_constant("REVIEW_TOPICS")) == {v.strip() for v in desc["topic"].split("|")}
+    assert set(_lib_constant("SENTIMENTS")) == {v.strip() for v in desc["sentiment_label"].split("|")}
+
+
+def test_fact_review_has_no_free_text():
+    part = LIB.read_text(encoding="utf-8").split("def build_fact_review", 1)[1]
+    assert "comment_en" not in part and "message" not in part and "title" not in part

@@ -385,6 +385,47 @@ def test_gold_facts():
            snap.select(*[c.alias(n) for n, c in checks.items()]).filter("NOT fk_product_key").count(), 1)
 
 
+def test_review_enrichment():
+    import threading
+
+    cache = f"{SCRATCH}/_llm_cache"
+    calls, lock = [], threading.Lock()
+
+    def fake(text):
+        with lock:
+            calls.append(text)
+        if "boom" in text:
+            raise RuntimeError("API down")
+        if "weird" in text:
+            return {"language": "pt-BR", "comment_en": "odd", "sentiment_score": 7, "topic": "aliens"}
+        return {"language": "pt", "comment_en": "Arrived late", "sentiment_label": "negative", "sentiment_score": -0.8,
+                "topic": "delivery"}
+
+    rv = df_of([("r1", "o1", 1, "Atraso", "chegou tarde", TS), ("r2", "o2", 1, "Atraso", "chegou tarde", TS),
+                ("r3", "o3", 5, None, None, TS), ("r6", "o6", 5, "  ", "\n", TS), ("r4", "o4", 2, None, "boom", TS), ("r5", "o5", 4, None, "weird", TS)],
+               "review_id string, order_id string, score tinyint, title string, message string, created_ts timestamp")
+    df, stats = enrich_reviews(rv, cache, fake, "m1", max_new=10, workers=2)
+    expect("first run: one call per distinct text, failure counted",
+           (stats["texts_needing_llm"], stats["called"], stats["enriched_now"], stats["failed"], len(calls)), (3, 3, 2, 1, 3))
+    rows = {r.review_id: r for r in df.collect()}
+    expect("same text shares one enrichment", (rows["r1"].topic, rows["r2"].topic, rows["r1"].llm_text_hash == rows["r2"].llm_text_hash),
+           ("delivery", "delivery", True))
+    expect("empty review: no LLM, has_comment false", (rows["r3"].has_comment, rows["r3"].llm_text_hash, rows["r3"].topic), (False, None, None))
+    expect("failed call loads unenriched", (rows["r4"].has_comment, rows["r4"].sentiment_label), (True, None))
+    expect("answer validated (clamp, label from score, unknown topic, 2-letter language)",
+           (rows["r5"].sentiment_score, rows["r5"].sentiment_label, rows["r5"].topic, rows["r5"].language), (1.0, "positive", "other", "pt"))
+    calls.clear()
+    df, stats = enrich_reviews(rv, cache, fake, "m1", max_new=10, workers=2)
+    expect("second run: only the failed text is retried", (len(calls), stats["called"], stats["still_pending"]), (1, 1, 1))
+    _, stats = enrich_reviews(rv, cache, None, "m1")
+    expect("no LLM configured: nothing called, rows still load", (stats["called"], stats["enriched_now"]), (0, 0))
+    base = df_of([("o1", 11, 21)], "order_id string, customer_key bigint, warehouse_key bigint")
+    fr, _ = build_fact_review(df.filter("review_id IN ('r1', 'r3')"), base)
+    got = {r.review_id: (r.customer_key, r.warehouse_key, r.review_date_key) for r in fr.collect()}
+    expect("fact_review keys (-1 when the order is unknown)", got, {"r1": (11, 21, 20250101), "r3": (-1, -1, 20250101)})
+    expect("no free text in fact_review", "comment_en" in fr.columns, False)
+
+
 def test_last_watermark():
     path = f"{SCRATCH}/run_log"
     rl_schema = spark.read.format("delta").load(ctx.run_log).schema
@@ -405,20 +446,20 @@ def test_last_watermark():
 
 # CELL ********************
 
+TESTS = [test_geography, test_customer, test_product, test_seller, test_orders, test_events, test_landed_after,
+         test_last_watermark, test_gold_scd1, test_gold_scd2, test_gold_facts, test_review_enrichment]
+started = dt.datetime.now(dt.UTC).replace(tzinfo=None)
 try:
-    test_geography()
-    test_customer()
-    test_product()
-    test_seller()
-    test_orders()
-    test_events()
-    test_landed_after()
-    test_last_watermark()
-    test_gold_scd1()
-    test_gold_scd2()
-    test_gold_facts()
+    for test in TESTS:
+        current = test.__name__
+        test()
+except Exception as e:
+    # the failure is also written to ops.run_log (target selftest), readable without the Spark logs
+    log_run(ctx, "selftest", started, "failed", len(checks_run), None, None, error=f"{current}: {type(e).__name__}: {e}"[:2000])
+    raise
 finally:
     notebookutils.fs.rm(SCRATCH, True)
+log_run(ctx, "selftest", started, "succeeded", len(checks_run), len(checks_run), 0)
 print(f"selftest passed: {len(checks_run)} checks")
 for c in checks_run:
     print("  ok", c)
