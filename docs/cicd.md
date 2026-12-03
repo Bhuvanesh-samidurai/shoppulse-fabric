@@ -45,6 +45,7 @@ Items use Fabric's Git format: `<name>.<Type>/` with a `.platform` file. Naming 
 - **Variable Library `vl_shoppulse`** (`fabric/data/vl_shoppulse.VariableLibrary/`).
   - Value sets: `dev`, `test`, `prod`. fabric-cicd activates the one matching the environment; feature workspaces use the default values.
   - Variables: `env_name`, `sample_fraction` (0.05 in feature and Dev, 1.0 in Test and Prod), `microbatch_minutes` (15).
+  - Secrets (#34): `key_vault_uri` (Key Vault `kv-shoppulse-64c37a`), `salt_secret` (`pseudo-salt-nonprod` in feature and Dev, `pseudo-salt-test`, `pseudo-salt-prod`), `nebius_base_url`. Notebooks read the values with `notebookutils.credentials.getSecret(key_vault_uri, name)` as the identity that runs them.
   - In notebooks: `notebookutils.variableLibrary.get("$(/**/vl_shoppulse/<name>)")`.
 - **`parameter.yml`** (`fabric/data/` or `fabric/bi/`): fabric-cicd find/replace for IDs that differ per workspace.
   - Example: a notebook's default lakehouse becomes `$items.Lakehouse.lh_silver.$id`.
