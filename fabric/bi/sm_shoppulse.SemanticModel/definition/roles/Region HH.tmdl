@@ -1,0 +1,5 @@
+/// Regional manager for Hamburg: customers, orders, deliveries, payments, returns and reviews of HH only
+role 'Region HH'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "HH"

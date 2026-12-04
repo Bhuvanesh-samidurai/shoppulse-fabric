@@ -1,0 +1,5 @@
+/// Regional manager for Thueringen: customers, orders, deliveries, payments, returns and reviews of TH only
+role 'Region TH'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "TH"

@@ -10,6 +10,16 @@ Semantic model `sm_shoppulse`: Direct Lake on the Gold lakehouse of the same env
 - **Customers** are people (`customer_pseudo_id`), not Olist customer ids; customer and product attributes are the version valid at purchase (SCD2).
 - **No free text** in the model: reviews carry score, LLM sentiment and topic only.
 
+## Security (#73)
+
+- **Row-level security:** one static role per Bundesland, `Region <code>` (16), filtering `Customer[Region Code]`. Every fact with a customer follows: order lines, payments, deliveries, returns and reviews.
+- **`All regions`:** headquarters, no filter. Workspace admins and members bypass roles.
+- **Stock Snapshot isn't filtered.** It has no customer: stock belongs to the warehouses, so a regional manager sees total warehouse stock.
+- **No object-level security needed:** Gold holds no personal columns (contract test). The pseudonym column `Customer Pseudo ID` is hidden, and the `Customers` measure counts it.
+- **Membership:** Bhuvanesh assigns members in the Power BI service (Semantic model → Security); agents never manage it.
+- **Data access:** the model reads Gold with the viewer's identity (Direct Lake SSO), so report viewers also need read on `lh_gold` of that environment.
+- **Verified 2026-12-04:** "View as" `Region BY` gives GMV €608.52 (= SQL), Bundesländer visible: BY only. `All regions` gives the full totals.
+
 ## KPIs
 
 | Folder | Measure | Definition | Format |
