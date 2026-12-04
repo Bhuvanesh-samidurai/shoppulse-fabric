@@ -51,7 +51,11 @@ Items use Fabric's Git format: `<name>.<Type>/` with a `.platform` file. Naming 
   - Example: a notebook's default lakehouse becomes `$items.Lakehouse.lh_silver.$id`.
   - For BI: the semantic model's Direct Lake source points at the Gold lakehouse in the data workspace of the same environment.
   - Create the file only when the first entry is needed. fabric-cicd rejects an empty or comment-only file.
-
+- **BI binding (#71):** `fabric/bi/parameter.yml` swaps the semantic model's Direct Lake source.
+  - In Git the model points at Gold in `shoppulse-data-dev`, by workspace and lakehouse ID; Direct Lake rejects name-based OneLake paths, as tested. Feature workspaces and Power BI Desktop use that as is.
+  - On each Dev/Test/Prod deploy, fabric-cicd replaces the two IDs with the same environment's Gold, looked up by name at deploy time: `$workspace.shoppulse-data-<env>.$id` and `$workspace.shoppulse-data-<env>.$items.Lakehouse.lh_gold.$id`.
+  - The deploying CI identity must see `shoppulse-data-<env>`.
+  - Verified 2026-12-04: a probe model deployed with environment `test` framed against `shoppulse-data-test/lh_gold`.
 ## Item support spike (2026-11-22)
 
 **Method:** `sp-agent-mgr` created and deleted each item type in `shoppulse-feat-mgr` through the Fabric REST API. fabric-cicd 1.4.0 lists all of them as deployable.
