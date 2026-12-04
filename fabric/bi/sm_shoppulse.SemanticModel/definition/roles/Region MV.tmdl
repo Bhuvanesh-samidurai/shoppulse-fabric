@@ -1,0 +1,5 @@
+/// Regional manager for Mecklenburg-Vorpommern: customers, orders, deliveries, payments, returns and reviews of MV only
+role 'Region MV'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "MV"

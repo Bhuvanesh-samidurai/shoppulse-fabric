@@ -1,0 +1,5 @@
+/// Regional manager for Rheinland-Pfalz: customers, orders, deliveries, payments, returns and reviews of RP only
+role 'Region RP'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "RP"

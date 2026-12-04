@@ -1,0 +1,5 @@
+/// Regional manager for Brandenburg: customers, orders, deliveries, payments, returns and reviews of BB only
+role 'Region BB'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "BB"

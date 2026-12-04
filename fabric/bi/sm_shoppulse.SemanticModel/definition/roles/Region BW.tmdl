@@ -1,0 +1,5 @@
+/// Regional manager for Baden-Wuerttemberg: customers, orders, deliveries, payments, returns and reviews of BW only
+role 'Region BW'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "BW"

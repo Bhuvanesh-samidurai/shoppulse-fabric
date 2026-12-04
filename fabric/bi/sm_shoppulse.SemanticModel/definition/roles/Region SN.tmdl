@@ -1,0 +1,5 @@
+/// Regional manager for Sachsen: customers, orders, deliveries, payments, returns and reviews of SN only
+role 'Region SN'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "SN"

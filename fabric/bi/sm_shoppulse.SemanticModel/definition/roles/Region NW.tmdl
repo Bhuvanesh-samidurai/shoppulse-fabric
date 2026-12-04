@@ -1,0 +1,5 @@
+/// Regional manager for Nordrhein-Westfalen: customers, orders, deliveries, payments, returns and reviews of NW only
+role 'Region NW'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "NW"

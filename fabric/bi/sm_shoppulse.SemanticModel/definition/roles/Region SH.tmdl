@@ -1,0 +1,5 @@
+/// Regional manager for Schleswig-Holstein: customers, orders, deliveries, payments, returns and reviews of SH only
+role 'Region SH'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "SH"

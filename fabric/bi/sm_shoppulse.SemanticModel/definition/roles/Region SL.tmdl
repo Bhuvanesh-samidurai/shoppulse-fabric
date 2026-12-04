@@ -1,0 +1,5 @@
+/// Regional manager for Saarland: customers, orders, deliveries, payments, returns and reviews of SL only
+role 'Region SL'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "SL"
