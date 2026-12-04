@@ -9,6 +9,10 @@
     {
       "name": "sample_fraction",
       "value": 1.0
+    },
+    {
+      "name": "salt_secret",
+      "value": "pseudo-salt-prod"
     }
   ]
 }

@@ -189,3 +189,137 @@ def test_event_payloads_match_bronze_contracts(full):
 def test_carrier_choice_is_stable():
     assert carrier_for("o1", "Nord") == carrier_for("o1", "Nord")
     assert {carrier_for(f"o{i}", "West") for i in range(200)} == {"DHL", "DPD", "HERMES"}
+
+
+# ------------------------------------------------------------------ reference data (#25)
+def test_easter_and_national_holidays():
+    from generator.holidays import easter, holiday_rows, national
+    assert easter(2025) == dt.date(2025, 4, 20) and easter(2026) == dt.date(2026, 4, 5)
+    assert len(national(2026)) == 9
+    rows = holiday_rows(2026, 2026)
+    assert {r["scope"] for r in rows} <= set(geo.REGIONS) | {"DE"}
+    assert {"holiday_date": dt.date(2026, 10, 31), "holiday_name": "Reformationstag", "scope": "HH"} in rows
+    assert len({(r["holiday_date"], r["scope"]) for r in rows}) == len(rows)  # PK unique
+
+
+@pytest.mark.parametrize("ref", ["ref_geography_de", "ref_category_translation", "ref_holiday_de"])
+def test_reference_outputs_match_bronze_contracts(full, ref):
+    meta = {"_ingested_at", "_source", "_batch_id"}
+    assert list(full[ref].columns) == [c for c in contract_columns(ref) if c not in meta]
+
+
+# ------------------------------------------------------------------ SqlSink (#26)
+def test_merge_sql_updates_only_changed_rows():
+    from generator.sqlsink import KEYS, ORDER, merge_sql
+    sql = merge_sql("sales_order_item")
+    assert "ON t.[order_id] = s.[order_id] AND t.[item_no] = s.[item_no]" in sql
+    assert "WHEN MATCHED AND EXISTS (SELECT" in sql and "EXCEPT SELECT" in sql  # no-op when nothing differs
+    assert "WHEN NOT MATCHED BY TARGET THEN INSERT" in sql and "OUTPUT $action" in sql
+    assert ORDER.index("customer") < ORDER.index("sales_order_header") < ORDER.index("sales_order_item")
+    assert set(KEYS) == set(COLUMNS)
+
+
+def test_rows_are_typed_for_sql(full):
+    from decimal import Decimal
+
+    from generator.sqlsink import SQL_TYPES, input_sizes, to_rows
+    for table in COLUMNS:
+        assert all(c in SQL_TYPES for c in COLUMNS[table])
+        assert len(input_sizes(table)) == len(COLUMNS[table])
+    soi = to_rows(full["sales_order_item"], "sales_order_item")
+    assert isinstance(soi[0][COLUMNS["sales_order_item"].index("net_price")], Decimal)
+    soh = to_rows(full["sales_order_header"], "sales_order_header")
+    i = COLUMNS["sales_order_header"].index("delivered_ts")
+    assert any(r[i] is None for r in soh)  # NaT -> NULL
+    assert all(r[i] is None or r[i].microsecond % 1000 == 0 for r in soh)  # DATETIME2(3)
+
+
+def test_order_window_keeps_foreign_keys(full):
+    from generator.replay import order_window
+    soh = full["sales_order_header"]
+    start = soh["purchase_ts"].min()
+    w = order_window(full, start, start + pd.Timedelta(days=10))
+    assert 0 < len(w["sales_order_header"]) < len(soh)
+    assert set(w["sales_order_header"]["customer_id"]) <= set(w["customer"]["customer_id"])
+    assert set(w["sales_order_item"]["material_id"]) <= set(w["material"]["material_id"])
+    assert set(w["sales_order_item"]["vendor_id"]) <= set(w["vendor"]["vendor_id"])
+    assert set(w["review"]["order_id"]) <= set(w["sales_order_header"]["order_id"])
+
+
+# ------------------------------------------------------------------ Eventstreams (#27)
+import json as _json
+import re as _re
+
+
+def _platform(path):
+    return _json.loads((ROOT / "fabric" / "data" / path / ".platform").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("es,table", [("es-wms", "wms_event"), ("es-carrier", "carrier_event")])
+def test_eventstream_definitions_are_portable(es, table):
+    topo = _json.loads((ROOT / "fabric" / "data" / f"{es}.Eventstream" / "eventstream.json").read_text(encoding="utf-8"))
+    lh = _platform("lh_bronze.Lakehouse")["config"]["logicalId"]
+    kql = _platform("kqldb_shoppulse.KQLDatabase")["config"]["logicalId"]
+    names = [n["name"] for k in ("sources", "operators", "destinations") for n in topo[k]]
+    assert all(_re.fullmatch(r"[A-Za-z0-9]{3,63}", n) for n in names), names  # Eventstream node-name rule
+    assert [s["type"] for s in topo["streams"]] == ["DefaultStream"]
+    dest = {d["type"]: d["properties"] for d in topo["destinations"]}
+    zero = "00000000-0000-0000-0000-000000000000"
+    assert dest["Lakehouse"]["workspaceId"] == zero and dest["Lakehouse"]["itemId"] == lh  # fabric-cicd rewrites per env
+    assert dest["Lakehouse"]["deltaTable"] == f"landing_{table}"
+    assert dest["Eventhouse"]["itemId"] == kql and dest["Eventhouse"]["databaseName"] == kql  # engine DB name = KQL item id
+    assert dest["Eventhouse"]["tableName"] == table and dest["Eventhouse"]["dataIngestionMode"] == "ProcessedIngestion"
+
+
+def test_kql_schema_matches_event_contracts():
+    kql = (ROOT / "fabric" / "data" / "kqldb_shoppulse.KQLDatabase" / "DatabaseSchema.kql").read_text(encoding="utf-8")
+    meta = {"_ingested_at", "_source", "_batch_id"}
+    for table in ("wms_event", "carrier_event"):
+        cols = _re.search(rf"\.create-merge table {table} \((.*?)\)", kql).group(1)
+        assert [c.split(":")[0].strip() for c in cols.split(",")] == [c for c in contract_columns(table) if c not in meta]
+
+
+def test_event_payloads_encode_to_json(full):
+    from generator.eventsink import encode
+    from generator.replay import window_events
+    soh = full["sales_order_header"]
+    w = __import__("generator.replay", fromlist=["order_window"]).order_window(full, soh["purchase_ts"].min(), soh["purchase_ts"].max() + pd.Timedelta(days=1))
+    evs = window_events(w)
+    assert evs
+    d = _json.loads(encode(evs[0].payload))
+    assert _re.fullmatch(r"\d{4}-\d{2}-\d{2}", d["event_date"]) and "T" in d["event_ts"]
+
+
+# ------------------------------------------------------------------ live replay (#28)
+def test_header_snapshot_hides_future_milestones(full):
+    from generator.live import header_snapshot
+    soh = full["sales_order_header"]
+    o = soh[(soh["order_status"] == "delivered")].iloc[[0]]
+    before_ship = o["carrier_handover_ts"].iloc[0] - pd.Timedelta(minutes=1)
+    s = header_snapshot(o, before_ship).iloc[0]
+    assert s["order_status"] == "approved" and pd.isna(s["carrier_handover_ts"]) and pd.isna(s["delivered_ts"])
+    s = header_snapshot(o, o["delivered_ts"].iloc[0]).iloc[0]
+    assert s["order_status"] == "delivered" and s["changed_at"] == o["delivered_ts"].iloc[0]
+    c = soh[soh["order_status"] == "canceled"].iloc[[0]]
+    assert header_snapshot(c, c["purchase_ts"].iloc[0]).iloc[0]["order_status"] == "canceled"
+
+
+def test_ticks_partition_rows_and_events(full):
+    from generator.live import tick_events, tick_rows
+    from generator.replay import window_events
+    soh = full["sales_order_header"]
+    t0, t2 = soh["purchase_ts"].min(), soh["purchase_ts"].max() + pd.Timedelta(days=30)
+    t1 = t0 + (t2 - t0) / 2
+    a, b = tick_rows(full, t0, t1), tick_rows(full, t1, t2)
+    assert set(a["sales_order_item"]["order_id"]).isdisjoint(b["sales_order_item"]["order_id"])  # each order's items sent once
+    assert len(a["sales_order_item"]) + len(b["sales_order_item"]) == len(full["sales_order_item"])
+    evs = window_events(full)
+    assert len(tick_events(evs, t0, t1)) + len(tick_events(evs, t1, t2)) == len([e for e in evs if t0 <= e.ts < t2])
+
+
+def test_checkpoint_roundtrip(tmp_path, monkeypatch):
+    from generator import live
+    monkeypatch.setattr(live, "STATE", tmp_path)
+    assert live.load_checkpoint("de1") is None
+    live.save_checkpoint("de1", pd.Timestamp("2025-08-03 17:00"), {"events": {"wms": 1}})
+    assert live.load_checkpoint("de1") == pd.Timestamp("2025-08-03 17:00")

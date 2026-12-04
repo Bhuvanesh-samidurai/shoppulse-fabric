@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "config": {
+    "version": "2.0",
+    "logicalId": "8cb569e9-b5ca-420f-a8e0-b6ad5781a57f"
+  },
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_gold_load_facts",
+    "description": "Silver + Gold dims -> Gold facts (order line, payment, delivery, return, stock snapshot). Owner: DE1."
+  }
+}

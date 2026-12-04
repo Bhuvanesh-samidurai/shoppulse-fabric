@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "config": {
+    "version": "2.0",
+    "logicalId": "d8fe6d3b-be3d-4de7-a024-7a72a959d5f4"
+  },
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_silver_review",
+    "description": "Bronze shop_review -> silver.review with Nebius LLM enrichment (cached by text hash). Owner: DE1."
+  }
+}

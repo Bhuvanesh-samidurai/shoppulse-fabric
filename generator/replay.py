@@ -111,17 +111,142 @@ def order_events(order: pd.Series, items: pd.DataFrame, postal_code: str, macro_
     return sorted(events, key=lambda e: e.ts)
 
 
-class SqlSink:
-    """Next issue: MERGE shop rows into sqldb_shop (mssql-python or pyodbc, token auth as the agent/CI SP),
-    batched per virtual minute, ordered parent-first (customer, material, vendor, header, item, payment, review)."""
-
-    def write(self, table: str, rows: pd.DataFrame) -> None:
-        raise NotImplementedError("SqlSink is designed in generator/README.md; built in the replayer issue")
-
-
 class EventstreamSink:
     """Next issue: send JSON events to an Eventstream custom endpoint (Event Hub protocol, azure-eventhub),
     connection string from EVENTSTREAM_<ENV>_<WMS|CARRIER>_CONNECTION_STRING, batches of <= 500, partition key = order_id."""
 
     def send(self, events: list[Event]) -> None:
         raise NotImplementedError("EventstreamSink is designed in generator/README.md; built in the replayer issue")
+
+
+# ------------------------------------------------------------------ order windows + CLI (#26; virtual clock in #28)
+def order_window(tables: dict[str, pd.DataFrame], start: pd.Timestamp, end: pd.Timestamp) -> dict[str, pd.DataFrame]:
+    """Shop rows for orders purchased in [start, end), plus every customer, product and seller they reference."""
+    soh = tables["sales_order_header"]
+    orders = soh[(soh["purchase_ts"] >= start) & (soh["purchase_ts"] < end)]
+    ids = set(orders["order_id"])
+    items = tables["sales_order_item"][tables["sales_order_item"]["order_id"].isin(ids)]
+    return {
+        "customer": tables["customer"][tables["customer"]["customer_id"].isin(set(orders["customer_id"]))],
+        "material": tables["material"][tables["material"]["material_id"].isin(set(items["material_id"]))],
+        "vendor": tables["vendor"][tables["vendor"]["vendor_id"].isin(set(items["vendor_id"]))],
+        "sales_order_header": orders,
+        "sales_order_item": items,
+        "payment": tables["payment"][tables["payment"]["order_id"].isin(ids)],
+        "review": tables["review"][tables["review"]["order_id"].isin(ids)],
+    }
+
+
+def window_events(win: dict[str, pd.DataFrame]) -> list[Event]:
+    """All WMS + carrier events for the orders in a window (see order_window)."""
+    from generator.geography import REGIONS
+
+    cust = win["customer"].set_index("customer_id")
+    score = win["review"].drop_duplicates("order_id").set_index("order_id")["score"]
+    items_by_order = {k: g for k, g in win["sales_order_item"].groupby("order_id")}
+    events: list[Event] = []
+    for _, o in win["sales_order_header"].iterrows():
+        c = cust.loc[o["customer_id"]]
+        events += order_events(o, items_by_order.get(o["order_id"], win["sales_order_item"].iloc[0:0]),
+                               c["postal_code"], REGIONS[c["region_code"]][1],
+                               int(score[o["order_id"]]) if o["order_id"] in score.index else None)
+    return events
+
+
+def feature_sqldb(agent: str):
+    """Server, database and credential for sqldb_shop in the agent's feature workspace."""
+    import requests
+
+    from generator.onelake import credential, workspace
+
+    cred = credential(agent)
+    h = {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
+    api = "https://api.fabric.microsoft.com/v1"
+    ws = next(w["id"] for w in requests.get(f"{api}/workspaces", headers=h, timeout=60).json()["value"]
+              if w["displayName"] == workspace(agent))
+    db = next(d for d in requests.get(f"{api}/workspaces/{ws}/sqlDatabases", headers=h, timeout=60).json()["value"]
+              if d["displayName"] == "sqldb_shop")
+    return db["properties"]["serverFqdn"], db["properties"]["databaseName"], cred
+
+
+def main() -> None:
+    import argparse
+    import json
+    import pathlib
+
+    from generator import OUT
+    from generator.onelake import TARGETS
+    from generator.sqlsink import SqlSink
+
+    ap = argparse.ArgumentParser(description="ShopPulse replayer")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("sql-load", help="MERGE the shop rows of one order window into the agent's sqldb_shop")
+    s.add_argument("--agent", required=True, choices=TARGETS)
+    s.add_argument("--from", dest="start", required=True, type=pd.Timestamp)
+    s.add_argument("--to", dest="end", required=True, type=pd.Timestamp)
+    s.add_argument("--dir", type=pathlib.Path, default=OUT / "sample_0.05")
+    e = sub.add_parser("events", help="send the WMS + carrier events of one order window to the agent's Eventstreams")
+    e.add_argument("--agent", required=True, choices=TARGETS)
+    e.add_argument("--from", dest="start", required=True, type=pd.Timestamp)
+    e.add_argument("--to", dest="end", required=True, type=pd.Timestamp)
+    e.add_argument("--dir", type=pathlib.Path, default=OUT / "sample_0.05")
+    r = sub.add_parser("run", help="live replay with virtual clock + checkpoint (see generator/live.py)")
+    r.add_argument("--agent", required=True, choices=TARGETS)
+    g = r.add_mutually_exclusive_group(required=True)
+    g.add_argument("--start", type=pd.Timestamp, help="virtual start time")
+    g.add_argument("--resume", action="store_true", help="continue from generator/data/state/<agent>.json")
+    r.add_argument("--speed", type=float, default=60, help="virtual seconds per real second (Dev: 60)")
+    r.add_argument("--minutes", type=float, default=10)
+    r.add_argument("--tick", type=float, default=20, help="seconds between ticks")
+    r.add_argument("--dir", type=pathlib.Path, default=OUT / "sample_0.05")
+    a = ap.parse_args()
+
+    tables = {n: pd.read_parquet(a.dir / f"{n}.parquet") for n in
+              ["customer", "material", "vendor", "sales_order_header", "sales_order_item", "payment", "review"]}
+    if a.cmd == "run":
+        from generator.eventsink import EventstreamSink
+        from generator.live import load_checkpoint, run
+        from generator.onelake import credential, workspace
+
+        start = load_checkpoint(a.agent) if a.resume else a.start
+        if start is None:
+            raise SystemExit(f"no checkpoint for {a.agent}: start with --start")
+        server, database, cred = feature_sqldb(a.agent)
+        sql = SqlSink(server, database, cred, max_wait_s=60).connect()
+        events = EventstreamSink(workspace(a.agent), credential(a.agent))
+        print(f"live replay: agent {a.agent}, virtual start {start}, speed {a.speed:g}x, {a.minutes:g} min", flush=True)
+        try:
+            summary = run(tables, sql, events, a.agent, start, a.speed, a.minutes, a.tick, log=lambda m: print(m, flush=True),
+                          opening=not a.resume)
+        finally:
+            for s in (sql, events):
+                try:
+                    s.close()
+                except Exception as e:  # noqa: BLE001 - closing after a capacity pause may fail; nothing to keep
+                    print(f"close: {type(e).__name__}")
+        print(json.dumps(summary, indent=1))
+        raise SystemExit(2 if summary["stopped"] else 0)
+    win = order_window(tables, a.start, a.end)
+    if a.cmd == "events":
+        from generator.eventsink import EventstreamSink
+        from generator.onelake import credential, workspace
+
+        evs = window_events(win)
+        sink = EventstreamSink(workspace(a.agent), credential(a.agent))
+        try:
+            sent = sink.send(evs)
+        finally:
+            sink.close()
+        print(json.dumps({"window": [str(a.start), str(a.end)], "orders": len(win["sales_order_header"]), "sent": sent}, indent=1))
+        return
+    server, database, cred = feature_sqldb(a.agent)
+    sink = SqlSink(server, database, cred).connect()
+    try:
+        result = sink.write_all(win)
+    finally:
+        sink.close()
+    print(json.dumps({"window": [str(a.start), str(a.end)], "rows": {k: len(v) for k, v in win.items()}, "merge": result}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

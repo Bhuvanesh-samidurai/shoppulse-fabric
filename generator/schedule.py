@@ -1,0 +1,95 @@
+"""Switch the 15-minute micro-batch schedule on or off (owner: DE1, issue #41).
+
+    python -m generator.schedule status --workspace shoppulse-feat-de1 --secrets-file infra/secrets/sp-agent-de1.env
+    python -m generator.schedule on     --workspace shoppulse-feat-de1 --secrets-file infra/secrets/sp-agent-de1.env --hours 2
+    python -m generator.schedule off    --workspace shoppulse-feat-de1 --secrets-file infra/secrets/sp-agent-de1.env
+
+Schedules nb_silver_microbatch every `microbatch_minutes` (default 15) through the Fabric job scheduler API.
+Fabric keeps schedules outside Git, so every deploy leaves the schedule as it is: off unless someone turns it on.
+F2 rule (SPEC §4): only while live data runs. Every schedule gets an end time (--hours, default 2), so a
+forgotten schedule stops by itself. The scheduled runs use the identity that created the schedule: in a feature
+workspace the agent (--secrets-file); in Dev, Test and Prod a person or CI identity with rights on the workspace
+(without --secrets-file it signs in as Bhuvanesh, like generator.capacity).
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import pathlib
+import sys
+
+import requests
+
+API = "https://api.fabric.microsoft.com/v1"
+NOTEBOOK = "nb_silver_microbatch"
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def schedule_body(enabled: bool, minutes: int, hours: float, now: dt.datetime | None = None) -> dict:
+    now = (now or dt.datetime.now(dt.UTC)).replace(microsecond=0, tzinfo=None)
+    return {"enabled": enabled, "configuration": {
+        "type": "Cron", "interval": int(minutes), "localTimeZoneId": "UTC",
+        "startDateTime": now.isoformat() + "Z", "endDateTime": (now + dt.timedelta(hours=hours)).isoformat() + "Z"}}
+
+
+def _headers(secrets_file: str | None) -> dict:
+    if secrets_file:
+        sys.path.insert(0, str(ROOT / "infra" / "ci"))
+        from azure.identity import ClientSecretCredential
+        from deploy import load_secrets
+
+        s = load_secrets(secrets_file)
+        cred = ClientSecretCredential(s["AZURE_TENANT_ID"], s["AZURE_CLIENT_ID"], s["AZURE_CLIENT_SECRET"])
+    else:
+        from azure.identity import (
+            InteractiveBrowserCredential,
+            TokenCachePersistenceOptions,
+        )
+
+        cred = InteractiveBrowserCredential(tenant_id="c830d8b6-3b34-4cf4-8b77-ada50aea1e53",
+                                            login_hint="bhuvi_fabric@buvanesh80outlook.onmicrosoft.com",
+                                            cache_persistence_options=TokenCachePersistenceOptions(name="shoppulse-bootstrap"))
+    return {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("action", choices=["on", "off", "status"])
+    ap.add_argument("--workspace", required=True)
+    ap.add_argument("--secrets-file")
+    ap.add_argument("--minutes", type=int, default=15, help="interval (vl_shoppulse microbatch_minutes)")
+    ap.add_argument("--hours", type=float, default=2, help="schedule ends after this many hours")
+    a = ap.parse_args()
+    h = _headers(a.secrets_file)
+    ws = next((w["id"] for w in requests.get(f"{API}/workspaces", headers=h, timeout=60).json()["value"]
+               if w["displayName"] == a.workspace), None)
+    if not ws:
+        sys.exit(f"workspace {a.workspace} not visible to this identity")
+    nb = next((i["id"] for i in requests.get(f"{API}/workspaces/{ws}/items?type=Notebook", headers=h, timeout=60).json()["value"]
+               if i["displayName"] == NOTEBOOK), None)
+    if not nb:
+        sys.exit(f"{NOTEBOOK} is not deployed in {a.workspace}")
+    base = f"{API}/workspaces/{ws}/items/{nb}/jobs/RunNotebook/schedules"
+    schedules = requests.get(base, headers=h, timeout=60).json().get("value", [])
+    if a.action == "status":
+        print(json.dumps([{k: s.get(k) for k in ("id", "enabled", "configuration")} for s in schedules], indent=1) if schedules else "no schedule")
+        return 0
+    if a.action == "off":
+        for s in schedules:
+            if s.get("enabled"):
+                r = requests.patch(f"{base}/{s['id']}", headers=h, json={"enabled": False, "configuration": s["configuration"]}, timeout=60)
+                r.raise_for_status()
+        print(f"{NOTEBOOK} schedule off in {a.workspace} ({len(schedules)} schedule(s))")
+        return 0
+    body = schedule_body(True, a.minutes, a.hours)
+    r = (requests.patch(f"{base}/{schedules[0]['id']}", headers=h, json=body, timeout=60) if schedules
+         else requests.post(base, headers=h, json=body, timeout=60))
+    if r.status_code not in (200, 201):
+        sys.exit(f"could not switch the schedule on: {r.status_code} {r.text[:300]}")
+    print(f"{NOTEBOOK} every {a.minutes} min in {a.workspace} until {body['configuration']['endDateTime']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

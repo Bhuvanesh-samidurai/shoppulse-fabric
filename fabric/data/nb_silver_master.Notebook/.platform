@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_silver_master",
+    "description": "Bronze shop_customer/material/vendor -> silver.customer (pseudonymised), product, seller. Owner: DE1."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "c1f354fa-4f46-422a-a158-44e04263460b"
+  }
+}
