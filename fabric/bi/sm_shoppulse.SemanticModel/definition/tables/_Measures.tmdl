@@ -121,9 +121,9 @@ table _Measures
 
 	/// Units picked per day over the 30 days up to the last stock movement in the selected period
 	measure 'Avg Daily Issues 30d' = ```
-			VAR lastKey = CALCULATE(MAX('Stock Snapshot'[Snapshot Date Key]), 'Stock Snapshot'[Snapshot Date Key] <= MAX('Date'[Date Key]))
-			VAR lastDate = LOOKUPVALUE('Date'[Date], 'Date'[Date Key], lastKey)
-			RETURN DIVIDE(CALCULATE(SUM('Stock Snapshot'[Issues Qty]), REMOVEFILTERS('Date'), 'Date'[Date] > lastDate - 30, 'Date'[Date] <= lastDate), 30)
+			VAR _lastKey = CALCULATE(MAX('Stock Snapshot'[Snapshot Date Key]), 'Stock Snapshot'[Snapshot Date Key] <= MAX('Date'[Date Key]))
+			VAR _endDate = LOOKUPVALUE('Date'[Date], 'Date'[Date Key], _lastKey)
+			RETURN DIVIDE(CALCULATE(SUM('Stock Snapshot'[Issues Qty]), REMOVEFILTERS('Date'), 'Date'[Date] > _endDate - 30, 'Date'[Date] <= _endDate), 30)
 			```
 		formatString: #,0.0
 		displayFolder: Stock

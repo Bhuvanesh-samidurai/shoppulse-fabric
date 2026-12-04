@@ -41,9 +41,9 @@ CASES = [
     ("Return Rate", "[Return Rate]",
      "SELECT CAST((SELECT SUM(quantity) FROM dbo.fact_return) AS float) / (SELECT COUNT(*) FROM dbo.fact_order_line)"),
     ("Stock On Hand", "[Stock On Hand]",
-     "SELECT SUM(s.on_hand_qty) FROM dbo.fact_stock_snapshot s JOIN (SELECT warehouse_key, product_key, MAX(snapshot_date_key) k "
-     "FROM dbo.fact_stock_snapshot GROUP BY warehouse_key, product_key) m ON m.warehouse_key = s.warehouse_key "
-     "AND m.product_key = s.product_key AND m.k = s.snapshot_date_key"),
+     ("SELECT SUM(s.on_hand_qty) FROM dbo.fact_stock_snapshot s JOIN (SELECT warehouse_key, product_key, MAX(snapshot_date_key) k "
+      "FROM dbo.fact_stock_snapshot GROUP BY warehouse_key, product_key) m ON m.warehouse_key = s.warehouse_key "
+      "AND m.product_key = s.product_key AND m.k = s.snapshot_date_key")),
     ("Reviews", "[Reviews]", "SELECT COUNT(*) FROM dbo.fact_review"),
     ("Avg Review Score", "[Avg Review Score]", "SELECT AVG(CAST(score AS float)) FROM dbo.fact_review"),
     ("Avg Sentiment", "[Avg Sentiment]", "SELECT AVG(sentiment_score) FROM dbo.fact_review"),
