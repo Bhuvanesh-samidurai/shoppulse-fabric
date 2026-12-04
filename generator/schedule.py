@@ -3,6 +3,7 @@
     python -m generator.schedule status --workspace shoppulse-feat-de1 --secrets-file infra/secrets/sp-agent-de1.env
     python -m generator.schedule on     --workspace shoppulse-feat-de1 --secrets-file infra/secrets/sp-agent-de1.env --hours 2
     python -m generator.schedule off    --workspace shoppulse-feat-de1 --secrets-file infra/secrets/sp-agent-de1.env
+    python -m generator.schedule run    --workspace shoppulse-data-prod --notebook nb_ingest_ref   # one run now, as Bhuvanesh
 
 Schedules nb_silver_microbatch every `microbatch_minutes` (default 15) through the Fabric job scheduler API.
 Fabric keeps schedules outside Git, so every deploy leaves the schedule as it is: off unless someone turns it on.
@@ -53,9 +54,28 @@ def _headers(secrets_file: str | None) -> dict:
     return {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
 
 
+def run_once(h: dict, ws: str, nb: str, name: str, workspace: str, secrets_file: str | None, timeout_min: int = 60) -> int:
+    """Start one notebook run now and wait for it (as the identity that started it)."""
+    import time
+
+    r = requests.post(f"{API}/workspaces/{ws}/items/{nb}/jobs/instances?jobType=RunNotebook", headers=h, timeout=60)
+    if r.status_code != 202:
+        sys.exit(f"could not start {name}: {r.status_code} {r.text[:300]}")
+    print(f"running {name} in {workspace} ...", flush=True)
+    loc, t0, job = r.headers["Location"], time.time(), {}
+    while time.time() - t0 < timeout_min * 60:
+        time.sleep(15)
+        job = requests.get(loc, headers=_headers(secrets_file), timeout=60).json()
+        if job.get("status") in ("Completed", "Failed", "Cancelled", "Deduped"):
+            break
+    print(f"  {job.get('status')} {job.get('failureReason') or ''}")
+    return 0 if job.get("status") == "Completed" else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["on", "off", "status"])
+    ap.add_argument("action", choices=["on", "off", "status", "run"], help="run = start --notebook once now and wait")
+    ap.add_argument("--notebook", default=NOTEBOOK, help="for run: any notebook in the workspace (default: the micro-batch)")
     ap.add_argument("--workspace", required=True)
     ap.add_argument("--secrets-file")
     ap.add_argument("--minutes", type=int, default=15, help="interval (vl_shoppulse microbatch_minutes)")
@@ -66,10 +86,13 @@ def main() -> int:
                if w["displayName"] == a.workspace), None)
     if not ws:
         sys.exit(f"workspace {a.workspace} not visible to this identity")
+    name = a.notebook if a.action == "run" else NOTEBOOK
     nb = next((i["id"] for i in requests.get(f"{API}/workspaces/{ws}/items?type=Notebook", headers=h, timeout=60).json()["value"]
-               if i["displayName"] == NOTEBOOK), None)
+               if i["displayName"] == name), None)
     if not nb:
-        sys.exit(f"{NOTEBOOK} is not deployed in {a.workspace}")
+        sys.exit(f"{name} is not deployed in {a.workspace}")
+    if a.action == "run":
+        return run_once(h, ws, nb, name, a.workspace, a.secrets_file)
     base = f"{API}/workspaces/{ws}/items/{nb}/jobs/RunNotebook/schedules"
     schedules = requests.get(base, headers=h, timeout=60).json().get("value", [])
     if a.action == "status":
