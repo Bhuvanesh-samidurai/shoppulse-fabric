@@ -1,0 +1,42 @@
+table Seller
+
+	/// Surrogate key: xxhash64 of the business key; -1 = unknown member
+	column 'Seller Key'
+		dataType: int64
+		formatString: 0
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: seller_key
+
+	column 'Seller ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column 'Geography Key'
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: geography_key
+
+	column 'Updated At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: _updated_at
+
+	column 'Run ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: _run_id
+
+	partition Seller = entity
+		mode: directLake
+		source
+			entityName: dim_seller
+			schemaName: dbo
+			expressionSource: 'DirectLake - Gold'

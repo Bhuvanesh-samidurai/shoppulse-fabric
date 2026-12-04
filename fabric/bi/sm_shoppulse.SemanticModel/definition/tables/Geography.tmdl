@@ -1,0 +1,72 @@
+table Geography
+
+	/// Surrogate key: xxhash64 of the business key; -1 = unknown member
+	column 'Geography Key'
+		dataType: int64
+		formatString: 0
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: geography_key
+
+	column 'Postal Code'
+		dataType: string
+		dataCategory: PostalCode
+		summarizeBy: none
+		sourceColumn: postal_code
+
+	column City
+		dataType: string
+		dataCategory: City
+		summarizeBy: none
+		sourceColumn: city
+
+	column 'Region Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: region_code
+
+	column 'Region Name'
+		dataType: string
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: region_name
+
+	column 'Macro Region'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: macro_region
+
+	column Latitude
+		dataType: double
+		formatString: #,0.00
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: lat
+
+	column Longitude
+		dataType: double
+		formatString: #,0.00
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: lon
+
+	column 'Updated At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: _updated_at
+
+	column 'Run ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: _run_id
+
+	partition Geography = entity
+		mode: directLake
+		source
+			entityName: dim_geography
+			schemaName: dbo
+			expressionSource: 'DirectLake - Gold'

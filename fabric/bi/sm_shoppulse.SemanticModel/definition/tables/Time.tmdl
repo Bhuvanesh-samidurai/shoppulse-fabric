@@ -1,0 +1,48 @@
+table Time
+
+	/// hour*100+minute; -1 = unknown
+	column 'Time Key'
+		dataType: int64
+		formatString: 0
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: time_key
+
+	column Hour
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: hour
+
+	column Minute
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: minute
+
+	/// night | morning | afternoon | evening
+	column 'Day Part'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: day_part
+
+	column 'Updated At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: _updated_at
+
+	column 'Run ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: _run_id
+
+	partition Time = entity
+		mode: directLake
+		source
+			entityName: dim_time
+			schemaName: dbo
+			expressionSource: 'DirectLake - Gold'

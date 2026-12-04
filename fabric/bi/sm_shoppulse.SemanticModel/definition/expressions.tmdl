@@ -1,0 +1,6 @@
+/// Direct Lake source: Gold lakehouse of shoppulse-data-dev; fabric/bi/parameter.yml swaps it per environment
+expression 'DirectLake - Gold' =
+		let
+		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/17e02724-7af2-4e0e-8cb3-1dde9b78afe5/a7eac99b-e8eb-421f-a1e5-3b094fff777c", [HierarchicalNavigation=true])
+		in
+		    Source

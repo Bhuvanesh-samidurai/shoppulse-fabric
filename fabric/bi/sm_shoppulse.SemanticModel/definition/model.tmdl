@@ -1,0 +1,21 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	discourageImplicitMeasures
+
+ref table Carrier
+ref table Customer
+ref table Date
+ref table Geography
+ref table Product
+ref table Seller
+ref table Time
+ref table Warehouse
+ref table Delivery
+ref table 'Order Line'
+ref table Payment
+ref table Return
+ref table Review
+ref table 'Stock Snapshot'
+ref table _Measures
