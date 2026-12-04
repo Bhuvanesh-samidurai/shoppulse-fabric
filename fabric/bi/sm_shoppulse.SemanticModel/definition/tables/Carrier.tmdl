@@ -1,0 +1,40 @@
+table Carrier
+
+	/// Surrogate key: xxhash64 of the business key; -1 = unknown member
+	column 'Carrier Key'
+		dataType: int64
+		formatString: 0
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: carrier_key
+
+	column 'Carrier Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: carrier_code
+
+	column 'Carrier Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: carrier_name
+
+	column 'Updated At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: _updated_at
+
+	column 'Run ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: _run_id
+
+	partition Carrier = entity
+		mode: directLake
+		source
+			entityName: dim_carrier
+			schemaName: dbo
+			expressionSource: 'DirectLake - Gold'

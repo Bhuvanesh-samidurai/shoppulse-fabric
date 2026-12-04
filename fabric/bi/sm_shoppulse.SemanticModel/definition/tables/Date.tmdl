@@ -1,0 +1,107 @@
+table Date
+	dataCategory: Time
+
+	/// yyyymmdd; -1 = unknown
+	column 'Date Key'
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column Date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isKey
+		summarizeBy: none
+		sourceColumn: date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: year
+
+	column Quarter
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column Month
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: month
+
+	column 'Month Name'
+		dataType: string
+		summarizeBy: none
+		sortByColumn: Month
+		sourceColumn: month_name
+
+	column 'ISO Week'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: iso_week
+
+	/// 1 = Monday
+	column 'Day Of Week'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: day_of_week
+
+	column 'Day Name'
+		dataType: string
+		summarizeBy: none
+		sortByColumn: 'Day Of Week'
+		sourceColumn: day_name
+
+	column 'Is Weekend'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+	/// National holiday
+	column 'Is Holiday DE'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_holiday_de
+
+	column 'Holiday Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: holiday_name
+
+	column 'Is Black Friday Week'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_black_friday_week
+
+	/// Black Friday to 24 Dec
+	column 'Is Q4 Peak'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_q4_peak
+
+	column 'Updated At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: _updated_at
+
+	column 'Run ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: _run_id
+
+	partition Date = entity
+		mode: directLake
+		source
+			entityName: dim_date
+			schemaName: dbo
+			expressionSource: 'DirectLake - Gold'

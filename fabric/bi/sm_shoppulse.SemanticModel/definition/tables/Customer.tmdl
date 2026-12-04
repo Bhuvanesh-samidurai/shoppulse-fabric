@@ -1,0 +1,83 @@
+table Customer
+
+	/// Surrogate key: xxhash64(customer_pseudo_id, valid_from); -1 = unknown
+	column 'Customer Key'
+		dataType: int64
+		formatString: 0
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column 'Customer Pseudo ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_pseudo_id
+
+	column 'Geography Key'
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: geography_key
+
+	/// RLS column (SPEC §4a)
+	column 'Region Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: region_code
+
+	column 'First Order Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: first_order_date
+
+	column 'Valid From'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: valid_from
+
+	/// 9999-12-31 for the current row
+	column 'Valid To'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: valid_to
+
+	column 'Is Current'
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		sourceColumn: is_current
+
+	/// sha2 of tracked attributes
+	column 'Row Hash'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: row_hash
+
+	column 'Updated At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: _updated_at
+
+	column 'Run ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: _run_id
+
+	partition Customer = entity
+		mode: directLake
+		source
+			entityName: dim_customer
+			schemaName: dbo
+			expressionSource: 'DirectLake - Gold'

@@ -1,0 +1,164 @@
+table _Measures
+
+	/// Gross merchandise value incl. 19%/7% VAT, EUR (order date)
+	measure 'GMV Gross' = SUM('Order Line'[Gross Amount])
+		formatString: \€#,0.00
+		displayFolder: Sales
+
+	/// Merchandise value excl. VAT, EUR (order date)
+	measure 'GMV Net' = SUM('Order Line'[Net Amount])
+		formatString: \€#,0.00
+		displayFolder: Sales
+
+	/// VAT on order lines, EUR
+	measure 'VAT Amount' = SUM('Order Line'[VAT Amount])
+		formatString: \€#,0.00
+		displayFolder: Sales
+
+	/// Freight charged on order lines, EUR
+	measure 'Freight' = SUM('Order Line'[Freight Amount])
+		formatString: \€#,0.00
+		displayFolder: Sales
+
+	/// Distinct orders with at least one line
+	measure 'Orders' = DISTINCTCOUNT('Order Line'[Order ID])
+		formatString: #,0
+		displayFolder: Sales
+
+	/// Order items (one unit each in this data)
+	measure 'Order Lines' = COUNTROWS('Order Line')
+		formatString: #,0
+		displayFolder: Sales
+
+	/// GMV Gross per order
+	measure 'Avg Order Value' = DIVIDE([GMV Gross], [Orders])
+		formatString: \€#,0.00
+		displayFolder: Sales
+
+	/// Distinct people (pseudonymised) who ordered
+	measure 'Customers' = COUNTROWS(SUMMARIZE('Order Line', Customer[Customer Pseudo ID]))
+		formatString: #,0
+		displayFolder: Sales
+
+	/// Payments received, EUR
+	measure 'Payment Amount' = SUM(Payment[Amount])
+		formatString: \€#,0.00
+		displayFolder: Sales
+
+	/// Orders with a delivery time (purchase date)
+	measure 'Orders Delivered' = CALCULATE(COUNTROWS(Delivery), NOT ISBLANK(Delivery[Delivered Time]))
+		formatString: #,0
+		displayFolder: Fulfilment
+
+	/// Delivered before the end of the promised date, of orders whose on-time flag is known
+	measure 'On-Time %' = DIVIDE(CALCULATE(COUNTROWS(Delivery), Delivery[Is On Time] = TRUE()), CALCULATE(COUNTROWS(Delivery), NOT ISBLANK(Delivery[Is On Time])))
+		formatString: 0.0%
+		displayFolder: Fulfilment
+
+	/// All ordered items shipped, of orders whose in-full flag is known (needs warehouse SHIP events)
+	measure 'In-Full %' = DIVIDE(CALCULATE(COUNTROWS(Delivery), Delivery[Is In Full] = TRUE()), CALCULATE(COUNTROWS(Delivery), NOT ISBLANK(Delivery[Is In Full])))
+		formatString: 0.0%
+		displayFolder: Fulfilment
+
+	/// On time and in full, of orders where both flags are known
+	measure 'OTIF %' = DIVIDE(CALCULATE(COUNTROWS(Delivery), Delivery[Is OTIF] = TRUE()), CALCULATE(COUNTROWS(Delivery), NOT ISBLANK(Delivery[Is OTIF])))
+		formatString: 0.0%
+		displayFolder: Fulfilment
+
+	/// Delivered after the promised date, of orders whose on-time flag is known
+	measure 'Late Delivery %' = DIVIDE(CALCULATE(COUNTROWS(Delivery), Delivery[Is On Time] = FALSE()), CALCULATE(COUNTROWS(Delivery), NOT ISBLANK(Delivery[Is On Time])))
+		formatString: 0.0%
+		displayFolder: Fulfilment
+
+	/// Purchase to delivery, days
+	measure 'Avg Delivery Days' = AVERAGE(Delivery[Delivery Days])
+		formatString: #,0.0
+		displayFolder: Fulfilment
+
+	/// First pick to handover to the carrier, hours
+	measure 'Avg Pick-to-Ship Hours' = AVERAGE(Delivery[Pick To Ship Hours])
+		formatString: #,0.0
+		displayFolder: Fulfilment
+
+	/// For late orders: days between the promised date and delivery (carrier delay)
+	measure 'Avg Days Late' = ```
+			AVERAGEX(
+				FILTER(Delivery, Delivery[Is On Time] = FALSE()),
+				VAR k = Delivery[Promised Date Key]
+				RETURN DATEDIFF(DATE(INT(k / 10000), MOD(INT(k / 100), 100), MOD(k, 100)), Delivery[Delivered Time], DAY)
+			)
+			```
+		formatString: #,0.0
+		displayFolder: Fulfilment
+
+	/// Items received back at a warehouse (return date)
+	measure 'Returned Items' = SUM('Return'[Quantity])
+		formatString: #,0
+		displayFolder: Returns
+
+	/// Returned items per order line in the same period
+	measure 'Return Rate' = DIVIDE([Returned Items], [Order Lines])
+		formatString: 0.0%
+		displayFolder: Returns
+
+	/// Gross amount of returned lines, EUR
+	measure 'Refund Amount' = SUM('Return'[Refund Amount])
+		formatString: \€#,0.00
+		displayFolder: Returns
+
+	/// Units on hand at the end of the selected period: last balance per warehouse and product on or before the last selected date
+	measure 'Stock On Hand' = ```
+			VAR d = MAX('Date'[Date Key])
+			VAR pairs = CALCULATETABLE(
+				SUMMARIZE('Stock Snapshot', 'Stock Snapshot'[Warehouse Key], 'Stock Snapshot'[Product Key]),
+				REMOVEFILTERS('Date'), 'Stock Snapshot'[Snapshot Date Key] <= d)
+			RETURN SUMX(pairs,
+				VAR k = CALCULATE(MAX('Stock Snapshot'[Snapshot Date Key]), REMOVEFILTERS('Date'), 'Stock Snapshot'[Snapshot Date Key] <= d)
+				RETURN CALCULATE(SUM('Stock Snapshot'[On Hand Qty]), REMOVEFILTERS('Date'), 'Stock Snapshot'[Snapshot Date Key] = k))
+			```
+		formatString: #,0
+		displayFolder: Stock
+
+	/// Units picked per day over the 30 days up to the last stock movement in the selected period
+	measure 'Avg Daily Issues 30d' = ```
+			VAR lastKey = CALCULATE(MAX('Stock Snapshot'[Snapshot Date Key]), 'Stock Snapshot'[Snapshot Date Key] <= MAX('Date'[Date Key]))
+			VAR lastDate = LOOKUPVALUE('Date'[Date], 'Date'[Date Key], lastKey)
+			RETURN DIVIDE(CALCULATE(SUM('Stock Snapshot'[Issues Qty]), REMOVEFILTERS('Date'), 'Date'[Date] > lastDate - 30, 'Date'[Date] <= lastDate), 30)
+			```
+		formatString: #,0.0
+		displayFolder: Stock
+
+	/// Days the stock on hand lasts at the recent pick rate
+	measure 'Stock Coverage Days' = DIVIDE([Stock On Hand], [Avg Daily Issues 30d])
+		formatString: #,0.0
+		displayFolder: Stock
+
+	/// Customer reviews (review date)
+	measure 'Reviews' = COUNTROWS(Review)
+		formatString: #,0
+		displayFolder: Customer voice
+
+	/// Average star score, 1 to 5
+	measure 'Avg Review Score' = AVERAGE(Review[Score])
+		formatString: 0.00
+		displayFolder: Customer voice
+
+	/// Average LLM sentiment score, -1 (negative) to 1 (positive), reviews with text only
+	measure 'Avg Sentiment' = AVERAGE(Review[Sentiment Score])
+		formatString: 0.00
+		displayFolder: Customer voice
+
+	/// Share of reviews with text labelled negative by the LLM
+	measure 'Negative Review %' = DIVIDE(CALCULATE([Reviews], Review[Sentiment Label] = "negative"), CALCULATE([Reviews], NOT ISBLANK(Review[Sentiment Label])))
+		formatString: 0.0%
+		displayFolder: Customer voice
+
+	column Dummy
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Dummy]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW("Dummy", BLANK())

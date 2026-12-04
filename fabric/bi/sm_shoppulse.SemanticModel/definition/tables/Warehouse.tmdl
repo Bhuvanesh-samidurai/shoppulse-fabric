@@ -1,0 +1,47 @@
+table Warehouse
+
+	/// Surrogate key: xxhash64 of the business key; -1 = unknown member
+	column 'Warehouse Key'
+		dataType: int64
+		formatString: 0
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: warehouse_key
+
+	column 'Warehouse Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: warehouse_code
+
+	column 'Warehouse Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: warehouse_name
+
+	column 'Geography Key'
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: geography_key
+
+	column 'Updated At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: _updated_at
+
+	column 'Run ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: _run_id
+
+	partition Warehouse = entity
+		mode: directLake
+		source
+			entityName: dim_warehouse
+			schemaName: dbo
+			expressionSource: 'DirectLake - Gold'

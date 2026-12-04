@@ -1,0 +1,105 @@
+relationship 'Delivery Customer Key to Customer'
+	fromColumn: Delivery.'Customer Key'
+	toColumn: Customer.'Customer Key'
+
+relationship 'Delivery Warehouse Key to Warehouse'
+	fromColumn: Delivery.'Warehouse Key'
+	toColumn: Warehouse.'Warehouse Key'
+
+relationship 'Delivery Carrier Key to Carrier'
+	fromColumn: Delivery.'Carrier Key'
+	toColumn: Carrier.'Carrier Key'
+
+relationship 'Delivery Ship To Geography Key to Geography'
+	fromColumn: Delivery.'Ship To Geography Key'
+	toColumn: Geography.'Geography Key'
+
+relationship 'Delivery Purchase Date Key to Date'
+	fromColumn: Delivery.'Purchase Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 'Delivery Promised Date Key to Date'
+	isActive: false
+	fromColumn: Delivery.'Promised Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 'Delivery Delivered Date Key to Date'
+	isActive: false
+	fromColumn: Delivery.'Delivered Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 'Order Line Order Date Key to Date'
+	fromColumn: 'Order Line'.'Order Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 'Order Line Order Time Key to Time'
+	fromColumn: 'Order Line'.'Order Time Key'
+	toColumn: Time.'Time Key'
+
+relationship 'Order Line Customer Key to Customer'
+	fromColumn: 'Order Line'.'Customer Key'
+	toColumn: Customer.'Customer Key'
+
+relationship 'Order Line Product Key to Product'
+	fromColumn: 'Order Line'.'Product Key'
+	toColumn: Product.'Product Key'
+
+relationship 'Order Line Seller Key to Seller'
+	fromColumn: 'Order Line'.'Seller Key'
+	toColumn: Seller.'Seller Key'
+
+relationship 'Order Line Warehouse Key to Warehouse'
+	fromColumn: 'Order Line'.'Warehouse Key'
+	toColumn: Warehouse.'Warehouse Key'
+
+relationship 'Order Line Ship To Geography Key to Geography'
+	fromColumn: 'Order Line'.'Ship To Geography Key'
+	toColumn: Geography.'Geography Key'
+
+relationship 'Payment Order Date Key to Date'
+	fromColumn: Payment.'Order Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 'Payment Customer Key to Customer'
+	fromColumn: Payment.'Customer Key'
+	toColumn: Customer.'Customer Key'
+
+relationship 'Return Return Date Key to Date'
+	fromColumn: Return.'Return Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 'Return Customer Key to Customer'
+	fromColumn: Return.'Customer Key'
+	toColumn: Customer.'Customer Key'
+
+relationship 'Return Product Key to Product'
+	fromColumn: Return.'Product Key'
+	toColumn: Product.'Product Key'
+
+relationship 'Return Warehouse Key to Warehouse'
+	fromColumn: Return.'Warehouse Key'
+	toColumn: Warehouse.'Warehouse Key'
+
+relationship 'Review Review Date Key to Date'
+	fromColumn: Review.'Review Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 'Review Customer Key to Customer'
+	fromColumn: Review.'Customer Key'
+	toColumn: Customer.'Customer Key'
+
+relationship 'Review Warehouse Key to Warehouse'
+	fromColumn: Review.'Warehouse Key'
+	toColumn: Warehouse.'Warehouse Key'
+
+relationship 'Stock Snapshot Snapshot Date Key to Date'
+	fromColumn: 'Stock Snapshot'.'Snapshot Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 'Stock Snapshot Warehouse Key to Warehouse'
+	fromColumn: 'Stock Snapshot'.'Warehouse Key'
+	toColumn: Warehouse.'Warehouse Key'
+
+relationship 'Stock Snapshot Product Key to Product'
+	fromColumn: 'Stock Snapshot'.'Product Key'
+	toColumn: Product.'Product Key'

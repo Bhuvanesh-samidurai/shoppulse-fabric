@@ -1,0 +1,113 @@
+"""KPI measures of sm_shoppulse equal the same numbers computed in SQL on Gold (owner: BI, issue #72).
+
+Each case: a DAX expression evaluated on the deployed semantic model (executeQueries) and a T-SQL query on
+the Gold lakehouse SQL endpoint of the environment the model reads. Values must match within 0.01%.
+
+Skipped unless a workspace is given:
+
+    $env:SHOPPULSE_DAX_WORKSPACE = "shoppulse-feat-bi"          # where sm_shoppulse is deployed
+    $env:SHOPPULSE_DAX_SECRETS = "infra/secrets/sp-agent-bi.env" # identity for the DAX queries
+    $env:SHOPPULSE_SQL_WORKSPACE = "shoppulse-data-dev"         # Gold the model reads
+    $env:SHOPPULSE_SQL_SECRETS = "infra/secrets/sp-agent-mgr.env" # identity with SQL endpoint read on that Gold
+    python -m pytest tests/dax -q
+"""
+from __future__ import annotations
+
+import os
+import pathlib
+import struct
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+DAX_WS = os.environ.get("SHOPPULSE_DAX_WORKSPACE")
+pytestmark = pytest.mark.skipif(not DAX_WS, reason="set SHOPPULSE_DAX_WORKSPACE to test a deployed model")
+FAB, PBI = "https://api.fabric.microsoft.com/v1", "https://api.powerbi.com/v1.0/myorg"
+TOLERANCE = 0.0001
+
+# (name, DAX expression, T-SQL returning one number on lh_gold)
+CASES = [
+    ("GMV Gross", "[GMV Gross]", "SELECT SUM(gross_amount) FROM dbo.fact_order_line"),
+    ("GMV Net", "[GMV Net]", "SELECT SUM(net_amount) FROM dbo.fact_order_line"),
+    ("Orders", "[Orders]", "SELECT COUNT(DISTINCT order_id) FROM dbo.fact_order_line"),
+    ("Order Lines", "[Order Lines]", "SELECT COUNT(*) FROM dbo.fact_order_line"),
+    ("Payment Amount", "[Payment Amount]", "SELECT SUM(amount) FROM dbo.fact_payment"),
+    ("On-Time %", "[On-Time %]", "SELECT AVG(CASE WHEN is_on_time = 1 THEN 1.0 ELSE 0 END) FROM dbo.fact_delivery WHERE is_on_time IS NOT NULL"),
+    ("OTIF %", "[OTIF %]", "SELECT AVG(CASE WHEN is_otif = 1 THEN 1.0 ELSE 0 END) FROM dbo.fact_delivery WHERE is_otif IS NOT NULL"),
+    ("Avg Delivery Days", "[Avg Delivery Days]", "SELECT AVG(delivery_days) FROM dbo.fact_delivery"),
+    ("Avg Pick-to-Ship Hours", "[Avg Pick-to-Ship Hours]", "SELECT AVG(pick_to_ship_hours) FROM dbo.fact_delivery"),
+    ("Returned Items", "[Returned Items]", "SELECT SUM(quantity) FROM dbo.fact_return"),
+    ("Return Rate", "[Return Rate]",
+     "SELECT CAST((SELECT SUM(quantity) FROM dbo.fact_return) AS float) / (SELECT COUNT(*) FROM dbo.fact_order_line)"),
+    ("Stock On Hand", "[Stock On Hand]",
+     "SELECT SUM(s.on_hand_qty) FROM dbo.fact_stock_snapshot s JOIN (SELECT warehouse_key, product_key, MAX(snapshot_date_key) k "
+     "FROM dbo.fact_stock_snapshot GROUP BY warehouse_key, product_key) m ON m.warehouse_key = s.warehouse_key "
+     "AND m.product_key = s.product_key AND m.k = s.snapshot_date_key"),
+    ("Reviews", "[Reviews]", "SELECT COUNT(*) FROM dbo.fact_review"),
+    ("Avg Review Score", "[Avg Review Score]", "SELECT AVG(CAST(score AS float)) FROM dbo.fact_review"),
+    ("Avg Sentiment", "[Avg Sentiment]", "SELECT AVG(sentiment_score) FROM dbo.fact_review"),
+    ("Negative Review %", "[Negative Review %]",
+     "SELECT AVG(CASE WHEN sentiment_label = 'negative' THEN 1.0 ELSE 0 END) FROM dbo.fact_review WHERE sentiment_label IS NOT NULL"),
+    ("GMV Gross BY", "CALCULATE([GMV Gross], Customer[Region Code] = \"BY\")",
+     "SELECT SUM(f.gross_amount) FROM dbo.fact_order_line f JOIN dbo.dim_customer c ON c.customer_key = f.customer_key WHERE c.region_code = 'BY'"),
+]
+
+
+def _cred(secrets_file):
+    from azure.identity import ClientSecretCredential
+
+    sys.path.insert(0, str(ROOT / "infra" / "ci"))
+    from deploy import load_secrets
+
+    s = load_secrets(secrets_file)
+    return ClientSecretCredential(s["AZURE_TENANT_ID"], s["AZURE_CLIENT_ID"], s["AZURE_CLIENT_SECRET"])
+
+
+@pytest.fixture(scope="module")
+def dax():
+    requests = pytest.importorskip("requests")
+    cred = _cred(os.environ.get("SHOPPULSE_DAX_SECRETS"))
+    fh = {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
+    ws = next(w["id"] for w in requests.get(f"{FAB}/workspaces", headers=fh, timeout=60).json()["value"] if w["displayName"] == DAX_WS)
+    sm = next(i["id"] for i in requests.get(f"{FAB}/workspaces/{ws}/semanticModels", headers=fh, timeout=60).json()["value"]
+              if i["displayName"] == "sm_shoppulse")
+
+    def run(expr):
+        ph = {"Authorization": "Bearer " + cred.get_token("https://analysis.windows.net/powerbi/api/.default").token}
+        r = requests.post(f"{PBI}/groups/{ws}/datasets/{sm}/executeQueries", headers=ph, timeout=120,
+                          json={"queries": [{"query": f'EVALUATE ROW("v", {expr})'}]})
+        assert r.ok, f"executeQueries {r.status_code}: {r.text[:300]}"
+        return r.json()["results"][0]["tables"][0]["rows"][0]["[v]"]
+    return run
+
+
+@pytest.fixture(scope="module")
+def sql():
+    pyodbc = pytest.importorskip("pyodbc")
+    requests = pytest.importorskip("requests")
+    sys.path.insert(0, str(ROOT))
+    from generator.e2e import refresh_sql_endpoints
+
+    cred = _cred(os.environ.get("SHOPPULSE_SQL_SECRETS"))
+    h = {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
+    name = os.environ.get("SHOPPULSE_SQL_WORKSPACE", "shoppulse-data-dev")
+    ws = next(w["id"] for w in requests.get(f"{FAB}/workspaces", headers=h, timeout=60).json()["value"] if w["displayName"] == name)
+    refresh_sql_endpoints(ws, h, ["lh_gold"])
+    lh = next(i["id"] for i in requests.get(f"{FAB}/workspaces/{ws}/items?type=Lakehouse", headers=h, timeout=60).json()["value"] if i["displayName"] == "lh_gold")
+    ep = requests.get(f"{FAB}/workspaces/{ws}/lakehouses/{lh}", headers=h, timeout=60).json()["properties"]["sqlEndpointProperties"]["connectionString"]
+    tok = cred.get_token("https://database.windows.net/.default").token.encode("utf-16-le")
+    conn = pyodbc.connect(f"Driver={{ODBC Driver 18 for SQL Server}};Server={ep};Database=lh_gold;Encrypt=yes",
+                          attrs_before={1256: struct.pack(f"<I{len(tok)}s", len(tok), tok)}, timeout=120)
+    yield lambda q: conn.cursor().execute(q).fetchone()[0]
+    conn.close()
+
+
+@pytest.mark.parametrize("name,expr,query", CASES, ids=[c[0] for c in CASES])
+def test_measure_equals_sql(dax, sql, name, expr, query):
+    got, want = dax(expr), sql(query)
+    want = float(want) if want is not None else None
+    if want is None or got is None:
+        assert got == want, f"{name}: DAX {got} vs SQL {want}"
+        return
+    assert abs(float(got) - want) <= TOLERANCE * max(abs(want), 1e-9), f"{name}: DAX {got} vs SQL {want}"
