@@ -19,11 +19,11 @@ ACCOUNT = "https://onelake.dfs.fabric.microsoft.com"
 REF_FILES = ["ref_geography_de", "ref_category_translation", "ref_holiday_de"]
 
 
-# Replay targets: an agent's feature workspace (its own service principal), or "dev" = shoppulse-data-dev,
-# where no agent may write (SPEC 4a): that target signs in as Bhuvanesh (cached browser sign-in, as
+# Replay targets: an agent's feature workspace (its own service principal), or dev / test / prod =
+# shoppulse-data-<env>, where no agent may write (SPEC 4a): those targets sign in as Bhuvanesh (cached browser sign-in, as
 # generator.capacity), until a dedicated replayer identity exists.
-TARGETS = ["mgr", "de1", "de2", "bi", "ds", "dev"]
-SHARED = {"dev": "shoppulse-data-dev"}
+TARGETS = ["mgr", "de1", "de2", "bi", "ds", "dev", "test", "prod"]
+SHARED = {"dev": "shoppulse-data-dev", "test": "shoppulse-data-test", "prod": "shoppulse-data-prod"}
 
 
 def workspace(target: str) -> str:
