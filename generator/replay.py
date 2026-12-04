@@ -157,13 +157,13 @@ def feature_sqldb(agent: str):
     """Server, database and credential for sqldb_shop in the agent's feature workspace."""
     import requests
 
-    from generator.onelake import credential
+    from generator.onelake import credential, workspace
 
     cred = credential(agent)
     h = {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
     api = "https://api.fabric.microsoft.com/v1"
     ws = next(w["id"] for w in requests.get(f"{api}/workspaces", headers=h, timeout=60).json()["value"]
-              if w["displayName"] == f"shoppulse-feat-{agent}")
+              if w["displayName"] == workspace(agent))
     db = next(d for d in requests.get(f"{api}/workspaces/{ws}/sqlDatabases", headers=h, timeout=60).json()["value"]
               if d["displayName"] == "sqldb_shop")
     return db["properties"]["serverFqdn"], db["properties"]["databaseName"], cred
@@ -175,22 +175,23 @@ def main() -> None:
     import pathlib
 
     from generator import OUT
+    from generator.onelake import TARGETS
     from generator.sqlsink import SqlSink
 
     ap = argparse.ArgumentParser(description="ShopPulse replayer")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sql-load", help="MERGE the shop rows of one order window into the agent's sqldb_shop")
-    s.add_argument("--agent", required=True, choices=["mgr", "de1", "de2", "bi", "ds"])
+    s.add_argument("--agent", required=True, choices=TARGETS)
     s.add_argument("--from", dest="start", required=True, type=pd.Timestamp)
     s.add_argument("--to", dest="end", required=True, type=pd.Timestamp)
     s.add_argument("--dir", type=pathlib.Path, default=OUT / "sample_0.05")
     e = sub.add_parser("events", help="send the WMS + carrier events of one order window to the agent's Eventstreams")
-    e.add_argument("--agent", required=True, choices=["mgr", "de1", "de2", "bi", "ds"])
+    e.add_argument("--agent", required=True, choices=TARGETS)
     e.add_argument("--from", dest="start", required=True, type=pd.Timestamp)
     e.add_argument("--to", dest="end", required=True, type=pd.Timestamp)
     e.add_argument("--dir", type=pathlib.Path, default=OUT / "sample_0.05")
     r = sub.add_parser("run", help="live replay with virtual clock + checkpoint (see generator/live.py)")
-    r.add_argument("--agent", required=True, choices=["mgr", "de1", "de2", "bi", "ds"])
+    r.add_argument("--agent", required=True, choices=TARGETS)
     g = r.add_mutually_exclusive_group(required=True)
     g.add_argument("--start", type=pd.Timestamp, help="virtual start time")
     g.add_argument("--resume", action="store_true", help="continue from generator/data/state/<agent>.json")
@@ -205,14 +206,14 @@ def main() -> None:
     if a.cmd == "run":
         from generator.eventsink import EventstreamSink
         from generator.live import load_checkpoint, run
-        from generator.onelake import credential
+        from generator.onelake import credential, workspace
 
         start = load_checkpoint(a.agent) if a.resume else a.start
         if start is None:
             raise SystemExit(f"no checkpoint for {a.agent}: start with --start")
         server, database, cred = feature_sqldb(a.agent)
         sql = SqlSink(server, database, cred, max_wait_s=60).connect()
-        events = EventstreamSink(f"shoppulse-feat-{a.agent}", credential(a.agent))
+        events = EventstreamSink(workspace(a.agent), credential(a.agent))
         print(f"live replay: agent {a.agent}, virtual start {start}, speed {a.speed:g}x, {a.minutes:g} min", flush=True)
         try:
             summary = run(tables, sql, events, a.agent, start, a.speed, a.minutes, a.tick, log=lambda m: print(m, flush=True),
@@ -228,10 +229,10 @@ def main() -> None:
     win = order_window(tables, a.start, a.end)
     if a.cmd == "events":
         from generator.eventsink import EventstreamSink
-        from generator.onelake import credential
+        from generator.onelake import credential, workspace
 
         evs = window_events(win)
-        sink = EventstreamSink(f"shoppulse-feat-{a.agent}", credential(a.agent))
+        sink = EventstreamSink(workspace(a.agent), credential(a.agent))
         try:
             sent = sink.send(evs)
         finally:

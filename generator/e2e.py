@@ -20,6 +20,7 @@ import pandas as pd
 import requests
 
 from generator import OUT
+from generator.onelake import workspace
 from generator.replay import feature_sqldb, window_events
 
 API = "https://api.fabric.microsoft.com/v1"
@@ -96,7 +97,7 @@ def actual(agent, start, end, silver=False) -> dict[str, int]:
     conn.close()
 
     h = {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
-    ws = next(w["id"] for w in requests.get(f"{API}/workspaces", headers=h, timeout=60).json()["value"] if w["displayName"] == f"shoppulse-feat-{agent}")
+    ws = next(w["id"] for w in requests.get(f"{API}/workspaces", headers=h, timeout=60).json()["value"] if w["displayName"] == workspace(agent))
     lakehouses = {i["displayName"]: i["id"] for i in
                   requests.get(f"{API}/workspaces/{ws}/items?type=Lakehouse", headers=h, timeout=60).json()["value"]}
     refresh_sql_endpoints(ws, h, ["lh_bronze", "lh_silver"] if silver else ["lh_bronze"])
