@@ -15,6 +15,13 @@ find_replace:
       test: "$workspace.shoppulse-data-test.$items.Lakehouse.lh_gold.$id"
       prod: "$workspace.shoppulse-data-prod.$items.Lakehouse.lh_gold.$id"
     item_type: "SemanticModel"
+# Ops monitoring (issue #77): Run Log table reads Silver ops.run_log through a second Direct Lake expression.
+  - find_value: "20538a9f-7e14-44c1-8745-43b4500026f9"   # lakehouse lh_silver in shoppulse-data-dev
+    replace_value:
+      dev: "$workspace.shoppulse-data-dev.$items.Lakehouse.lh_silver.$id"
+      test: "$workspace.shoppulse-data-test.$items.Lakehouse.lh_silver.$id"
+      prod: "$workspace.shoppulse-data-prod.$items.Lakehouse.lh_silver.$id"
+    item_type: "SemanticModel"
 # Real-Time Dashboard (issue #75): its data source in Git is kqldb_shoppulse in shoppulse-data-dev.
   - find_value: "https://trd-eu4v2wu3rjhjq9a937.z8.kusto.fabric.microsoft.com"   # eh_shoppulse query URI, shoppulse-data-dev
     replace_value:
