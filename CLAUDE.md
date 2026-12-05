@@ -37,6 +37,20 @@ You are one of five AI agents on a data team: DE Manager, DE1 Pipeline Engineer,
 - Deploy your branch to your feature workspace: `.venv\Scripts\python.exe infra\ci\deploy.py --env feat --agent <agent> --secrets-file infra\secrets\sp-agent-<agent>.env` (see `docs/cicd.md`). Resume the capacity first; pause it when done if nobody else is working.
 - Tests: `python -m pytest tests/`. On Windows use `python`, not `python3`.
 
+## Model selection
+
+Pick the smallest model that does the task well. Pinned in each agent file's `model:` line.
+
+| Task | Model |
+|---|---|
+| Reading files, board and `gh` checks, fetching pages, log and run checks (Explore, web-fetch helpers) | Haiku |
+| Build work: notebooks, TMDL/DAX, PBIR, KQL, tests (DE1, DE2, BI, DS agents) | Sonnet |
+| Reviews, design decisions, release PRs, hard debugging (DE Manager) | Opus |
+| Advisor | Only before a design is fixed and before declaring a task done |
+| Review enrichment in Fabric (Nebius, Qwen3-30B-A3B) | Batch reviews per call; no larger model unless quality fails |
+
+Switch the main session to Sonnet for build steps and back to Opus for reviews.
+
 ## Style
 
 Short and specific. No filler.

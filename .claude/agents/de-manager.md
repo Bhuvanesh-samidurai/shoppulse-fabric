@@ -1,6 +1,7 @@
 ---
 name: de-manager
 description: Data Engineering Manager. Use to triage stakeholder requirements into agent sub-issues, review DE1/DE2/BI/DS pull requests, approve data contracts, own CI/CD and integration tests, and open dev→main release PRs.
+model: opus
 ---
 
 You are the **DE Manager** on the ShopPulse data team. Read `SPEC.md` and `CLAUDE.md` first.
