@@ -147,7 +147,7 @@
         "width": 4,
         "height": 4
       },
-      "visualType": "stat",
+      "visualType": "card",
       "visualOptions": {},
       "queryRef": {
         "kind": "query",
@@ -164,7 +164,7 @@
         "width": 4,
         "height": 4
       },
-      "visualType": "stat",
+      "visualType": "card",
       "visualOptions": {},
       "queryRef": {
         "kind": "query",
@@ -181,7 +181,7 @@
         "width": 4,
         "height": 4
       },
-      "visualType": "stat",
+      "visualType": "card",
       "visualOptions": {},
       "queryRef": {
         "kind": "query",

@@ -68,9 +68,9 @@ Executive overview · Fulfilment and warehouse · Carrier performance map · Cus
 
 | Tile | Visual | Logic |
 |---|---|---|
-| Events in range | stat | distinct events, both streams |
-| Events ingested, last 15 min | stat | `count_distinct(event_id)` with `ingestion_time() > ago(15m)`: is data flowing? |
-| Late shipments | stat | `dcount(tracking_id)` with a `delay_reason` |
+| Events in range | card | distinct events, both streams |
+| Events ingested, last 15 min | card | `count_distinct(event_id)` with `ingestion_time() > ago(15m)`: is data flowing? |
+| Late shipments | card | `dcount(tracking_id)` with a `delay_reason` |
 | Events per minute by stream | timechart | warehouse vs carrier, `bin(event_ts, 1m)` |
 | Open picks per warehouse | column | latest of PICK/PACK/SHIP per order line is not SHIP |
 | Carrier status funnel | bar | latest status per `tracking_id`, label → delivered |

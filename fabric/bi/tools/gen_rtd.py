@@ -27,11 +27,11 @@ TIME = ["_startTime", "_endTime"]
 
 # (key, title, visual, layout x, y, w, h, KQL, used variables)
 TILES = [
-    ("events", "Events in range", "stat", 0, 0, 4, 4,
+    ("events", "Events in range", "card", 0, 0, 4, 4,
      f"union ({WMS}), ({CAR}) | summarize Events = count()", TIME),
-    ("live15", "Events ingested, last 15 min", "stat", 4, 0, 4, 4,
+    ("live15", "Events ingested, last 15 min", "card", 4, 0, 4, 4,
      "union wms_event, carrier_event | where ingestion_time() > ago(15m) | summarize Events = count_distinct(event_id)", []),
-    ("late", "Late shipments", "stat", 8, 0, 4, 4,
+    ("late", "Late shipments", "card", 8, 0, 4, 4,
      f"{CAR} | where isnotempty(delay_reason) | summarize Shipments = dcount(tracking_id)", TIME),
     ("perminute", "Events per minute by stream (event time)", "timechart", 0, 4, 24, 7,
      (f"union ({WMS} | extend Stream = 'warehouse'), ({CAR} | extend Stream = 'carrier') "
