@@ -1,0 +1,5 @@
+/// Regional manager for Sachsen-Anhalt: customers, orders, deliveries, payments, returns and reviews of ST only
+role 'Region ST'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "ST"

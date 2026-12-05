@@ -1,0 +1,38 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	discourageImplicitMeasures
+
+ref table Carrier
+ref table Customer
+ref table Date
+ref table Geography
+ref table Product
+ref table Seller
+ref table Time
+ref table Warehouse
+ref table Delivery
+ref table 'Order Line'
+ref table Payment
+ref table Return
+ref table Review
+ref table 'Stock Snapshot'
+ref table _Measures
+ref role 'Region BB'
+ref role 'Region BE'
+ref role 'Region BW'
+ref role 'Region BY'
+ref role 'Region HB'
+ref role 'Region HE'
+ref role 'Region HH'
+ref role 'Region MV'
+ref role 'Region NI'
+ref role 'Region NW'
+ref role 'Region RP'
+ref role 'Region SH'
+ref role 'Region SL'
+ref role 'Region SN'
+ref role 'Region ST'
+ref role 'Region TH'
+ref role 'All regions'

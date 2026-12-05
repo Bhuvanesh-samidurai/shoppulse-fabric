@@ -1,0 +1,91 @@
+table Product
+
+	/// Surrogate key: xxhash64(product_id, valid_from); -1 = unknown
+	column 'Product Key'
+		dataType: int64
+		formatString: 0
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_key
+
+	column 'Product ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column 'Category EN'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category_en
+
+	column 'Category DE'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category_de
+
+	column 'Weight g'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: weight_g
+
+	column 'Volume cm3'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: volume_cm3
+
+	column 'VAT Rate'
+		dataType: decimal
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: vat_rate
+
+	column 'Valid From'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: valid_from
+
+	/// 9999-12-31 for the current row
+	column 'Valid To'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: valid_to
+
+	column 'Is Current'
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		sourceColumn: is_current
+
+	/// sha2 of tracked attributes
+	column 'Row Hash'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: row_hash
+
+	column 'Updated At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: _updated_at
+
+	column 'Run ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: _run_id
+
+	partition Product = entity
+		mode: directLake
+		source
+			entityName: dim_product
+			schemaName: dbo
+			expressionSource: 'DirectLake - Gold'

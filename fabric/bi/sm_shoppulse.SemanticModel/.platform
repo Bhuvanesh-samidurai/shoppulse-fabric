@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "sm_shoppulse",
+    "description": "ShopPulse Direct Lake model on Gold (#72). Owner: BI."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "472da10f-271d-4007-a284-a36f64237994"
+  }
+}

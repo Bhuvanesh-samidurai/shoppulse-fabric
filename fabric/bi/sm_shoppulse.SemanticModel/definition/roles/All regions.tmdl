@@ -1,0 +1,3 @@
+/// Headquarters: every Bundesland
+role 'All regions'
+	modelPermission: read

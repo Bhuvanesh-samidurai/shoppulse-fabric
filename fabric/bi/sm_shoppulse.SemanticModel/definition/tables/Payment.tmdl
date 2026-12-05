@@ -1,0 +1,72 @@
+table Payment
+
+	/// xxhash64(order_id, payment_seq)
+	column 'Payment Key'
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: payment_key
+
+	column 'Order ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column 'Payment Seq'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: payment_seq
+
+	column 'Order Date Key'
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_date_key
+
+	column 'Customer Key'
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column 'Payment Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: payment_type
+
+	column Installments
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: installments
+
+	column Amount
+		dataType: decimal
+		formatString: #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: amount
+
+	column 'Updated At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: _updated_at
+
+	column 'Run ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: _run_id
+
+	partition Payment = entity
+		mode: directLake
+		source
+			entityName: fact_payment
+			schemaName: dbo
+			expressionSource: 'DirectLake - Gold'

@@ -1,0 +1,30 @@
+# fabric-cicd find/replace for fabric/bi (owner: DE Manager, issue #71).
+# The semantic model's Direct Lake source in Git points at Gold in shoppulse-data-dev (feature workspaces and
+# Power BI Desktop use it as is). Each Dev/Test/Prod deploy swaps in the Gold of the same environment, looked up
+# by name at deploy time with the deploying CI identity, so no Test/Prod IDs live in the repo.
+find_replace:
+  - find_value: "17e02724-7af2-4e0e-8cb3-1dde9b78afe5"   # workspace shoppulse-data-dev
+    replace_value:
+      dev: "$workspace.shoppulse-data-dev.$id"
+      test: "$workspace.shoppulse-data-test.$id"
+      prod: "$workspace.shoppulse-data-prod.$id"
+    item_type: "SemanticModel"
+  - find_value: "a7eac99b-e8eb-421f-a1e5-3b094fff777c"   # lakehouse lh_gold in shoppulse-data-dev
+    replace_value:
+      dev: "$workspace.shoppulse-data-dev.$items.Lakehouse.lh_gold.$id"
+      test: "$workspace.shoppulse-data-test.$items.Lakehouse.lh_gold.$id"
+      prod: "$workspace.shoppulse-data-prod.$items.Lakehouse.lh_gold.$id"
+    item_type: "SemanticModel"
+# Real-Time Dashboard (issue #75): its data source in Git is kqldb_shoppulse in shoppulse-data-dev.
+  - find_value: "https://trd-eu4v2wu3rjhjq9a937.z8.kusto.fabric.microsoft.com"   # eh_shoppulse query URI, shoppulse-data-dev
+    replace_value:
+      dev: "$workspace.shoppulse-data-dev.$items.Eventhouse.eh_shoppulse.$queryserviceuri"
+      test: "$workspace.shoppulse-data-test.$items.Eventhouse.eh_shoppulse.$queryserviceuri"
+      prod: "$workspace.shoppulse-data-prod.$items.Eventhouse.eh_shoppulse.$queryserviceuri"
+    item_type: "KQLDashboard"
+  - find_value: "bb6dabd5-efa6-47dc-8a98-b31be3bea698"   # kqldb_shoppulse id, shoppulse-data-dev
+    replace_value:
+      dev: "$workspace.shoppulse-data-dev.$items.KQLDatabase.kqldb_shoppulse.$id"
+      test: "$workspace.shoppulse-data-test.$items.KQLDatabase.kqldb_shoppulse.$id"
+      prod: "$workspace.shoppulse-data-prod.$items.KQLDatabase.kqldb_shoppulse.$id"
+    item_type: "KQLDashboard"

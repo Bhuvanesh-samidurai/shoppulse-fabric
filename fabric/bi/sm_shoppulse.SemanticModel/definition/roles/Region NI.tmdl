@@ -1,0 +1,5 @@
+/// Regional manager for Niedersachsen: customers, orders, deliveries, payments, returns and reviews of NI only
+role 'Region NI'
+	modelPermission: read
+
+	tablePermission Customer = [Region Code] = "NI"
