@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.1.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "rpt_shoppulse",
+    "description": "ShopPulse report v1 on sm_shoppulse (#74). Owner: BI."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "7c4f0e0a-1b2d-4c6e-9f74-2a5d1e0b7474"
+  }
+}
