@@ -11,6 +11,8 @@ Rules (SPEC §4):
 - dev/test/prod: data -> shoppulse-data-<env>, bi -> shoppulse-bi-<env>; items no longer
   in the repo are unpublished, except data items (lakehouse, SQL DB, eventhouse,
   KQL DB, warehouse), which fabric-cicd never deletes unless a feature flag is set.
+- After publishing, every semantic model in the workspace is refreshed once: a Direct Lake model
+  shows no data until it is framed (found in #69: Dev report empty after the CI deploy).
 """
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ import pathlib
 import shutil
 import sys
 import tempfile
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PARTS = ("data", "bi")
@@ -59,6 +62,26 @@ def stage(folder: pathlib.Path, target: pathlib.Path) -> pathlib.Path:
     """Copy folder to target without ARTEFACTS and return the copy (deploys read from the copy)."""
     shutil.copytree(folder, target, ignore=shutil.ignore_patterns(*ARTEFACTS))
     return target
+
+
+def refresh_semantic_models(workspace_id: str, cred) -> None:
+    """Full refresh (Direct Lake framing) of every semantic model in the workspace; raises if one fails."""
+    import requests
+
+    api = f"https://api.powerbi.com/v1.0/myorg/groups/{workspace_id}/datasets"
+    h = {"Authorization": "Bearer " + cred.get_token("https://analysis.windows.net/powerbi/api/.default").token}
+    for ds in requests.get(api, headers=h, timeout=60).json().get("value", []):
+        r = requests.post(f"{api}/{ds['id']}/refreshes", headers=h, json={"type": "full"}, timeout=60)
+        if not r.ok:
+            raise RuntimeError(f"refresh of {ds['name']} not started: {r.status_code} {r.text[:300]}")
+        for _ in range(60):
+            time.sleep(5)
+            last = requests.get(f"{api}/{ds['id']}/refreshes?$top=1", headers=h, timeout=60).json()["value"][0]
+            if last["status"] != "Unknown":
+                break
+        if last["status"] != "Completed":
+            raise RuntimeError(f"refresh of {ds['name']} {last['status']}: {last.get('serviceExceptionJson', '')}")
+        print(f"refreshed semantic model {ds['name']}")
 
 
 def main() -> int:
@@ -105,6 +128,8 @@ def main() -> int:
                 publish_all_items(ws)
                 if args.env != "feat":
                     unpublish_all_orphan_items(ws)
+                if any(folder.glob("*.SemanticModel")):
+                    refresh_semantic_models(ws.workspace_id, cred)
         except Exception as exc:
             print(
                 f"\nDeploy to {ws_name} failed: {exc}\n"
