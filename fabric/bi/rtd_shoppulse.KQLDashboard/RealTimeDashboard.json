@@ -1,0 +1,277 @@
+{
+  "schema_version": "60",
+  "title": "rtd_shoppulse",
+  "autoRefresh": {
+    "enabled": true,
+    "defaultInterval": "30s",
+    "minInterval": "30s"
+  },
+  "baseQueries": [],
+  "parameters": [
+    {
+      "kind": "duration",
+      "id": "eed308b6-cc50-5b30-a9a7-aa926de97659",
+      "displayName": "Time range (ingestion)",
+      "description": "",
+      "beginVariableName": "_startTime",
+      "endVariableName": "_endTime",
+      "defaultValue": {
+        "kind": "dynamic",
+        "count": 24,
+        "unit": "hours"
+      },
+      "showOnPages": {
+        "kind": "all"
+      }
+    }
+  ],
+  "dataSources": [
+    {
+      "kind": "manual-kusto",
+      "id": "21d0ac21-9de1-503e-9bea-af10b4f4e913",
+      "name": "kqldb_shoppulse",
+      "scopeId": "kusto",
+      "clusterUri": "https://trd-eu4v2wu3rjhjq9a937.z8.kusto.fabric.microsoft.com",
+      "database": "bb6dabd5-efa6-47dc-8a98-b31be3bea698"
+    }
+  ],
+  "pages": [
+    {
+      "id": "e159fdc5-b103-5022-9729-db9e0003d751",
+      "name": "Live operations"
+    }
+  ],
+  "queries": [
+    {
+      "id": "3a532d82-c3cc-5386-9a6c-b9e2641cdf34",
+      "text": "union (wms_event | where ingestion_time() between (_startTime .. _endTime) | summarize arg_max(ingestion_time(), *) by event_id), (carrier_event | where ingestion_time() between (_startTime .. _endTime) | summarize arg_max(ingestion_time(), *) by event_id) | summarize Events = count()",
+      "usedVariables": [
+        "_startTime",
+        "_endTime"
+      ],
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "21d0ac21-9de1-503e-9bea-af10b4f4e913"
+      }
+    },
+    {
+      "id": "5ad7d140-142d-5557-8882-46151ce63981",
+      "text": "union wms_event, carrier_event | where ingestion_time() > ago(15m) | summarize Events = count_distinct(event_id)",
+      "usedVariables": [],
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "21d0ac21-9de1-503e-9bea-af10b4f4e913"
+      }
+    },
+    {
+      "id": "bf8737f4-628d-5d26-a066-8495665618d3",
+      "text": "carrier_event | where ingestion_time() between (_startTime .. _endTime) | summarize arg_max(ingestion_time(), *) by event_id | where isnotempty(delay_reason) | summarize Shipments = dcount(tracking_id)",
+      "usedVariables": [
+        "_startTime",
+        "_endTime"
+      ],
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "21d0ac21-9de1-503e-9bea-af10b4f4e913"
+      }
+    },
+    {
+      "id": "04abcb0d-9c35-5b62-937e-3d505a2b7c22",
+      "text": "union (wms_event | where ingestion_time() between (_startTime .. _endTime) | summarize arg_max(ingestion_time(), *) by event_id | extend Stream = 'warehouse'), (carrier_event | where ingestion_time() between (_startTime .. _endTime) | summarize arg_max(ingestion_time(), *) by event_id | extend Stream = 'carrier') | summarize Events = count() by Stream, bin(event_ts, 1m) | order by event_ts asc",
+      "usedVariables": [
+        "_startTime",
+        "_endTime"
+      ],
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "21d0ac21-9de1-503e-9bea-af10b4f4e913"
+      }
+    },
+    {
+      "id": "e0ba0b44-bed3-57f7-9fea-c4bc85870761",
+      "text": "wms_event | where ingestion_time() between (_startTime .. _endTime) | summarize arg_max(ingestion_time(), *) by event_id | where event_type in ('PICK', 'PACK', 'SHIP') | summarize arg_max(event_ts, event_type) by order_id, item_no, warehouse_code | where event_type != 'SHIP' | summarize ['Open picks'] = count() by Warehouse = warehouse_code | order by ['Open picks'] desc",
+      "usedVariables": [
+        "_startTime",
+        "_endTime"
+      ],
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "21d0ac21-9de1-503e-9bea-af10b4f4e913"
+      }
+    },
+    {
+      "id": "2e5a189f-fcbe-564a-a35f-2386bb874f30",
+      "text": "carrier_event | where ingestion_time() between (_startTime .. _endTime) | summarize arg_max(ingestion_time(), *) by event_id | summarize arg_max(event_ts, status) by tracking_id | summarize Shipments = count() by Status = status | extend Step = case(Status == 'LABEL_CREATED', 1, Status == 'PICKED_UP', 2, Status == 'IN_TRANSIT', 3, Status == 'OUT_FOR_DELIVERY', 4, Status == 'DELIVERED', 5, 9) | order by Step asc | project Status, Shipments",
+      "usedVariables": [
+        "_startTime",
+        "_endTime"
+      ],
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "21d0ac21-9de1-503e-9bea-af10b4f4e913"
+      }
+    },
+    {
+      "id": "2b7b6ee1-b218-570d-b18b-2d8c9d2d5ea3",
+      "text": "carrier_event | where ingestion_time() between (_startTime .. _endTime) | summarize arg_max(ingestion_time(), *) by event_id | where isnotempty(delay_reason) | summarize Shipments = dcount(tracking_id), Events = count() by Reason = delay_reason, Carrier = carrier_code | order by Shipments desc",
+      "usedVariables": [
+        "_startTime",
+        "_endTime"
+      ],
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "21d0ac21-9de1-503e-9bea-af10b4f4e913"
+      }
+    },
+    {
+      "id": "ce299c97-a395-542e-b6d6-dd6ccf8c5c0d",
+      "text": "union (wms_event | where ingestion_time() between (_startTime .. _endTime) | summarize arg_max(ingestion_time(), *) by event_id), (carrier_event | where ingestion_time() between (_startTime .. _endTime) | summarize arg_max(ingestion_time(), *) by event_id) | make-series Events = count() default = 0 on event_ts step 1m | extend Flag = series_decompose_anomalies(Events, 2.5) | mv-expand event_ts to typeof(datetime), Events to typeof(long), Flag to typeof(int) | extend Anomaly = iff(Flag != 0, Events, long(null)) | project event_ts, Events, Anomaly",
+      "usedVariables": [
+        "_startTime",
+        "_endTime"
+      ],
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "21d0ac21-9de1-503e-9bea-af10b4f4e913"
+      }
+    }
+  ],
+  "tiles": [
+    {
+      "id": "6b9f84f6-b4cc-5625-9196-ba02f0fada80",
+      "title": "Events in range",
+      "pageId": "e159fdc5-b103-5022-9729-db9e0003d751",
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "width": 4,
+        "height": 4
+      },
+      "visualType": "card",
+      "visualOptions": {},
+      "queryRef": {
+        "kind": "query",
+        "queryId": "3a532d82-c3cc-5386-9a6c-b9e2641cdf34"
+      }
+    },
+    {
+      "id": "64c2c96d-fd54-5c9c-8d29-f37eb192e363",
+      "title": "Events ingested, last 15 min",
+      "pageId": "e159fdc5-b103-5022-9729-db9e0003d751",
+      "layout": {
+        "x": 4,
+        "y": 0,
+        "width": 4,
+        "height": 4
+      },
+      "visualType": "card",
+      "visualOptions": {},
+      "queryRef": {
+        "kind": "query",
+        "queryId": "5ad7d140-142d-5557-8882-46151ce63981"
+      }
+    },
+    {
+      "id": "455c3288-9f06-5836-a200-981e5a8cfd7b",
+      "title": "Late shipments",
+      "pageId": "e159fdc5-b103-5022-9729-db9e0003d751",
+      "layout": {
+        "x": 8,
+        "y": 0,
+        "width": 4,
+        "height": 4
+      },
+      "visualType": "card",
+      "visualOptions": {},
+      "queryRef": {
+        "kind": "query",
+        "queryId": "bf8737f4-628d-5d26-a066-8495665618d3"
+      }
+    },
+    {
+      "id": "771c4e65-2ed7-546c-8951-617c77998d32",
+      "title": "Events per minute by stream (event time)",
+      "pageId": "e159fdc5-b103-5022-9729-db9e0003d751",
+      "layout": {
+        "x": 0,
+        "y": 4,
+        "width": 24,
+        "height": 7
+      },
+      "visualType": "timechart",
+      "visualOptions": {},
+      "queryRef": {
+        "kind": "query",
+        "queryId": "04abcb0d-9c35-5b62-937e-3d505a2b7c22"
+      }
+    },
+    {
+      "id": "de6f190b-8912-5dff-91b8-7dcfec16fe53",
+      "title": "Open picks per warehouse (picked or packed, not shipped)",
+      "pageId": "e159fdc5-b103-5022-9729-db9e0003d751",
+      "layout": {
+        "x": 0,
+        "y": 11,
+        "width": 8,
+        "height": 7
+      },
+      "visualType": "column",
+      "visualOptions": {},
+      "queryRef": {
+        "kind": "query",
+        "queryId": "e0ba0b44-bed3-57f7-9fea-c4bc85870761"
+      }
+    },
+    {
+      "id": "d1d172b2-9253-51c9-9c99-29c2b70c5016",
+      "title": "Carrier status funnel (latest status per shipment)",
+      "pageId": "e159fdc5-b103-5022-9729-db9e0003d751",
+      "layout": {
+        "x": 8,
+        "y": 11,
+        "width": 8,
+        "height": 7
+      },
+      "visualType": "bar",
+      "visualOptions": {},
+      "queryRef": {
+        "kind": "query",
+        "queryId": "2e5a189f-fcbe-564a-a35f-2386bb874f30"
+      }
+    },
+    {
+      "id": "870593da-5256-5214-bd42-db287e6e5bfb",
+      "title": "Late deliveries by reason and carrier",
+      "pageId": "e159fdc5-b103-5022-9729-db9e0003d751",
+      "layout": {
+        "x": 16,
+        "y": 11,
+        "width": 8,
+        "height": 7
+      },
+      "visualType": "table",
+      "visualOptions": {},
+      "queryRef": {
+        "kind": "query",
+        "queryId": "2b7b6ee1-b218-570d-b18b-2d8c9d2d5ea3"
+      }
+    },
+    {
+      "id": "faab12c0-d9e7-5de6-8d3d-ae087d06412b",
+      "title": "Event anomalies (series_decompose_anomalies on events per minute)",
+      "pageId": "e159fdc5-b103-5022-9729-db9e0003d751",
+      "layout": {
+        "x": 0,
+        "y": 18,
+        "width": 24,
+        "height": 7
+      },
+      "visualType": "timechart",
+      "visualOptions": {},
+      "queryRef": {
+        "kind": "query",
+        "queryId": "ce299c97-a395-542e-b6d6-dd6ccf8c5c0d"
+      }
+    }
+  ]
+}
