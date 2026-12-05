@@ -15,3 +15,16 @@ find_replace:
       test: "$workspace.shoppulse-data-test.$items.Lakehouse.lh_gold.$id"
       prod: "$workspace.shoppulse-data-prod.$items.Lakehouse.lh_gold.$id"
     item_type: "SemanticModel"
+# Real-Time Dashboard (issue #75): its data source in Git is kqldb_shoppulse in shoppulse-data-dev.
+  - find_value: "https://trd-eu4v2wu3rjhjq9a937.z8.kusto.fabric.microsoft.com"   # eh_shoppulse query URI, shoppulse-data-dev
+    replace_value:
+      dev: "$workspace.shoppulse-data-dev.$items.Eventhouse.eh_shoppulse.$queryserviceuri"
+      test: "$workspace.shoppulse-data-test.$items.Eventhouse.eh_shoppulse.$queryserviceuri"
+      prod: "$workspace.shoppulse-data-prod.$items.Eventhouse.eh_shoppulse.$queryserviceuri"
+    item_type: "KQLDashboard"
+  - find_value: "bb6dabd5-efa6-47dc-8a98-b31be3bea698"   # kqldb_shoppulse id, shoppulse-data-dev
+    replace_value:
+      dev: "$workspace.shoppulse-data-dev.$items.KQLDatabase.kqldb_shoppulse.$id"
+      test: "$workspace.shoppulse-data-test.$items.KQLDatabase.kqldb_shoppulse.$id"
+      prod: "$workspace.shoppulse-data-prod.$items.KQLDatabase.kqldb_shoppulse.$id"
+    item_type: "KQLDashboard"
