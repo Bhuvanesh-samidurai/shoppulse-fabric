@@ -1,0 +1,75 @@
+/// One row per load run and target table (Silver ops.run_log): status, rows, watermark, error
+table 'Run Log'
+
+	column 'Run ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: run_id
+
+	column 'Target Table'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: target_table
+
+	column Notebook
+		dataType: string
+		summarizeBy: none
+		sourceColumn: notebook
+
+	column 'Env Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: env_name
+
+	column 'Started At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		summarizeBy: none
+		sourceColumn: started_at
+
+	column 'Ended At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		summarizeBy: none
+		sourceColumn: ended_at
+
+	/// running | succeeded | failed
+	column Status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: status
+
+	column 'Rows In'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: rows_in
+
+	column 'Rows Out'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: rows_out
+
+	column 'Rows Quarantined'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: rows_quarantined
+
+	column Watermark
+		dataType: string
+		summarizeBy: none
+		sourceColumn: watermark
+
+	column Error
+		dataType: string
+		summarizeBy: none
+		sourceColumn: error
+
+	partition 'Run Log' = entity
+		mode: directLake
+		source
+			entityName: run_log
+			schemaName: ops
+			expressionSource: 'DirectLake - Silver'

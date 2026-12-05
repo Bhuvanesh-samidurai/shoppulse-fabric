@@ -153,6 +153,58 @@ table _Measures
 		formatString: 0.0%
 		displayFolder: Customer voice
 
+	/// End time (UTC) of the last succeeded run
+	measure 'Last Success' = CALCULATE(MAX('Run Log'[Ended At]), 'Run Log'[Status] = "succeeded")
+		formatString: yyyy-mm-dd hh:nn
+		displayFolder: Ops
+
+	/// Minutes between the last succeeded run and now (UTC)
+	measure 'Minutes Since Success' = VAR t = [Last Success] RETURN IF(NOT ISBLANK(t), DATEDIFF(t, UTCNOW(), MINUTE))
+		formatString: #,0
+		displayFolder: Ops
+
+	/// Stale when the last succeeded run is more than 30 minutes old (meaningful while the micro-batch schedule is on)
+	measure 'Freshness' = VAR m = [Minutes Since Success] RETURN IF(ISBLANK(m), "No run", IF(m > 30, "Stale", "OK"))
+		displayFolder: Ops
+
+	/// Rows read by the last succeeded run
+	measure 'Last Rows In' = VAR t = [Last Success] RETURN CALCULATE(SUM('Run Log'[Rows In]), 'Run Log'[Status] = "succeeded", 'Run Log'[Ended At] = t)
+		formatString: #,0
+		displayFolder: Ops
+
+	/// Rows written by the last succeeded run
+	measure 'Last Rows Out' = VAR t = [Last Success] RETURN CALCULATE(SUM('Run Log'[Rows Out]), 'Run Log'[Status] = "succeeded", 'Run Log'[Ended At] = t)
+		formatString: #,0
+		displayFolder: Ops
+
+	/// Rows quarantined by the last succeeded run
+	measure 'Last Rows Quarantined' = VAR t = [Last Success] RETURN CALCULATE(SUM('Run Log'[Rows Quarantined]), 'Run Log'[Status] = "succeeded", 'Run Log'[Ended At] = t)
+		formatString: #,0
+		displayFolder: Ops
+
+	/// Watermark stored by the last succeeded run
+	measure 'Last Watermark' = VAR t = [Last Success] RETURN CALCULATE(MAX('Run Log'[Watermark]), 'Run Log'[Status] = "succeeded", 'Run Log'[Ended At] = t)
+		displayFolder: Ops
+
+	/// Failed runs that started in the last 24 hours (UTC)
+	measure 'Failed Runs 24h' = CALCULATE(COUNTROWS('Run Log'), 'Run Log'[Status] = "failed", 'Run Log'[Started At] >= UTCNOW() - 1) + 0
+		formatString: #,0
+		displayFolder: Ops
+
+	/// Average run duration in minutes
+	measure 'Run Minutes' = AVERAGEX(FILTER('Run Log', NOT ISBLANK('Run Log'[Ended At])), DATEDIFF('Run Log'[Started At], 'Run Log'[Ended At], SECOND)) / 60
+		formatString: #,0.0
+		displayFolder: Ops
+
+	/// Average nb_silver_microbatch duration in minutes
+	measure 'Micro-batch Minutes' = CALCULATE([Run Minutes], 'Run Log'[Target Table] = "ops.microbatch")
+		formatString: #,0.0
+		displayFolder: Ops
+
+	/// Status and start time (UTC) of the latest micro-batch run
+	measure 'Last Micro-batch' = VAR t = CALCULATE(MAX('Run Log'[Started At]), 'Run Log'[Target Table] = "ops.microbatch") RETURN IF(NOT ISBLANK(t), CALCULATE(MAX('Run Log'[Status]), 'Run Log'[Target Table] = "ops.microbatch", 'Run Log'[Started At] = t) & " at " & FORMAT(t, "yyyy-mm-dd hh:nn") & " UTC")
+		displayFolder: Ops
+
 	column Dummy
 		dataType: string
 		isHidden

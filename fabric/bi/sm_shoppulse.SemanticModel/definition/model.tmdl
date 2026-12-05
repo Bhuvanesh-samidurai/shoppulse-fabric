@@ -18,6 +18,7 @@ ref table Payment
 ref table Return
 ref table Review
 ref table 'Stock Snapshot'
+ref table 'Run Log'
 ref table _Measures
 ref role 'Region BB'
 ref role 'Region BE'

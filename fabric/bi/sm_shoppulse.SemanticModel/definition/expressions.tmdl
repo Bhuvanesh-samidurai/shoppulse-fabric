@@ -4,3 +4,10 @@ expression 'DirectLake - Gold' =
 		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/17e02724-7af2-4e0e-8cb3-1dde9b78afe5/a7eac99b-e8eb-421f-a1e5-3b094fff777c", [HierarchicalNavigation=true])
 		in
 		    Source
+
+/// Direct Lake source: Silver lakehouse of shoppulse-data-dev (ops.run_log only); swapped per environment like Gold
+expression 'DirectLake - Silver' =
+		let
+		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/17e02724-7af2-4e0e-8cb3-1dde9b78afe5/20538a9f-7e14-44c1-8745-43b4500026f9", [HierarchicalNavigation=true])
+		in
+		    Source

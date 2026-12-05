@@ -166,6 +166,23 @@ def pages():
     visual(p, "labels", "donutChart", (648, 480, 616, 228), {"Category": [column("Review", "Sentiment Label")], "Y": [measure("Reviews")]},
            "Sentiment labels", "Donut chart of reviews by sentiment label: positive, neutral, negative")
     out.append(p)
+
+    p = new_page("Ops monitoring")  # #77: Silver ops.run_log, times in UTC, no slicers (not related to the business dimensions)
+    visual(p, "ops-kpis", "cardVisual", (16, 16, 1248, 128),
+           {"Data": [measure(n) for n in ["Last Micro-batch", "Failed Runs 24h", "Micro-batch Minutes"]]}, "Pipeline health",
+           "Status and start time of the latest micro-batch, failed runs in the last 24 hours and average micro-batch duration",
+           objects={"outline": [{"properties": {"show": lit("false")}, "selector": {"id": "default"}}]})
+    visual(p, "freshness", "pivotTable", (16, 160, 1248, 320),
+           {"Rows": [column("Run Log", "Target Table")],
+            "Values": [measure(n) for n in ["Last Success", "Minutes Since Success", "Freshness", "Last Rows In", "Last Rows Out",
+                                            "Last Rows Quarantined", "Last Watermark", "Failed Runs 24h"]]},
+           "Freshness per table (UTC)", "Matrix with one row per target table: last succeeded run, minutes since, Stale if older than 30 minutes, "
+           "rows in, out and quarantined of that run, watermark and failed runs in the last 24 hours",
+           objects={"columnHeaders": [{"properties": {"columnAdjustment": s("growToFit"), "autoSizeColumnWidth": lit("true")}}]})
+    visual(p, "mb-trend", "lineChart", (16, 496, 1248, 212),
+           {"Category": [column("Run Log", "Started At")], "Y": [measure("Micro-batch Minutes")]},
+           "Micro-batch duration (minutes)", "Line chart of nb_silver_microbatch run duration in minutes by start time")
+    out.append(p)
     return out
 
 

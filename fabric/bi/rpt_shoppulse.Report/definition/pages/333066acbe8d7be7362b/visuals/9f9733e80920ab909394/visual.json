@@ -1,0 +1,210 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "9f9733e80920ab909394",
+  "position": {
+    "x": 16,
+    "y": 160,
+    "z": 2000,
+    "height": 320,
+    "width": 1248,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Run Log"
+                    }
+                  },
+                  "Property": "Target Table"
+                }
+              },
+              "queryRef": "Run Log.Target Table",
+              "nativeQueryRef": "Target Table"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Last Success"
+                }
+              },
+              "queryRef": "_Measures.Last Success",
+              "nativeQueryRef": "Last Success"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Minutes Since Success"
+                }
+              },
+              "queryRef": "_Measures.Minutes Since Success",
+              "nativeQueryRef": "Minutes Since Success"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Freshness"
+                }
+              },
+              "queryRef": "_Measures.Freshness",
+              "nativeQueryRef": "Freshness"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Last Rows In"
+                }
+              },
+              "queryRef": "_Measures.Last Rows In",
+              "nativeQueryRef": "Last Rows In"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Last Rows Out"
+                }
+              },
+              "queryRef": "_Measures.Last Rows Out",
+              "nativeQueryRef": "Last Rows Out"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Last Rows Quarantined"
+                }
+              },
+              "queryRef": "_Measures.Last Rows Quarantined",
+              "nativeQueryRef": "Last Rows Quarantined"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Last Watermark"
+                }
+              },
+              "queryRef": "_Measures.Last Watermark",
+              "nativeQueryRef": "Last Watermark"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Failed Runs 24h"
+                }
+              },
+              "queryRef": "_Measures.Failed Runs 24h",
+              "nativeQueryRef": "Failed Runs 24h"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Freshness per table (UTC)'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Matrix with one row per target table: last succeeded run, minutes since, Stale if older than 30 minutes, rows in, out and quarantined of that run, watermark and failed runs in the last 24 hours'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "columnAdjustment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'growToFit'"
+                }
+              }
+            },
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

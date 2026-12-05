@@ -1,0 +1,90 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "ae545a9839b9fbbaa0ae",
+  "position": {
+    "x": 16,
+    "y": 496,
+    "z": 3000,
+    "height": 212,
+    "width": 1248,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Run Log"
+                    }
+                  },
+                  "Property": "Started At"
+                }
+              },
+              "queryRef": "Run Log.Started At",
+              "nativeQueryRef": "Started At"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Micro-batch Minutes"
+                }
+              },
+              "queryRef": "_Measures.Micro-batch Minutes",
+              "nativeQueryRef": "Micro-batch Minutes"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Micro-batch duration (minutes)'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Line chart of nb_silver_microbatch run duration in minutes by start time'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
