@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "KQLDashboard",
+    "displayName": "rtd_shoppulse",
+    "description": "ShopPulse live operations on kqldb_shoppulse (#75). Owner: BI."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6c10ec39-6462-5ce2-b31e-0e0254eb6272"
+  }
+}
