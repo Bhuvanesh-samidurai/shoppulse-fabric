@@ -34,24 +34,24 @@ TILES = [
     ("late", "Late shipments", "stat", 8, 0, 4, 4,
      f"{CAR} | where isnotempty(delay_reason) | summarize Shipments = dcount(tracking_id)", TIME),
     ("perminute", "Events per minute by stream (event time)", "timechart", 0, 4, 24, 7,
-     f"union ({WMS} | extend Stream = 'warehouse'), ({CAR} | extend Stream = 'carrier') "
-     "| summarize Events = count() by Stream, bin(event_ts, 1m) | order by event_ts asc", TIME),
+     (f"union ({WMS} | extend Stream = 'warehouse'), ({CAR} | extend Stream = 'carrier') "
+     "| summarize Events = count() by Stream, bin(event_ts, 1m) | order by event_ts asc"), TIME),
     ("openpicks", "Open picks per warehouse (picked or packed, not shipped)", "column", 0, 11, 8, 7,
-     f"{WMS} | where event_type in ('PICK', 'PACK', 'SHIP') "
+     (f"{WMS} | where event_type in ('PICK', 'PACK', 'SHIP') "
      "| summarize arg_max(event_ts, event_type) by order_id, item_no, warehouse_code "
-     "| where event_type != 'SHIP' | summarize ['Open picks'] = count() by Warehouse = warehouse_code | order by ['Open picks'] desc", TIME),
+     "| where event_type != 'SHIP' | summarize ['Open picks'] = count() by Warehouse = warehouse_code | order by ['Open picks'] desc"), TIME),
     ("funnel", "Carrier status funnel (latest status per shipment)", "bar", 8, 11, 8, 7,
-     f"{CAR} | summarize arg_max(event_ts, status) by tracking_id | summarize Shipments = count() by Status = status "
+     (f"{CAR} | summarize arg_max(event_ts, status) by tracking_id | summarize Shipments = count() by Status = status "
      "| extend Step = case(Status == 'LABEL_CREATED', 1, Status == 'PICKED_UP', 2, Status == 'IN_TRANSIT', 3, "
-     "Status == 'OUT_FOR_DELIVERY', 4, Status == 'DELIVERED', 5, 9) | order by Step asc | project Status, Shipments", TIME),
+     "Status == 'OUT_FOR_DELIVERY', 4, Status == 'DELIVERED', 5, 9) | order by Step asc | project Status, Shipments"), TIME),
     ("delays", "Late deliveries by reason and carrier", "table", 16, 11, 8, 7,
-     f"{CAR} | where isnotempty(delay_reason) | summarize Shipments = dcount(tracking_id), Events = count() "
-     "by Reason = delay_reason, Carrier = carrier_code | order by Shipments desc", TIME),
+     (f"{CAR} | where isnotempty(delay_reason) | summarize Shipments = dcount(tracking_id), Events = count() "
+     "by Reason = delay_reason, Carrier = carrier_code | order by Shipments desc"), TIME),
     ("anomalies", "Event anomalies (series_decompose_anomalies on events per minute)", "timechart", 0, 18, 24, 7,
-     f"union ({WMS}), ({CAR}) | make-series Events = count() default = 0 on event_ts step 1m "
+     (f"union ({WMS}), ({CAR}) | make-series Events = count() default = 0 on event_ts step 1m "
      "| extend Flag = series_decompose_anomalies(Events, 2.5) "
      "| mv-expand event_ts to typeof(datetime), Events to typeof(long), Flag to typeof(int) "
-     "| extend Anomaly = iff(Flag != 0, Events, long(null)) | project event_ts, Events, Anomaly", TIME),
+     "| extend Anomaly = iff(Flag != 0, Events, long(null)) | project event_ts, Events, Anomaly"), TIME),
 ]
 
 
