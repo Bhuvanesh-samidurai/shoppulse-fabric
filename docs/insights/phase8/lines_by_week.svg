@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="304" font-family="sans-serif" font-size="12">
+<rect width="640" height="304" fill="#fff"/><text x="8" y="20" font-size="14" font-weight="bold">Order lines by ISO week</text>
+<text x="170" y="46" text-anchor="end">202632</text><rect x="178" y="34" width="5.0" height="16" fill="#0072B2"/><text x="189.0" y="46">29</text>
+<text x="170" y="68" text-anchor="end">202633</text><rect x="178" y="56" width="10.8" height="16" fill="#0072B2"/><text x="194.8" y="68">62</text>
+<text x="170" y="90" text-anchor="end">202634</text><rect x="178" y="78" width="43.6" height="16" fill="#0072B2"/><text x="227.6" y="90">251</text>
+<text x="170" y="112" text-anchor="end">202635</text><rect x="178" y="100" width="155.8" height="16" fill="#0072B2"/><text x="339.8" y="112">898</text>
+<text x="170" y="134" text-anchor="end">202636</text><rect x="178" y="122" width="325.0" height="16" fill="#0072B2"/><text x="509.0" y="134">1873</text>
+<text x="170" y="156" text-anchor="end">202637</text><rect x="178" y="144" width="329.7" height="16" fill="#0072B2"/><text x="513.7" y="156">1900</text>
+<text x="170" y="178" text-anchor="end">202638</text><rect x="178" y="166" width="400.0" height="16" fill="#0072B2"/><text x="584.0" y="178">2305</text>
+<text x="170" y="200" text-anchor="end">202639</text><rect x="178" y="188" width="391.1" height="16" fill="#0072B2"/><text x="575.1" y="200">2254</text>
+<text x="170" y="222" text-anchor="end">202640</text><rect x="178" y="210" width="356.4" height="16" fill="#0072B2"/><text x="540.4" y="222">2054</text>
+<text x="170" y="244" text-anchor="end">202641</text><rect x="178" y="232" width="206.9" height="16" fill="#0072B2"/><text x="390.9" y="244">1192</text>
+<text x="170" y="266" text-anchor="end">202642</text><rect x="178" y="254" width="22.9" height="16" fill="#0072B2"/><text x="206.9" y="266">132</text>
+<text x="170" y="288" text-anchor="end">202643</text><rect x="178" y="276" width="0.2" height="16" fill="#0072B2"/><text x="184.2" y="288">1</text>
+</svg>

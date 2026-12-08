@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="370" font-family="sans-serif" font-size="12">
+<rect width="640" height="370" fill="#fff"/><text x="8" y="20" font-size="14" font-weight="bold">Late deliveries (%) by Bundesland</text>
+<text x="170" y="46" text-anchor="end">BB</text><rect x="178" y="34" width="357.8" height="16" fill="#0072B2"/><text x="541.8" y="46">6.5%</text>
+<text x="170" y="68" text-anchor="end">BE</text><rect x="178" y="56" width="307.7" height="16" fill="#0072B2"/><text x="491.7" y="68">5.6%</text>
+<text x="170" y="90" text-anchor="end">BW</text><rect x="178" y="78" width="273.2" height="16" fill="#0072B2"/><text x="457.2" y="90">4.9%</text>
+<text x="170" y="112" text-anchor="end">BY</text><rect x="178" y="100" width="303.4" height="16" fill="#0072B2"/><text x="487.4" y="112">5.5%</text>
+<text x="170" y="134" text-anchor="end">HB</text><rect x="178" y="122" width="353.4" height="16" fill="#0072B2"/><text x="537.4" y="134">6.4%</text>
+<text x="170" y="156" text-anchor="end">HE</text><rect x="178" y="144" width="387.9" height="16" fill="#0072B2"/><text x="571.9" y="156">7.0%</text>
+<text x="170" y="178" text-anchor="end">HH</text><rect x="178" y="166" width="322.0" height="16" fill="#0072B2"/><text x="506.0" y="178">5.8%</text>
+<text x="170" y="200" text-anchor="end">MV</text><rect x="178" y="188" width="342.9" height="16" fill="#0072B2"/><text x="526.9" y="200">6.2%</text>
+<text x="170" y="222" text-anchor="end">NI</text><rect x="178" y="210" width="226.3" height="16" fill="#0072B2"/><text x="410.3" y="222">4.1%</text>
+<text x="170" y="244" text-anchor="end">NW</text><rect x="178" y="232" width="321.8" height="16" fill="#0072B2"/><text x="505.8" y="244">5.8%</text>
+<text x="170" y="266" text-anchor="end">RP</text><rect x="178" y="254" width="378.6" height="16" fill="#0072B2"/><text x="562.6" y="266">6.9%</text>
+<text x="170" y="288" text-anchor="end">SH</text><rect x="178" y="276" width="316.2" height="16" fill="#0072B2"/><text x="500.2" y="288">5.7%</text>
+<text x="170" y="310" text-anchor="end">SN</text><rect x="178" y="298" width="342.6" height="16" fill="#0072B2"/><text x="526.6" y="310">6.2%</text>
+<text x="170" y="332" text-anchor="end">ST</text><rect x="178" y="320" width="400.0" height="16" fill="#0072B2"/><text x="584.0" y="332">7.2%</text>
+<text x="170" y="354" text-anchor="end">TH</text><rect x="178" y="342" width="272.1" height="16" fill="#0072B2"/><text x="456.1" y="354">4.9%</text>
+</svg>
