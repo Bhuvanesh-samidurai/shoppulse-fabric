@@ -1,0 +1,37 @@
+# Data contract gold.rec_reorder (owner: DS, reviewed by DE2). Change = PR + version bump + Manager approval.
+table: gold.rec_reorder
+version: 1.0.0
+owner: ds
+layer: gold
+lakehouse: lh_ml
+description: 'Reorder recommendation per warehouse and product from the category forecast (split by product share) and lead time. A wb_reorder_policy row overrides the computed levels.'
+grain: one row per warehouse x product (current recommendation)
+load: overwrite
+source: 'gold.pred_demand_forecast + gold.fact_stock_snapshot + bronze.wb_reorder_policy'
+scd: none
+primary_key: [warehouse_key, product_id]
+business_key: [warehouse_key, product_id]
+foreign_keys:
+- {column: warehouse_key, ref: gold.dim_warehouse.warehouse_key}
+- {column: product_key, ref: gold.dim_product.product_key}
+- {column: as_of_date_key, ref: gold.dim_date.date_key}
+columns:
+- {name: warehouse_key, type: bigint, nullable: false}
+- {name: product_id, type: string, nullable: false}
+- {name: product_key, type: bigint, nullable: false, description: 'Current SCD2 version'}
+- {name: as_of_date_key, type: int, nullable: false}
+- {name: on_hand_qty, type: int, nullable: false}
+- {name: avg_daily_demand, type: double, nullable: false}
+- {name: lead_time_days, type: double, nullable: false, description: 'Assumption until Gold holds observed lead times'}
+- {name: safety_stock, type: int, nullable: false}
+- {name: reorder_point, type: int, nullable: false}
+- {name: max_stock, type: int, nullable: true}
+- {name: recommended_qty, type: int, nullable: false, description: '0 = no order'}
+- {name: policy_source, type: string, nullable: false, description: 'model | wb_reorder_policy'}
+- {name: model_version, type: string, nullable: false, description: 'MLflow registered model name/version (or policy version for rule-based outputs)'}
+- {name: scored_at, type: timestamp, nullable: false, description: 'UTC time of the scoring run'}
+- {name: _updated_at, type: timestamp, nullable: false}
+- {name: _run_id, type: string, nullable: false}
+partition_by: []
+delta_properties: {delta.enableChangeDataFeed: true, delta.logRetentionDuration: interval 7 days, delta.deletedFileRetentionDuration: interval 2 days}
+retention_note: 'Current recommendation only; history via Delta time travel (7 days).'

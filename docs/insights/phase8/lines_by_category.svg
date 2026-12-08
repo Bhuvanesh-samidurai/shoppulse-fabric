@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="260" font-family="sans-serif" font-size="12">
+<rect width="640" height="260" fill="#fff"/><text x="8" y="20" font-size="14" font-weight="bold">Order lines by category (top 10)</text>
+<text x="170" y="46" text-anchor="end">health_beauty</text><rect x="178" y="34" width="400.0" height="16" fill="#0072B2"/><text x="584.0" y="46">1477</text>
+<text x="170" y="68" text-anchor="end">bed_bath_table</text><rect x="178" y="56" width="313.1" height="16" fill="#0072B2"/><text x="497.1" y="68">1156</text>
+<text x="170" y="90" text-anchor="end">housewares</text><rect x="178" y="78" width="292.8" height="16" fill="#0072B2"/><text x="476.8" y="90">1081</text>
+<text x="170" y="112" text-anchor="end">watches_gifts</text><rect x="178" y="100" width="233.7" height="16" fill="#0072B2"/><text x="417.7" y="112">863</text>
+<text x="170" y="134" text-anchor="end">sports_leisure</text><rect x="178" y="122" width="224.0" height="16" fill="#0072B2"/><text x="408.0" y="134">827</text>
+<text x="170" y="156" text-anchor="end">furniture_decor</text><rect x="178" y="144" width="212.3" height="16" fill="#0072B2"/><text x="396.3" y="156">784</text>
+<text x="170" y="178" text-anchor="end">computers_accessories</text><rect x="178" y="166" width="208.0" height="16" fill="#0072B2"/><text x="392.0" y="178">768</text>
+<text x="170" y="200" text-anchor="end">auto</text><rect x="178" y="188" width="180.1" height="16" fill="#0072B2"/><text x="364.1" y="200">665</text>
+<text x="170" y="222" text-anchor="end">telephony</text><rect x="178" y="210" width="128.6" height="16" fill="#0072B2"/><text x="312.6" y="222">475</text>
+<text x="170" y="244" text-anchor="end">baby</text><rect x="178" y="232" width="108.9" height="16" fill="#0072B2"/><text x="292.9" y="244">402</text>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="282" font-family="sans-serif" font-size="12">
+<rect width="640" height="282" fill="#fff"/><text x="8" y="20" font-size="14" font-weight="bold">Late deliveries (%) by days from purchase to handover (10 = 10+)</text>
+<text x="170" y="46" text-anchor="end">0</text><rect x="178" y="34" width="39.8" height="16" fill="#0072B2"/><text x="223.8" y="46">2.8%</text>
+<text x="170" y="68" text-anchor="end">1</text><rect x="178" y="56" width="44.9" height="16" fill="#0072B2"/><text x="228.9" y="68">3.1%</text>
+<text x="170" y="90" text-anchor="end">2</text><rect x="178" y="78" width="66.3" height="16" fill="#0072B2"/><text x="250.3" y="90">4.6%</text>
+<text x="170" y="112" text-anchor="end">3</text><rect x="178" y="100" width="67.2" height="16" fill="#0072B2"/><text x="251.2" y="112">4.7%</text>
+<text x="170" y="134" text-anchor="end">4</text><rect x="178" y="122" width="114.9" height="16" fill="#0072B2"/><text x="298.9" y="134">8.0%</text>
+<text x="170" y="156" text-anchor="end">5</text><rect x="178" y="144" width="118.6" height="16" fill="#0072B2"/><text x="302.6" y="156">8.3%</text>
+<text x="170" y="178" text-anchor="end">6</text><rect x="178" y="166" width="195.2" height="16" fill="#0072B2"/><text x="379.2" y="178">13.7%</text>
+<text x="170" y="200" text-anchor="end">7</text><rect x="178" y="188" width="176.7" height="16" fill="#0072B2"/><text x="360.7" y="200">12.4%</text>
+<text x="170" y="222" text-anchor="end">8</text><rect x="178" y="210" width="330.9" height="16" fill="#0072B2"/><text x="514.9" y="222">23.1%</text>
+<text x="170" y="244" text-anchor="end">9</text><rect x="178" y="232" width="326.8" height="16" fill="#0072B2"/><text x="510.8" y="244">22.9%</text>
+<text x="170" y="266" text-anchor="end">10</text><rect x="178" y="254" width="400.0" height="16" fill="#0072B2"/><text x="584.0" y="266">28.0%</text>
+</svg>
