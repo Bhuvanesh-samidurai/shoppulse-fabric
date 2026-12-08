@@ -105,6 +105,17 @@ RESTORE TABLE lh_gold.fact_delivery TO VERSION AS OF 12;
 SELECT * FROM wb.reorder_policy FOR SYSTEM_TIME ALL WHERE material_id = '...' ORDER BY valid_from;
 ```
 
+## Data science outputs (`lh_ml`)
+
+DS writes to `lh_ml`; everyone else reads the tables as `gold.*` through shortcuts `lh_gold/Tables/dbo/<name>`. Retention is the same as Gold (log 7 days, deleted files 2 days), so `DESCRIBE HISTORY` and `RESTORE` work on the `lh_ml` table.
+
+| Table | Grain and key | Load |
+|---|---|---|
+| `pred_delivery_delay` | order (`delivery_key`) | merge, latest score |
+| `pred_demand_forecast` | `forecast_date_key`, `category_en`, `warehouse_key` | overwrite, 28 days |
+| `rec_reorder` | `warehouse_key`, `product_id` | overwrite |
+| `rec_carrier` | `region_code`, `carrier_key` | overwrite |
+
 ## GDPR
 
 - **Pseudonymisation:** `customer_unique_id` (the real person) is replaced in Silver by `customer_pseudo_id = sha2(customer_unique_id + salt)`. The salt is a secret, never stored in a table.
@@ -130,7 +141,7 @@ SELECT * FROM wb.reorder_policy FOR SYSTEM_TIME ALL WHERE material_id = '...' OR
 | `nb_ddl_10_sqldb` | Runs `sql/*.sql` against `sqldb_shop` (pyodbc, ODBC Driver 18, notebook identity token). Creates schemas `AUTHORIZATION dbo`: a service principal can't be resolved as a schema owner. |
 | `nb_ddl_20_bronze` | Creates the Bronze Delta tables, plus OneLake shortcuts `lh_bronze/Tables/dbo/<shop_*/wb_*>` → `sqldb_shop/Tables/<schema>/<table>` (the SQL DB's automatic mirror) through the Fabric REST API |
 | `nb_ddl_30_silver` | Creates the Silver tables and `ops.run_log`, and seeds the 3 warehouses and 3 carriers |
-| `nb_ddl_40_gold` | Creates the Gold tables, the `-1` unknown member per dimension, `dim_date` (2016–2030, German national holidays, Black Friday week, Q4 peak) and `dim_time` |
+| `nb_ddl_40_gold` | Creates the Gold tables, the `-1` unknown member per dimension, `dim_date` (2016–2030, German national holidays, Black Friday week, Q4 peak) and `dim_time`. Creates the `pred_*`/`rec_*` tables in `lh_ml` and their shortcuts in `lh_gold` |
 
 **How the notebooks write tables:**
 - They create path-based Delta tables under `Tables/<schema>/<table>` of each schema-enabled lakehouse, so no default lakehouse needs to be attached.
