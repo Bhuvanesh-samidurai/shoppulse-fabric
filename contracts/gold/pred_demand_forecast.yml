@@ -1,0 +1,36 @@
+# Data contract gold.pred_demand_forecast (owner: DS, reviewed by DE2). Change = PR + version bump + Manager approval.
+table: gold.pred_demand_forecast
+version: 1.0.0
+owner: ds
+layer: gold
+lakehouse: lh_ml
+description: '28-day daily demand forecast per category and warehouse. final_qty applies wb_forecast_override, which takes precedence over the model.'
+grain: one row per forecast_date x category_en x warehouse
+load: overwrite
+source: 'gold.fact_order_line + gold.dim_date + gold.dim_product + bronze.wb_forecast_override'
+scd: none
+primary_key: [forecast_date_key, category_en, warehouse_key]
+business_key: [forecast_date_key, category_en, warehouse_key]
+foreign_keys:
+- {column: forecast_date_key, ref: gold.dim_date.date_key}
+- {column: warehouse_key, ref: gold.dim_warehouse.warehouse_key}
+columns:
+- {name: forecast_date_key, type: int, nullable: false}
+- {name: category_en, type: string, nullable: false, description: 'dim_product.category_en'}
+- {name: warehouse_key, type: bigint, nullable: false}
+- {name: horizon_day, type: int, nullable: false, description: '1..28'}
+- {name: forecast_qty, type: double, nullable: false, description: 'Model output, units'}
+- {name: forecast_lower, type: double, nullable: false, description: '10th percentile'}
+- {name: forecast_upper, type: double, nullable: false, description: '90th percentile'}
+- {name: override_qty, type: double, nullable: true, description: 'Weekly override split over its days; null if none'}
+- {name: final_qty, type: double, nullable: false, description: 'override_qty if present, else forecast_qty'}
+- {name: model_version, type: string, nullable: false, description: 'MLflow registered model name/version (or policy version for rule-based outputs)'}
+- {name: scored_at, type: timestamp, nullable: false, description: 'UTC time of the scoring run'}
+- {name: _updated_at, type: timestamp, nullable: false}
+- {name: _run_id, type: string, nullable: false}
+constraints:
+- {name: horizon_day_range, check: "horizon_day BETWEEN 1 AND 28"}
+- {name: final_qty_not_negative, check: "final_qty >= 0"}
+partition_by: []
+delta_properties: {delta.enableChangeDataFeed: true, delta.logRetentionDuration: interval 7 days, delta.deletedFileRetentionDuration: interval 2 days}
+retention_note: 'Current 28-day horizon only; earlier runs via Delta time travel (7 days) and MLflow artifacts.'

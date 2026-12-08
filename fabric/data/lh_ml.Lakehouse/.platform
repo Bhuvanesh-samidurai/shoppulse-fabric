@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Lakehouse",
+    "displayName": "lh_ml",
+    "description": "Data science outputs (pred_*, rec_*), exposed to Gold through shortcuts."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "5240420a-4731-53f6-b745-ab2296542c97"
+  }
+}

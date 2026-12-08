@@ -85,3 +85,10 @@ def test_bronze_shortcuts_exist(onelake):
     want = {d["table"].split(".")[1] for d in CONTRACTS if d["load"] == "shortcut"}
     missing = want - shortcuts("lh_bronze")
     assert not missing, f"missing Bronze shortcuts: {sorted(missing)}"
+
+
+def test_gold_ml_shortcuts_exist(onelake):
+    _, shortcuts = onelake
+    want = {d["table"].split(".")[1] for d in CONTRACTS if d["lakehouse"] == "lh_ml"}
+    missing = want - shortcuts("lh_gold")
+    assert not missing, f"missing Gold shortcuts to lh_ml: {sorted(missing)}"

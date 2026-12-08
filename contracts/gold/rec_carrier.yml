@@ -1,0 +1,36 @@
+# Data contract gold.rec_carrier (owner: DS, reviewed by DE2). Change = PR + version bump + Manager approval.
+table: gold.rec_carrier
+version: 1.0.0
+owner: ds
+layer: gold
+lakehouse: lh_ml
+description: 'Recommended carrier per Bundesland, ranked by expected delay x cost.'
+grain: one row per Bundesland x carrier
+load: overwrite
+source: 'gold.pred_delivery_delay + gold.fact_delivery + gold.dim_geography'
+scd: none
+primary_key: [region_code, carrier_key]
+business_key: [region_code, carrier_key]
+foreign_keys:
+- {column: carrier_key, ref: gold.dim_carrier.carrier_key}
+columns:
+- {name: region_code, type: string, nullable: false, description: 'dim_geography.region_code (not a surrogate key: dim_geography grain is postcode)'}
+- {name: carrier_key, type: bigint, nullable: false}
+- {name: deliveries_observed, type: int, nullable: false}
+- {name: expected_late_rate, type: double, nullable: false, description: 'Shrunk towards the carrier average for small samples'}
+- {name: expected_delay_days, type: double, nullable: false}
+- {name: cost_eur_per_parcel, type: double, nullable: true, description: 'No cost source yet'}
+- {name: score, type: double, nullable: false, description: 'Lower is better'}
+- {name: carrier_rank, type: int, nullable: false}
+- {name: is_recommended, type: boolean, nullable: false}
+- {name: current_share, type: double, nullable: false, description: 'Share of parcels today, 0..1'}
+- {name: model_version, type: string, nullable: false, description: 'MLflow registered model name/version (or policy version for rule-based outputs)'}
+- {name: scored_at, type: timestamp, nullable: false, description: 'UTC time of the scoring run'}
+- {name: _updated_at, type: timestamp, nullable: false}
+- {name: _run_id, type: string, nullable: false}
+constraints:
+- {name: expected_late_rate_range, check: "expected_late_rate BETWEEN 0 AND 1"}
+- {name: current_share_range, check: "current_share BETWEEN 0 AND 1"}
+partition_by: []
+delta_properties: {delta.enableChangeDataFeed: true, delta.logRetentionDuration: interval 7 days, delta.deletedFileRetentionDuration: interval 2 days}
+retention_note: 'Current ranking only; history via Delta time travel (7 days).'
