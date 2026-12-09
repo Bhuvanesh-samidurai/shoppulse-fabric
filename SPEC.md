@@ -53,7 +53,7 @@ Carrier events Eventstream─┤          │ Spark Structured Streaming (1-min 
   - Eventhouse retention policies.
 - **AI:**
   - Silver notebooks call the Nebius OpenAI-compatible API to translate review text, score sentiment and tag complaint topics. Fabric AI functions and Copilot aren't available on trial capacity.
-  - **In-house AI layer (Phase 10, #101):** open-weights models run on Fabric Spark (CPU) inside the tenant: review enrichment, embeddings with vector search, an "Ask ShopPulse" assistant (guarded read-only text-to-SQL over Gold plus review search) and Activator alerts with an LLM explanation. Only model weights are downloaded; no ShopPulse data is sent to any external API. Fabric Copilot, Data Agent and AI functions need a paid F2+ capacity, so they are not used.
+  - **In-house AI layer (Phase 10, #101):** Fabric's own AI on a paid F2 capacity: AI functions for review enrichment, a Fabric data agent ("Ask ShopPulse") over Gold, Copilot in notebooks, and later embeddings with vector search and Activator alerts. Inference runs on Fabric-hosted Azure OpenAI inside the Microsoft service boundary; no data goes to Nebius or any non-Microsoft API from the AI workspaces. Not "on our own hardware": the claim is "no third-party AI provider".
   - Machine learning uses MLflow + LightGBM.
   - Anomaly detection uses KQL `series_decompose_anomalies`.
 - **GDPR:**
@@ -97,7 +97,7 @@ Each shared environment is split into a **data** workspace (lakehouses, notebook
 
 Data science outputs land in their own lakehouse, `lh_ml`, exposed to Gold through shortcuts.
 
-**AI workspaces (Phase 10).** Separate from the data and BI workspaces, on the same trial capacity:
+**AI workspaces (Phase 10).** Separate from the data and BI workspaces, on Bhuvanesh's paid **F2** capacity (Copilot, data agents and AI functions don't run on trial). Pause it when nobody works on the AI track:
 - `shoppulse-feat-ai`: the AI Engineer builds here (`sp-agent-ai` Admin, `sp-agent-mgr` Viewer). Reads Dev Gold through OneLake shortcuts (`sp-agent-ai` has an item share on Dev `lh_gold`, read only).
 - `sp-agent-ai` has no access to any other ShopPulse workspace, so the AI track never disturbs the other agents.
 - `shoppulse-ai-prod`: the showcase, deployed from `main` by `sp-ci-prod` only after Bhuvanesh approves. Reads Prod Gold through shortcuts.
@@ -180,7 +180,7 @@ Data science outputs land in their own lakehouse, `lh_ml`, exposed to Gold throu
 | DE2 Data Modeler | `.claude/agents/de2-modeler.md` | Data contracts, DDL, constraints, keys, Delta properties, table versioning |
 | BI Developer | `.claude/agents/bi-developer.md` | Semantic model (TMDL), reports (PBIR), RLS, Fabric App |
 | Data Scientist | `.claude/agents/data-scientist.md` | Forecasts, predictions, prescriptive tables, model cards |
-| AI Engineer | `.claude/agents/ai-engineer.md` | Phase 10 in-house AI: open-weights models on Spark, embeddings and vector search, Ask ShopPulse assistant, AI alerts (`fabric/ai/`) |
+| AI Engineer | `.claude/agents/ai-engineer.md` | Phase 10 in-house AI: AI functions, Fabric data agent, Copilot, vector search, AI alerts (`fabric/ai/`) |
 | Bhuvanesh | — | Product owner. Merges to `main`, approves Prod, handles `owner:me` cards by hand |
 
 **Contract-first:**
