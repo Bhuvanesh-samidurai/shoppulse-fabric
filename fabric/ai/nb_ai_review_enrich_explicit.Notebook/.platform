@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "config": {
+    "version": "2.0",
+    "logicalId": "6ad1ede2-1e5c-47a9-947f-113b41079a67"
+  },
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_ai_review_enrich_explicit",
+    "description": "v2 (active): same as nb_ai_review_enrich but pins the AI functions model (gpt-5-mini) and records it per row. Writes ai_review_enriched_explicit. Owner: AI Engineer (#105)."
+  }
+}
