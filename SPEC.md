@@ -53,6 +53,7 @@ Carrier events Eventstream─┤          │ Spark Structured Streaming (1-min 
   - Eventhouse retention policies.
 - **AI:**
   - Silver notebooks call the Nebius OpenAI-compatible API to translate review text, score sentiment and tag complaint topics. Fabric AI functions and Copilot aren't available on trial capacity.
+  - **In-house AI layer (Phase 10, #101):** open-weights models run on Fabric Spark (CPU) inside the tenant: review enrichment, embeddings with vector search, an "Ask ShopPulse" assistant (guarded read-only text-to-SQL over Gold plus review search) and Activator alerts with an LLM explanation. Only model weights are downloaded; no ShopPulse data is sent to any external API. Fabric Copilot, Data Agent and AI functions need a paid F2+ capacity, so they are not used.
   - Machine learning uses MLflow + LightGBM.
   - Anomaly detection uses KQL `series_decompose_anomalies`.
 - **GDPR:**
@@ -95,6 +96,12 @@ Each shared environment is split into a **data** workspace (lakehouses, notebook
 | Prod | `shoppulse-data-prod`, `shoppulse-bi-prod` | `main` (approved run) | `sp-ci-prod`, only after **Bhuvanesh** approves the GitHub Environment `prod` | Full replay |
 
 Data science outputs land in their own lakehouse, `lh_ml`, exposed to Gold through shortcuts.
+
+**AI workspaces (Phase 10).** Separate from the data and BI workspaces, on the same trial capacity:
+- `shoppulse-feat-ai`: the Data Scientist builds here (`sp-agent-ds` Admin, `sp-agent-mgr` Viewer). Reads Dev Gold through OneLake shortcuts.
+- `shoppulse-ai-prod`: the showcase, deployed from `main` by `sp-ci-prod` only after Bhuvanesh approves. Reads Prod Gold through shortcuts.
+- No Dev or Test AI workspace: the layer only reads Gold and writes its own `lh_ai`, never into ShopPulse workspaces.
+- Items live in `fabric/ai/`.
 
 - **Capacity:** all 11 workspaces sit on one **F2** capacity (Azure, paid from trial credit). Pause it whenever nobody is working. Record the demo before the credit runs out.
 - **F2 design rules** (about 4 Spark cores, short bursts up to about 12):
