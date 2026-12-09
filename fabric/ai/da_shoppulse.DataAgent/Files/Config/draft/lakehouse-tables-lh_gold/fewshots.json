@@ -19,12 +19,17 @@
     {
       "id": "83eb2442-d8f5-551b-9297-098504c183f0",
       "question": "What is the return rate?",
-      "query": "SELECT ROUND(100 * CAST((SELECT SUM(quantity) FROM dbo.fact_return) AS float)\n             / (SELECT COUNT(*) FROM dbo.fact_order_line), 2) AS return_rate_pct"
+      "query": "SELECT ROUND(100 * CAST(COALESCE((SELECT SUM(quantity) FROM dbo.fact_return), 0) AS float)\n             / (SELECT COUNT(*) FROM dbo.fact_order_line), 2) AS return_rate_pct"
     },
     {
       "id": "51901451-aa9e-5133-975c-c08e5325036a",
       "question": "Welche drei Produktkategorien haben den höchsten Bruttoumsatz?",
       "query": "SELECT p.category_en, ROUND(SUM(f.gross_amount), 2) AS gmv_gross_eur FROM dbo.fact_order_line f JOIN dbo.dim_product p ON p.product_key = f.product_key GROUP BY p.category_en ORDER BY gmv_gross_eur DESC"
+    },
+    {
+      "id": "66d76df8-bb60-554a-9261-f91d7fd11cb2",
+      "question": "What share of reviews is negative? (among reviews with a sentiment label)",
+      "query": "SELECT ROUND(100 * AVG(CASE WHEN sentiment_label = 'negative' THEN 1.0 ELSE 0 END), 1) AS negative_pct FROM dbo.fact_review WHERE sentiment_label IS NOT NULL"
     },
     {
       "id": "98aef36c-3f9d-5026-9bf1-9ea4694b0f5a",

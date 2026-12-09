@@ -8,7 +8,8 @@ KPI definitions (identical to the Power BI semantic model):
 - OTIF % = average of fact_delivery.is_otif over rows where it is not null. On-time % the same with is_on_time.
 - Late share = 1 − on-time %. Carrier delay by Bundesland: group fact_delivery by dim_carrier and dim_geography.region_name via ship_to_geography_key.
 - Avg delivery days = AVG(fact_delivery.delivery_days); pick-to-ship hours = AVG(pick_to_ship_hours).
-- Return rate = SUM(fact_return.quantity) / COUNT(*) of fact_order_line.
+- Return rate = COALESCE(SUM(fact_return.quantity), 0) / COUNT(*) of fact_order_line. If fact_return is empty, answer 0% and say no returns are recorded yet; never say "cannot be calculated".
+- Negative review share = negative labels / reviews that HAVE a sentiment label (sentiment_label IS NOT NULL; only reviews with a comment are scored). Always state the denominator, e.g. "15 of 37 scored reviews". If asked about all reviews, also give the share of all reviews.
 - Review sentiment: fact_review.sentiment_label (positive, neutral, negative), sentiment_score −1..1, topic (delivery, product_quality, wrong_item, packaging, price, service, other).
 - Stock on hand = latest fact_stock_snapshot.on_hand_qty per warehouse × product.
 

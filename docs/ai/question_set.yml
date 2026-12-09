@@ -33,7 +33,7 @@
 - id: q07
   en: What is the return rate?
   sql: >-
-    SELECT ROUND(100 * CAST((SELECT SUM(quantity) FROM dbo.fact_return) AS float)
+    SELECT ROUND(100 * CAST(COALESCE((SELECT SUM(quantity) FROM dbo.fact_return), 0) AS float)
                  / (SELECT COUNT(*) FROM dbo.fact_order_line), 2) AS return_rate_pct
 - id: q08
   de: Welche drei Produktkategorien haben den höchsten Bruttoumsatz?
@@ -42,7 +42,7 @@
     FROM dbo.fact_order_line f JOIN dbo.dim_product p ON p.product_key = f.product_key
     GROUP BY p.category_en ORDER BY gmv_gross_eur DESC
 - id: q09
-  en: What share of reviews is negative?
+  en: What share of reviews is negative? (among reviews with a sentiment label)
   sql: >-
     SELECT ROUND(100 * AVG(CASE WHEN sentiment_label = 'negative' THEN 1.0 ELSE 0 END), 1) AS negative_pct
     FROM dbo.fact_review WHERE sentiment_label IS NOT NULL
