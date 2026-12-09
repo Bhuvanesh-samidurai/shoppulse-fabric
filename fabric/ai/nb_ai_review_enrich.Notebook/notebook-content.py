@@ -14,7 +14,7 @@
 # Review text -> lh_ai.ai_review_enriched with Fabric AI functions (Fabric-hosted Azure OpenAI, Microsoft boundary).
 # - Runs under a USER identity: AI functions fail as a service principal ("workload operation context missing", 9 Dec spike).
 # - Reads ShopPulse Dev by OneLake path (read only): bronze.shop_review (text) and silver.review (Nebius output, for comparison).
-# - Incremental by text hash: a text is never sent twice. At most MAX_NEW texts per run (F2 is small).
+# - Incremental by (review_id, order_id): a review is enriched once. At most MAX_NEW reviews per run (F2 is small).
 # - comment_de may contain PII: it stays in lh_ai, never leaves the AI workspace.
 
 SRC_WS = "shoppulse-data-dev"
@@ -46,7 +46,7 @@ reviews = (spark.read.format("delta").load(src("lh_bronze", "shop_review"))
            .dropDuplicates(["review_id", "order_id"]))
 
 if notebookutils.fs.exists(OUT):
-    todo = reviews.join(spark.read.format("delta").load(OUT).select("text_hash").distinct(), "text_hash", "left_anti")
+    todo = reviews.join(spark.read.format("delta").load(OUT).select("review_id", "order_id"), ["review_id", "order_id"], "left_anti")
 else:  # first run
     todo = reviews
 todo = todo.orderBy("text_hash").limit(MAX_NEW).cache()
