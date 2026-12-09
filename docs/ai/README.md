@@ -23,7 +23,7 @@ flowchart LR
 | Piece | Fabric feature | Identity | Result |
 |---|---|---|---|
 | Review enrichment | AI functions (`ai.analyze_sentiment`, `ai.classify`, `ai.translate`) on Spark | Bhuvanesh (user). AI functions refuse service principals | 37 Dev reviews enriched. Agreement with Nebius: sentiment 94.6%, topic 81.1%. 1 review rated "mixed". |
-| Ask ShopPulse | Fabric data agent over Gold, instructions + 6 example queries | Created and configured by `sp-agent-ai` via REST; questions asked as a user | First run: 10 of 12 questions correct, 1 wrong, 1 refused; both fixed afterwards (see Evaluation). |
+| Ask ShopPulse | Fabric data agent over Gold, instructions + 7 example queries | Created and configured by `sp-agent-ai` via REST; questions asked as a user | First run: 10 of 12 questions correct, 1 wrong, 1 refused; both fixed afterwards (see Evaluation). |
 
 ## Where the data goes
 
@@ -33,7 +33,7 @@ flowchart LR
 
 ## Evaluation
 
-Question set: `question_set.yml` (12 questions, 7 German, 5 English). Expected answers are computed by SQL on the same Gold tables (`tests/ai/run_question_set.py`). The agent was asked in the Fabric UI by Bhuvanesh on 9 Dec 2026.
+Question set: `question_set.yml` (12 questions, 6 German, 6 English). Expected answers are computed by SQL on the same Gold tables (`tests/ai/run_question_set.py`). The agent was asked in the Fabric UI by Bhuvanesh on 9 Dec 2026.
 
 | # | Topic | Result | Note |
 |---|---|---|---|
