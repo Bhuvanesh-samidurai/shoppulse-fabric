@@ -18,12 +18,12 @@
     WHERE d.is_on_time IS NOT NULL AND d.carrier_key <> -1
     GROUP BY c.carrier_name ORDER BY on_time_pct ASC
 - id: q05
-  en: Which Bundesland has the highest share of late deliveries (at least 30 delivered orders)?
+  en: Which Bundesland has the highest share of late deliveries (at least 10 delivered orders)?
   sql: >-
     SELECT g.region_name, ROUND(100 * (1 - AVG(CAST(d.is_on_time AS float))), 1) AS late_pct, COUNT(*) AS deliveries
     FROM dbo.fact_delivery d JOIN dbo.dim_geography g ON g.geography_key = d.ship_to_geography_key
     WHERE d.is_on_time IS NOT NULL
-    GROUP BY g.region_name HAVING COUNT(*) >= 30 ORDER BY late_pct DESC
+    GROUP BY g.region_name HAVING COUNT(*) >= 10 ORDER BY late_pct DESC
 - id: q06
   de: Wie viele Stunden dauert es im Schnitt vom Kommissionieren bis zum Versand, je Lager?
   sql: >-
@@ -38,9 +38,9 @@
 - id: q08
   de: Welche drei Produktkategorien haben den höchsten Bruttoumsatz?
   sql: >-
-    SELECT p.category_de, ROUND(SUM(f.gross_amount), 2) AS gmv_gross_eur
+    SELECT p.category_en, ROUND(SUM(f.gross_amount), 2) AS gmv_gross_eur
     FROM dbo.fact_order_line f JOIN dbo.dim_product p ON p.product_key = f.product_key
-    GROUP BY p.category_de ORDER BY gmv_gross_eur DESC
+    GROUP BY p.category_en ORDER BY gmv_gross_eur DESC
 - id: q09
   en: What share of reviews is negative?
   sql: >-

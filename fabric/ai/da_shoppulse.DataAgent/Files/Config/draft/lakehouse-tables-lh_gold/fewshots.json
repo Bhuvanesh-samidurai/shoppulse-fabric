@@ -1,0 +1,35 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/dataAgent/definition/fewShots/1.0.0/schema.json",
+  "fewShots": [
+    {
+      "id": "7be34b90-6314-5f57-bc80-5844aa02d1a7",
+      "question": "What is our OTIF rate?",
+      "query": "SELECT ROUND(100 * AVG(CAST(is_otif AS float)), 1) AS otif_pct FROM dbo.fact_delivery WHERE is_otif IS NOT NULL"
+    },
+    {
+      "id": "8f733dde-5079-5803-bdaa-edb9d7cfee8c",
+      "question": "Welcher Versanddienstleister hat die schlechteste Pünktlichkeitsquote?",
+      "query": "SELECT c.carrier_name, ROUND(100 * AVG(CAST(d.is_on_time AS float)), 1) AS on_time_pct, COUNT(*) AS deliveries FROM dbo.fact_delivery d JOIN dbo.dim_carrier c ON c.carrier_key = d.carrier_key WHERE d.is_on_time IS NOT NULL AND d.carrier_key <> -1 GROUP BY c.carrier_name ORDER BY on_time_pct ASC"
+    },
+    {
+      "id": "cc431311-7b12-56b3-a187-b7ba8135d306",
+      "question": "Which Bundesland has the highest share of late deliveries (at least 10 delivered orders)?",
+      "query": "SELECT g.region_name, ROUND(100 * (1 - AVG(CAST(d.is_on_time AS float))), 1) AS late_pct, COUNT(*) AS deliveries FROM dbo.fact_delivery d JOIN dbo.dim_geography g ON g.geography_key = d.ship_to_geography_key WHERE d.is_on_time IS NOT NULL GROUP BY g.region_name HAVING COUNT(*) >= 10 ORDER BY late_pct DESC"
+    },
+    {
+      "id": "83eb2442-d8f5-551b-9297-098504c183f0",
+      "question": "What is the return rate?",
+      "query": "SELECT ROUND(100 * CAST((SELECT SUM(quantity) FROM dbo.fact_return) AS float)\n             / (SELECT COUNT(*) FROM dbo.fact_order_line), 2) AS return_rate_pct"
+    },
+    {
+      "id": "51901451-aa9e-5133-975c-c08e5325036a",
+      "question": "Welche drei Produktkategorien haben den höchsten Bruttoumsatz?",
+      "query": "SELECT p.category_en, ROUND(SUM(f.gross_amount), 2) AS gmv_gross_eur FROM dbo.fact_order_line f JOIN dbo.dim_product p ON p.product_key = f.product_key GROUP BY p.category_en ORDER BY gmv_gross_eur DESC"
+    },
+    {
+      "id": "98aef36c-3f9d-5026-9bf1-9ea4694b0f5a",
+      "question": "Worüber beschweren sich Kunden in negativen Bewertungen am häufigsten?",
+      "query": "SELECT topic, COUNT(*) AS reviews FROM dbo.fact_review WHERE sentiment_label = 'negative' AND topic IS NOT NULL GROUP BY topic ORDER BY reviews DESC"
+    }
+  ]
+}

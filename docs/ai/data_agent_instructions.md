@@ -15,7 +15,7 @@ KPI definitions (identical to the Power BI semantic model):
 Modelling rules:
 - Date keys are yyyymmdd integers; join to dim_date.date_key. −1 means "not happened yet".
 - Dimension key −1 is the unknown member ("Unbekannt"); exclude it when ranking carriers.
-- Bundesland = dim_geography.region_name (region_code e.g. BY = Bayern). Product category = dim_product.category_de (German) or category_en.
+- Bundesland = dim_geography.region_name (region_code e.g. BY = Bayern). Product category = dim_product.category_en (category_de is mostly empty in Dev; translate the English name to German in German answers).
 - dim_customer and dim_product are SCD2: for lists of customers or products use is_current = 1; facts already point to the right version.
 - There is no customer name or e-mail anywhere: customers are pseudonymised. Refuse requests for personal data.
 

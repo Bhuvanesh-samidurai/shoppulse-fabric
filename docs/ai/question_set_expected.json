@@ -1,0 +1,184 @@
+{
+  "q01": [
+    {
+      "gmv_gross_eur": "6831.96"
+    }
+  ],
+  "q02": [
+    {
+      "gmv_net_eur": "5741.15"
+    }
+  ],
+  "q03": [
+    {
+      "otif_pct": 96.7
+    }
+  ],
+  "q04": [
+    {
+      "carrier_name": "DPD Deutschland",
+      "on_time_pct": 96.2,
+      "deliveries": 26
+    },
+    {
+      "carrier_name": "DHL Paket",
+      "on_time_pct": 100.0,
+      "deliveries": 32
+    },
+    {
+      "carrier_name": "Hermes Germany",
+      "on_time_pct": 100.0,
+      "deliveries": 21
+    }
+  ],
+  "q05": [
+    {
+      "region_name": "Nordrhein-Westfalen",
+      "late_pct": 4.8,
+      "deliveries": 21
+    },
+    {
+      "region_name": "Berlin",
+      "late_pct": 0.0,
+      "deliveries": 13
+    },
+    {
+      "region_name": "Bayern",
+      "late_pct": 0.0,
+      "deliveries": 12
+    },
+    {
+      "region_name": "Hamburg",
+      "late_pct": 0.0,
+      "deliveries": 10
+    }
+  ],
+  "q06": [
+    {
+      "warehouse_code": "DOR",
+      "avg_pick_to_ship_h": 41.6
+    },
+    {
+      "warehouse_code": "HAM",
+      "avg_pick_to_ship_h": 39.6
+    },
+    {
+      "warehouse_code": "MUC",
+      "avg_pick_to_ship_h": 46.4
+    }
+  ],
+  "q07": [
+    {
+      "return_rate_pct": null
+    }
+  ],
+  "q08": [
+    {
+      "category_en": "health_beauty",
+      "gmv_gross_eur": "805.07"
+    },
+    {
+      "category_en": "auto",
+      "gmv_gross_eur": "769.82"
+    },
+    {
+      "category_en": "bed_bath_table",
+      "gmv_gross_eur": "659.63"
+    },
+    {
+      "category_en": "housewares",
+      "gmv_gross_eur": "636.11"
+    },
+    {
+      "category_en": "computers",
+      "gmv_gross_eur": "625.00"
+    }
+  ],
+  "q09": [
+    {
+      "negative_pct": "40.5"
+    }
+  ],
+  "q10": [
+    {
+      "topic": "wrong_item",
+      "reviews": 6
+    },
+    {
+      "topic": "delivery",
+      "reviews": 4
+    },
+    {
+      "topic": "product_quality",
+      "reviews": 3
+    },
+    {
+      "topic": "service",
+      "reviews": 1
+    },
+    {
+      "topic": "packaging",
+      "reviews": 1
+    }
+  ],
+  "q11": [
+    {
+      "orders": 0
+    }
+  ],
+  "q12": [
+    {
+      "avg_delivery_days": 10.2
+    }
+  ],
+  "_enriched": [
+    {
+      "rows": 37
+    },
+    {
+      "sentiment": "positive",
+      "count": 21
+    },
+    {
+      "sentiment": "mixed",
+      "count": 1
+    },
+    {
+      "sentiment": "negative",
+      "count": 15
+    },
+    {
+      "topic": "product_quality",
+      "count": 10
+    },
+    {
+      "topic": "other",
+      "count": 3
+    },
+    {
+      "topic": "wrong_item",
+      "count": 5
+    },
+    {
+      "topic": "packaging",
+      "count": 1
+    },
+    {
+      "topic": "delivery",
+      "count": 13
+    },
+    {
+      "topic": "service",
+      "count": 5
+    }
+  ],
+  "_compare": [
+    {
+      "compared": 37,
+      "sentiment_agreement": 0.9459459459459459,
+      "topic_agreement": 0.8108108108108109,
+      "ai_mixed_share": 0.02702702702702703,
+      "measured_at": "2026-12-09 17:45:31.858000"
+    }
+  ]
+}
