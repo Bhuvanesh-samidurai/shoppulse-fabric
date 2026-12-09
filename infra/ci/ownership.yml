@@ -55,6 +55,8 @@ ds:
   - "fabric/data/*.MLModel/*"
   - "docs/model-cards/*"
   - "docs/insights/*"
+
+ai:
   - "fabric/ai/*"
   - "docs/ai/*"
   - "tests/ai/*"

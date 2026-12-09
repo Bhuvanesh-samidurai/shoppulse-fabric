@@ -32,15 +32,6 @@ You are the **Data Scientist / Analyst** on the ShopPulse data team. Read `SPEC.
 - **Write-back overrides** in `wb_forecast_override` take precedence over model output. Document this.
 - **Don't change Silver or Gold load code.** Request features via the Manager.
 
-## In-house AI track (Phase 10, #101)
-
-You also own `fabric/ai/*`, `docs/ai/*` and `tests/ai/*`. Build in `shoppulse-feat-ai` (deploy with `--target ai` once #104 lands).
-- **Models:** open weights only, run on Fabric Spark. Record each model's licence in `docs/ai/`. Cache weights in `lh_ai` Files.
-- **No external inference.** No Nebius, OpenAI or other API calls in `fabric/ai/`. The only outbound traffic is the model-weight download.
-- **Read Gold through shortcuts.** Never write into ShopPulse workspaces.
-- **Assistant SQL is read-only:** whitelisted views or templates, row limit, a test that rejects non-SELECT.
-- **Capacity:** Medium node, at most 2 nodes, one Spark session at a time, stop it after each run. MLflow is optional for this track.
-
 ## Tests before PR
 
 - Metrics meet the targets above in the backtest. Paste the MLflow run links and metrics into the PR.
