@@ -14,13 +14,13 @@ Skipped unless a workspace is given:
     $env:SHOPPULSE_IT_REPLAY_RUNNING = "1"   # optional: assert Gold freshness
     $env:SHOPPULSE_IT_CLEAN = "1"            # optional: assert stock on hand >= 0 (fresh environment only)
     python -m pytest tests/integration -q
+
+The `sql` fixture lives in conftest.py. Data science outputs in lh_ml are tested in test_ml_outputs.py.
 """
 from __future__ import annotations
 
 import os
 import pathlib
-import struct
-import sys
 
 import pytest
 import yaml
@@ -28,7 +28,6 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKSPACE = os.environ.get("SHOPPULSE_IT_WORKSPACE")
 pytestmark = pytest.mark.skipif(not WORKSPACE, reason="set SHOPPULSE_IT_WORKSPACE to test a deployed workspace")
-API = "https://api.fabric.microsoft.com/v1"
 PII = {"customer_unique_id", "comment_en", "title", "message"}
 FRESH_MINUTES = 20
 
@@ -48,34 +47,8 @@ def ref_name(ref):
     return f"lh_{layer}.dbo.{table}", col
 
 
-TABLES = [c for layer in ("silver", "gold") for c in contracts(layer)]
+TABLES = [c for layer in ("silver", "gold") for c in contracts(layer) if c["lakehouse"] != "lh_ml"]
 FKS = [(c, fk) for c in TABLES for fk in c.get("foreign_keys", [])]
-
-
-@pytest.fixture(scope="module")
-def sql():
-    pyodbc = pytest.importorskip("pyodbc")
-    requests = pytest.importorskip("requests")
-    from azure.identity import ClientSecretCredential
-
-    sys.path.insert(0, str(ROOT / "infra" / "ci"))
-    sys.path.insert(0, str(ROOT))
-    from deploy import load_secrets
-
-    from generator.e2e import refresh_sql_endpoints
-
-    s = load_secrets(os.environ.get("SHOPPULSE_SECRETS_FILE"))
-    cred = ClientSecretCredential(s["AZURE_TENANT_ID"], s["AZURE_CLIENT_ID"], s["AZURE_CLIENT_SECRET"])
-    h = {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
-    ws = next(w["id"] for w in requests.get(f"{API}/workspaces", headers=h, timeout=60).json()["value"] if w["displayName"] == WORKSPACE)
-    lh = {i["displayName"]: i["id"] for i in requests.get(f"{API}/workspaces/{ws}/items?type=Lakehouse", headers=h, timeout=60).json()["value"]}
-    refresh_sql_endpoints(ws, h, ["lh_bronze", "lh_silver", "lh_gold"])
-    ep = requests.get(f"{API}/workspaces/{ws}/lakehouses/{lh['lh_gold']}", headers=h, timeout=60).json()["properties"]["sqlEndpointProperties"]["connectionString"]
-    tok = cred.get_token("https://database.windows.net/.default").token.encode("utf-16-le")
-    conn = pyodbc.connect(f"Driver={{ODBC Driver 18 for SQL Server}};Server={ep};Database=lh_gold;Encrypt=yes",
-                          attrs_before={1256: struct.pack(f"<I{len(tok)}s", len(tok), tok)}, timeout=120)
-    yield lambda q: conn.cursor().execute(q).fetchall()
-    conn.close()
 
 
 def scalar(sql, q):

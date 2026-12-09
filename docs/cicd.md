@@ -51,6 +51,10 @@ Items use Fabric's Git format: `<name>.<Type>/` with a `.platform` file. Naming 
   - Example: a notebook's default lakehouse becomes `$items.Lakehouse.lh_silver.$id`.
   - For BI: the semantic model's Direct Lake source points at the Gold lakehouse in the data workspace of the same environment.
   - Create the file only when the first entry is needed. fabric-cicd rejects an empty or comment-only file.
+- **`lh_ml` (#90): no ID swap needed.** fabric-cicd publishes `fabric/data/lh_ml.Lakehouse` with the other lakehouses. Step 2 (`nb_ddl_40_gold`) then creates the four DS output tables in `lh_ml` and the `lh_gold.dbo.pred_*` / `rec_*` shortcuts.
+  - The notebook resolves the workspace and lakehouse IDs by name at run time (`currentWorkspaceId` and the items API). The same item works in feature, Dev, Test and Prod.
+  - It is idempotent: existing tables are only evolved, and existing shortcuts are skipped.
+  - Check: `python -m pytest tests/integration/test_ml_outputs.py` (see below). Data checks skip while the tables are empty, until the scoring pipeline (#96) runs.
 - **BI binding (#71):** `fabric/bi/parameter.yml` swaps the semantic model's Direct Lake source.
   - In Git the model points at Gold in `shoppulse-data-dev`, by workspace and lakehouse ID; Direct Lake rejects name-based OneLake paths, as tested. Feature workspaces and Power BI Desktop use that as is.
   - On each Dev/Test/Prod deploy, fabric-cicd replaces the two IDs with the same environment's Gold, looked up by name at deploy time: `$workspace.shoppulse-data-<env>.$id` and `$workspace.shoppulse-data-<env>.$items.Lakehouse.lh_gold.$id`.
@@ -86,4 +90,16 @@ Items use Fabric's Git format: `<name>.<Type>/` with a `.platform` file. Naming 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r infra\ci\requirements.txt
 .\.venv\Scripts\python.exe -m pytest tests -q
+```
+
+## Integration tests
+
+`tests/integration/` runs against a deployed data workspace through the `lh_gold` SQL endpoint. `conftest.py` holds the shared connection.
+- `test_layers.py`: Bronze → Silver → Gold keys, FKs, row counts, PII.
+- `test_ml_outputs.py` (#90): checks that the `lh_ml` tables and Gold shortcuts exist. It also checks PKs and FKs; that `scored_at` lags Gold by no more than `SHOPPULSE_IT_ML_LAG_HOURS` (default 26); that each overwrite table holds one run; and the grain. Data checks skip while a table is empty.
+
+```powershell
+$env:SHOPPULSE_IT_WORKSPACE = "shoppulse-data-dev"
+$env:SHOPPULSE_SECRETS_FILE = "infra\secrets\sp-agent-mgr.env"
+.\.venv\Scripts\python.exe -m pytest tests\integration -q
 ```
