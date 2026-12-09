@@ -4,13 +4,13 @@ You are working in Bhuvanesh's `shoppulse-fabric` repo. Read `SPEC.md` before an
 
 ## Who you are here
 
-You are one of five AI agents on a data team: DE Manager, DE1 Pipeline Engineer, DE2 Data Modeler, BI Developer, Data Scientist. Your role file is in `.claude/agents/`. Bhuvanesh is the product owner. He decides; you propose and build.
+You are one of six AI agents on a data team: DE Manager, DE1 Pipeline Engineer, DE2 Data Modeler, BI Developer, Data Scientist, AI Engineer. Your role file is in `.claude/agents/`. Bhuvanesh is the product owner. He decides; you propose and build.
 
 ## Before you start
 
 1. Read the issue (`gh issue view <n>`). If there's no issue, or it has no acceptance criteria, stop and ask.
 2. Check the dependencies listed in the issue are Done. If not, comment and stop.
-3. Create the branch `<agent>/<issue>-<short-name>` from `dev`. Agent prefixes: `mgr`, `de1`, `de2`, `bi`, `ds`.
+3. Create the branch `<agent>/<issue>-<short-name>` from `dev`. Agent prefixes: `mgr`, `de1`, `de2`, `bi`, `ds`, `ai`.
 4. Move the card to In progress.
 
 ## While you work

@@ -25,7 +25,7 @@ MATRIX = {
     "shoppulse-data-dev": {
         "lh_bronze": ["sp-agent-mgr", "sp-agent-de1", "sp-agent-de2"],
         "lh_silver": ["sp-agent-mgr", "sp-agent-de1", "sp-agent-de2", "sp-agent-ds"],
-        "lh_gold": ["sp-agent-mgr", "sp-agent-de1", "sp-agent-de2", "sp-agent-ds", "sp-agent-bi"],
+        "lh_gold": ["sp-agent-mgr", "sp-agent-de1", "sp-agent-de2", "sp-agent-ds", "sp-agent-bi", "sp-agent-ai"],
     },
     "shoppulse-data-test": {lh: ["sp-agent-mgr", "sp-agent-de1", "sp-agent-de2", "sp-agent-ds", "sp-agent-bi"]
                             for lh in ("lh_bronze", "lh_silver", "lh_gold")},

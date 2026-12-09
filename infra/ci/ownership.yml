@@ -56,6 +56,11 @@ ds:
   - "docs/model-cards/*"
   - "docs/insights/*"
 
+ai:
+  - "fabric/ai/*"
+  - "docs/ai/*"
+  - "tests/ai/*"
+
 # Any agent may touch these (harmless placeholders).
 shared:
   - "*/.gitkeep"

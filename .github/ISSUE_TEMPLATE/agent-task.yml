@@ -7,7 +7,7 @@ body:
     id: owner
     attributes:
       label: Owner
-      options: [de-manager, de1-pipeline, de2-modeler, bi-developer, data-scientist, me (manual)]
+      options: [de-manager, de1-pipeline, de2-modeler, bi-developer, data-scientist, ai-engineer, me (manual)]
     validations:
       required: true
   - type: input
