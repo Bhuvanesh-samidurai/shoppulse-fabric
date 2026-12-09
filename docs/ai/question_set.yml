@@ -1,0 +1,64 @@
+# Ask ShopPulse question set (#107). Owner: AI Engineer.
+# sql: portable Spark SQL / T-SQL over Gold (dbo.*). Expected answer = first row of the result.
+# The same SQL (T-SQL form) goes into the data agent as example queries, so definitions match tests/dax/test_kpis.py.
+- id: q01
+  en: What is the total gross GMV in EUR?
+  sql: SELECT ROUND(SUM(gross_amount), 2) AS gmv_gross_eur FROM dbo.fact_order_line
+- id: q02
+  de: Wie hoch ist der Netto-Umsatz (GMV netto) insgesamt?
+  sql: SELECT ROUND(SUM(net_amount), 2) AS gmv_net_eur FROM dbo.fact_order_line
+- id: q03
+  en: What is our OTIF rate?
+  sql: SELECT ROUND(100 * AVG(CAST(is_otif AS float)), 1) AS otif_pct FROM dbo.fact_delivery WHERE is_otif IS NOT NULL
+- id: q04
+  de: Welcher Versanddienstleister hat die schlechteste Pünktlichkeitsquote?
+  sql: >-
+    SELECT c.carrier_name, ROUND(100 * AVG(CAST(d.is_on_time AS float)), 1) AS on_time_pct, COUNT(*) AS deliveries
+    FROM dbo.fact_delivery d JOIN dbo.dim_carrier c ON c.carrier_key = d.carrier_key
+    WHERE d.is_on_time IS NOT NULL AND d.carrier_key <> -1
+    GROUP BY c.carrier_name ORDER BY on_time_pct ASC
+- id: q05
+  en: Which Bundesland has the highest share of late deliveries (at least 30 delivered orders)?
+  sql: >-
+    SELECT g.region_name, ROUND(100 * (1 - AVG(CAST(d.is_on_time AS float))), 1) AS late_pct, COUNT(*) AS deliveries
+    FROM dbo.fact_delivery d JOIN dbo.dim_geography g ON g.geography_key = d.ship_to_geography_key
+    WHERE d.is_on_time IS NOT NULL
+    GROUP BY g.region_name HAVING COUNT(*) >= 30 ORDER BY late_pct DESC
+- id: q06
+  de: Wie viele Stunden dauert es im Schnitt vom Kommissionieren bis zum Versand, je Lager?
+  sql: >-
+    SELECT w.warehouse_code, ROUND(AVG(d.pick_to_ship_hours), 1) AS avg_pick_to_ship_h
+    FROM dbo.fact_delivery d JOIN dbo.dim_warehouse w ON w.warehouse_key = d.warehouse_key
+    WHERE d.pick_to_ship_hours IS NOT NULL GROUP BY w.warehouse_code ORDER BY w.warehouse_code
+- id: q07
+  en: What is the return rate?
+  sql: >-
+    SELECT ROUND(100 * CAST((SELECT SUM(quantity) FROM dbo.fact_return) AS float)
+                 / (SELECT COUNT(*) FROM dbo.fact_order_line), 2) AS return_rate_pct
+- id: q08
+  de: Welche drei Produktkategorien haben den höchsten Bruttoumsatz?
+  sql: >-
+    SELECT p.category_de, ROUND(SUM(f.gross_amount), 2) AS gmv_gross_eur
+    FROM dbo.fact_order_line f JOIN dbo.dim_product p ON p.product_key = f.product_key
+    GROUP BY p.category_de ORDER BY gmv_gross_eur DESC
+- id: q09
+  en: What share of reviews is negative?
+  sql: >-
+    SELECT ROUND(100 * AVG(CASE WHEN sentiment_label = 'negative' THEN 1.0 ELSE 0 END), 1) AS negative_pct
+    FROM dbo.fact_review WHERE sentiment_label IS NOT NULL
+- id: q10
+  de: Worüber beschweren sich Kunden in negativen Bewertungen am häufigsten?
+  sql: >-
+    SELECT topic, COUNT(*) AS reviews FROM dbo.fact_review
+    WHERE sentiment_label = 'negative' AND topic IS NOT NULL GROUP BY topic ORDER BY reviews DESC
+- id: q11
+  en: How many orders were placed in Black Friday week?
+  sql: >-
+    SELECT COUNT(DISTINCT f.order_id) AS orders FROM dbo.fact_order_line f
+    JOIN dbo.dim_date d ON d.date_key = f.order_date_key WHERE CAST(d.is_black_friday_week AS int) = 1
+- id: q12
+  de: Wie viele Tage dauert die Lieferung nach Bayern im Durchschnitt?
+  sql: >-
+    SELECT ROUND(AVG(d.delivery_days), 1) AS avg_delivery_days FROM dbo.fact_delivery d
+    JOIN dbo.dim_geography g ON g.geography_key = d.ship_to_geography_key
+    WHERE g.region_code = 'BY' AND d.delivery_days IS NOT NULL
