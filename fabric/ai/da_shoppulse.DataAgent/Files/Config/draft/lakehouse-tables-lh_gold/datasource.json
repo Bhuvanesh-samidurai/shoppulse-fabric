@@ -1,0 +1,2307 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/dataAgent/definition/dataSource/1.0.0/schema.json",
+  "artifactId": "a7eac99b-e8eb-421f-a1e5-3b094fff777c",
+  "workspaceId": "17e02724-7af2-4e0e-8cb3-1dde9b78afe5",
+  "dataSourceInstructions": "Gold star schema in schema dbo. Facts: fact_order_line (one order item), fact_delivery (one order, milestones and OTIF flags), fact_review, fact_return, fact_payment, fact_stock_snapshot. Join date keys to dim_date.date_key, geography via ship_to_geography_key to dim_geography (region_name = Bundesland). Booleans are bit: use CAST(col AS float) to average them. Key -1 = unknown.",
+  "displayName": "lh_gold",
+  "type": "lakehouse_tables",
+  "userDescription": "Gold: Kimball star schema for the Direct Lake model.",
+  "metadata": null,
+  "elements": [
+    {
+      "id": "5c5c81d4-6c85-4978-bf0d-05adb18b6586",
+      "is_selected": false,
+      "display_name": "Schemas",
+      "type": "schema_grouping",
+      "description": null,
+      "children": [
+        {
+          "id": "f7f0b8e9-3e38-446d-bf8f-439700512d48",
+          "is_selected": false,
+          "display_name": "dbo",
+          "type": "lakehouse_tables.schema",
+          "description": null,
+          "children": [
+            {
+              "id": "45571278-ae0f-4ed0-abcc-d04b75b7dd18",
+              "is_selected": false,
+              "display_name": "Tables",
+              "type": "table_grouping",
+              "description": null,
+              "children": [
+                {
+                  "id": "681f70dc-e1f1-41be-bc9a-1f610646dc2f",
+                  "is_selected": false,
+                  "display_name": "_quarantine_fact_return",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "ac4919c5-ca80-4ff3-bed8-0f5ce8e17464",
+                      "is_selected": true,
+                      "display_name": "return_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "461d1c48-2646-409b-9fdb-1eb8b383039a",
+                      "is_selected": true,
+                      "display_name": "event_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "687f63cd-d86f-4a70-be80-80548f2d0e41",
+                      "is_selected": true,
+                      "display_name": "order_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "2b666d02-03af-4146-8fc4-f90c906d49bb",
+                      "is_selected": true,
+                      "display_name": "item_no",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "34c78190-12bc-4e6b-bf67-216e31998798",
+                      "is_selected": true,
+                      "display_name": "return_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ccacf3a2-5b71-4dfc-96f0-0dba4ecabb46",
+                      "is_selected": true,
+                      "display_name": "customer_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "207023cd-de33-4a61-ab24-77049a47a202",
+                      "is_selected": true,
+                      "display_name": "product_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f2ed4739-da2d-4a1b-a336-0053757f414f",
+                      "is_selected": true,
+                      "display_name": "warehouse_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "38ccd2bb-3269-412f-ad84-f23d5d30ce91",
+                      "is_selected": true,
+                      "display_name": "quantity",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "b7d43a96-fe4a-48db-a5c4-deb5f8721440",
+                      "is_selected": true,
+                      "display_name": "refund_amount",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "decimal",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "0cec9edd-13c7-4cd2-8ffc-9f5196043298",
+                      "is_selected": true,
+                      "display_name": "reason_code",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ebadd8fb-1376-45ce-a7c7-c4d56588681e",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "19efa08e-c99c-4131-9a9c-c036722650f1",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "e5a25ffc-91eb-4510-ac46-6cee6bd0da80",
+                      "is_selected": true,
+                      "display_name": "_reason",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "68362920-3a57-4b1b-8b43-056c164ab9f4",
+                  "is_selected": false,
+                  "display_name": "pred_delivery_delay",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "ed74c328-c94e-4f20-8c2a-31bf9e9f667c",
+                      "is_selected": true,
+                      "display_name": "delivery_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "b85fa79f-5758-4c72-949e-1f587b7e3c04",
+                      "is_selected": true,
+                      "display_name": "order_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f27359c9-dae8-4b91-a164-9d0e35c24376",
+                      "is_selected": true,
+                      "display_name": "warehouse_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "591c72c6-6e3e-4589-950e-a635f3319836",
+                      "is_selected": true,
+                      "display_name": "carrier_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "cf1e4ab5-38f4-4da2-94c8-424c001c68cb",
+                      "is_selected": true,
+                      "display_name": "ship_to_geography_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "c2e9a570-3413-48f9-b6ab-0591d97ca5b6",
+                      "is_selected": true,
+                      "display_name": "promised_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4e4c0455-33ce-4ac9-a19e-705ad8068a74",
+                      "is_selected": true,
+                      "display_name": "scoring_stage",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "e8fb5103-3a5f-4deb-89b4-71e76bff7940",
+                      "is_selected": true,
+                      "display_name": "late_probability",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "06535da4-e23a-4fdc-8ab3-f9af37ac2279",
+                      "is_selected": true,
+                      "display_name": "risk_band",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "57c67d9b-382c-41c0-af83-7f475bc61959",
+                      "is_selected": true,
+                      "display_name": "top_factor",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "849cbd8a-0555-4075-8de0-428a7f1414a9",
+                      "is_selected": true,
+                      "display_name": "model_version",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ddffddca-02c7-4a5c-bb3c-912551d461dc",
+                      "is_selected": true,
+                      "display_name": "scored_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "5d816897-0560-4826-80b1-1e8e872877a4",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "c3b65136-b8de-4b58-a99b-07d44e0ab884",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "a90ce241-066b-4945-a0c8-c263d9a87583",
+                  "is_selected": false,
+                  "display_name": "pred_demand_forecast",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "d3d54aa2-07f9-4a68-af4c-22647dca3fca",
+                      "is_selected": true,
+                      "display_name": "forecast_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "e6c58f3d-517a-449a-a986-c99a07ae1776",
+                      "is_selected": true,
+                      "display_name": "category_en",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "c95f9dc7-0d3f-477c-8e6c-a99bacd0800f",
+                      "is_selected": true,
+                      "display_name": "warehouse_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "cd536d9f-7886-4e47-bc60-7b012ff4650e",
+                      "is_selected": true,
+                      "display_name": "horizon_day",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ea3e7f8e-d07e-48a6-9b10-7fd3c6ee2484",
+                      "is_selected": true,
+                      "display_name": "forecast_qty",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "60befee0-da66-41b4-b122-4ef5aee0114e",
+                      "is_selected": true,
+                      "display_name": "forecast_lower",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "fcbab154-1c0a-405d-84cf-83e58230bb44",
+                      "is_selected": true,
+                      "display_name": "forecast_upper",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "71f2cf28-92c5-4296-9d21-38178f1739e6",
+                      "is_selected": true,
+                      "display_name": "override_qty",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "88862c71-c273-46e8-a2f5-fafa010350aa",
+                      "is_selected": true,
+                      "display_name": "final_qty",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "d9f98898-2d0e-4747-b1a8-51a6559ae609",
+                      "is_selected": true,
+                      "display_name": "model_version",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "157dbbe2-b2c4-4341-9606-1f2fe9b6a1df",
+                      "is_selected": true,
+                      "display_name": "scored_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f1c32c44-0af2-4739-bb5e-5c31147933eb",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "363343ec-2365-4a0d-a3ad-1eae52f440ee",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "96138615-40fa-45c9-ad74-bd0ff26dbe0d",
+                  "is_selected": false,
+                  "display_name": "rec_carrier",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "9447fd25-d332-4c40-aa0e-5bd7fe14c068",
+                      "is_selected": true,
+                      "display_name": "region_code",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "287f30d2-e6a9-4b93-9b13-0d1a6ff229df",
+                      "is_selected": true,
+                      "display_name": "carrier_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "e715a986-13b7-4ded-9995-f1aa666aa8b8",
+                      "is_selected": true,
+                      "display_name": "deliveries_observed",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "46a3cde1-3242-4ca4-ae44-a8baf492fbc0",
+                      "is_selected": true,
+                      "display_name": "expected_late_rate",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "30ea6d5c-1e74-4b46-9bc9-2b25e8fc5361",
+                      "is_selected": true,
+                      "display_name": "expected_delay_days",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f9d557e3-c9dd-4758-9715-cc24b1768a9b",
+                      "is_selected": true,
+                      "display_name": "cost_eur_per_parcel",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "a6d45e52-746b-4904-a7de-84332f5064a7",
+                      "is_selected": true,
+                      "display_name": "score",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ae85e3e0-2ebf-4c4a-8778-4f83aa399e9c",
+                      "is_selected": true,
+                      "display_name": "carrier_rank",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "389c478c-aa6a-4742-bb26-a12ee186b180",
+                      "is_selected": true,
+                      "display_name": "is_recommended",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bit",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ce18ab42-9e34-4293-bf26-c269c332b28b",
+                      "is_selected": true,
+                      "display_name": "current_share",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8afb0708-b382-4361-ab6f-f089cfb7e1b8",
+                      "is_selected": true,
+                      "display_name": "model_version",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ec0bfe51-db96-4839-af7c-2abe1a0b7717",
+                      "is_selected": true,
+                      "display_name": "scored_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "e1b9283f-33fb-4433-9203-df6b58d595f2",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "dd7d083d-baf5-47e6-899d-22c6387601fe",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "f1801e5e-b9f8-4701-94c3-bac96f9f3d17",
+                  "is_selected": false,
+                  "display_name": "rec_reorder",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "2367f60e-6e7a-42a0-b9bc-75b01a4784bd",
+                      "is_selected": true,
+                      "display_name": "warehouse_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "c3d9c6e8-15b6-4b65-9269-0429cdff9b24",
+                      "is_selected": true,
+                      "display_name": "product_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "aec117c1-7593-4479-ae0f-2c35873efa26",
+                      "is_selected": true,
+                      "display_name": "product_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4030216d-f904-40c0-ae1c-e02645b2529a",
+                      "is_selected": true,
+                      "display_name": "as_of_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "6652de7b-b14d-4579-b36f-f53ec2ac8ad7",
+                      "is_selected": true,
+                      "display_name": "on_hand_qty",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "123ca181-cba2-43e9-8702-c74ec04d3d07",
+                      "is_selected": true,
+                      "display_name": "avg_daily_demand",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "53776e6a-0fda-4777-8485-9edd2142adf1",
+                      "is_selected": true,
+                      "display_name": "lead_time_days",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "89c13782-4ff2-49ff-ab29-0c4d79ac5e34",
+                      "is_selected": true,
+                      "display_name": "safety_stock",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "45a70540-5307-49fa-be0c-8e9c153321d5",
+                      "is_selected": true,
+                      "display_name": "reorder_point",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8267136f-a9ed-4028-ab6a-3b8784f747b8",
+                      "is_selected": true,
+                      "display_name": "max_stock",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "a9b6c960-762e-4c79-8564-2ae5e52f94e5",
+                      "is_selected": true,
+                      "display_name": "recommended_qty",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "0d0ff783-9444-40d2-89db-2ad4bceea978",
+                      "is_selected": true,
+                      "display_name": "policy_source",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f279c2ca-22e8-469b-afd3-74ad9a917072",
+                      "is_selected": true,
+                      "display_name": "model_version",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "76526758-d407-4707-a4c8-74ebf0c869a6",
+                      "is_selected": true,
+                      "display_name": "scored_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4db2a83e-2bc1-46b3-9179-c1036afc635f",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "fe4019a6-7836-4956-b9b7-392a5f2cd132",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "f952a5d7-c798-483f-a526-f020d2bd9d4b",
+                  "is_selected": true,
+                  "display_name": "fact_payment",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "1373d5f4-e389-446e-8709-cf47475a1d12",
+                      "is_selected": true,
+                      "display_name": "payment_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "e9238616-d2d9-47b9-8c49-e33068debe2c",
+                      "is_selected": true,
+                      "display_name": "order_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4e75134b-b088-4594-8d21-6ae95da1352d",
+                      "is_selected": true,
+                      "display_name": "payment_seq",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "68981fc7-7ff1-4209-ad3e-a2bbf9ed9511",
+                      "is_selected": true,
+                      "display_name": "order_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "5f30328e-6462-45b8-899c-a0b9d74a87b9",
+                      "is_selected": true,
+                      "display_name": "customer_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "06d8868c-2dcd-4519-a933-69c9c71bd1e4",
+                      "is_selected": true,
+                      "display_name": "payment_type",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "cf31969f-b3e2-4c67-ac1c-3a20b07ffed6",
+                      "is_selected": true,
+                      "display_name": "installments",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "d7f432cb-ac1b-4b99-a683-ab5a9be7fab4",
+                      "is_selected": true,
+                      "display_name": "amount",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "decimal",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "46d24502-f450-4c7f-8505-f5973eb07476",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "dfa8af21-6198-43ad-8e5a-f78cd10f02d0",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "400981c8-2a55-4cda-9619-a4e3641b8c01",
+                  "is_selected": true,
+                  "display_name": "dim_date",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "85886ef5-19ae-43e8-875a-97a9a9d14211",
+                      "is_selected": true,
+                      "display_name": "date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "33a63547-73df-45fc-beee-321a1ff7cd32",
+                      "is_selected": true,
+                      "display_name": "date",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "date",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "27a0cc7a-c252-47c5-94ce-32b21cd146e9",
+                      "is_selected": true,
+                      "display_name": "year",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "b2c9beca-aaa1-4380-919c-c44a690649b6",
+                      "is_selected": true,
+                      "display_name": "quarter",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "25c8d421-9ca0-41c3-8b2b-bee8f7f58514",
+                      "is_selected": true,
+                      "display_name": "month",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "c4809f1e-a256-4586-a516-3dac158d5a76",
+                      "is_selected": true,
+                      "display_name": "month_name",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8086a6f3-5a5e-478e-8a11-23b3a0a6c70e",
+                      "is_selected": true,
+                      "display_name": "iso_week",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "c39dd115-7453-4fd3-8776-413d45be4f7b",
+                      "is_selected": true,
+                      "display_name": "day_of_week",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f2cb474a-4255-4a3c-8ed8-99605a2d8623",
+                      "is_selected": true,
+                      "display_name": "day_name",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "c8b2451c-4901-4430-9414-633feea4daec",
+                      "is_selected": true,
+                      "display_name": "is_weekend",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bit",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "2f9aefc8-68ec-4631-939b-2e2fd357fe5f",
+                      "is_selected": true,
+                      "display_name": "is_holiday_de",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bit",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "308f7ba3-4cc8-4c78-a57c-4ff947b604ae",
+                      "is_selected": true,
+                      "display_name": "holiday_name",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "7cfc34af-83b0-4b00-a56d-520fbe8d3c7a",
+                      "is_selected": true,
+                      "display_name": "is_black_friday_week",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bit",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "c8b6c575-38d3-4a13-802d-c1890c9a4244",
+                      "is_selected": true,
+                      "display_name": "is_q4_peak",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bit",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "046b1f95-5715-4bd3-a275-eb069167b743",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f11a7d7c-8191-4d36-a3a7-df852687c6fd",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "d5c4a4c2-538b-4ff1-a2ae-9f598401cd92",
+                  "is_selected": true,
+                  "display_name": "fact_order_line",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "fa56b7d2-b046-443c-9efb-c03ae49ddde0",
+                      "is_selected": true,
+                      "display_name": "order_line_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "dedd40a0-68a5-4c55-8dd0-618d5896235f",
+                      "is_selected": true,
+                      "display_name": "order_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "aa7b5e51-6d83-434a-b592-c0d7cdffbaf4",
+                      "is_selected": true,
+                      "display_name": "item_no",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8af7a651-76b9-444c-b12a-ad94d4b3d3ec",
+                      "is_selected": true,
+                      "display_name": "order_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ea4f641f-7520-48b6-a361-72496165adb5",
+                      "is_selected": true,
+                      "display_name": "order_time_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "adf720c7-97f2-44db-9ced-0a808f731133",
+                      "is_selected": true,
+                      "display_name": "customer_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "9457767c-aedb-4d87-b133-3daceaf4c6e2",
+                      "is_selected": true,
+                      "display_name": "product_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "b06d4df0-2f47-4ab2-b6e4-86757cf28525",
+                      "is_selected": true,
+                      "display_name": "seller_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f35c3eb9-9806-44fd-bd5c-74610f33326f",
+                      "is_selected": true,
+                      "display_name": "warehouse_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8ea0bffc-a751-4a57-9786-0217c5c8439a",
+                      "is_selected": true,
+                      "display_name": "ship_to_geography_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "14817ff6-479d-477e-85bc-41216d0fe709",
+                      "is_selected": true,
+                      "display_name": "order_status",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4c4c45a8-e0b3-49f5-9545-9f767ba861b0",
+                      "is_selected": true,
+                      "display_name": "quantity",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "a35e7f0b-860f-4679-8b77-54897e298450",
+                      "is_selected": true,
+                      "display_name": "net_amount",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "decimal",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "57424a4f-6912-43c4-b972-5e4164d54837",
+                      "is_selected": true,
+                      "display_name": "vat_amount",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "decimal",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "06f22bca-e510-42b4-97ae-113ab59a388e",
+                      "is_selected": true,
+                      "display_name": "gross_amount",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "decimal",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "9ac1b0e6-c651-43c4-ac4d-c15c9f2a7746",
+                      "is_selected": true,
+                      "display_name": "freight_amount",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "decimal",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4230ad75-2ecd-4897-a978-768760ea45cb",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "3fdb2bb7-a029-45c3-be7d-5ebd09670c03",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "41447c1d-8c7b-4609-93e6-932e147150fd",
+                  "is_selected": true,
+                  "display_name": "dim_time",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "62f1258f-2c17-43b5-b9b1-8c7698babeb6",
+                      "is_selected": true,
+                      "display_name": "time_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "c37ab188-d380-4484-994c-9d7118ce327d",
+                      "is_selected": true,
+                      "display_name": "hour",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "0f89ef4e-12cd-48dd-87c8-ea366aaf26fb",
+                      "is_selected": true,
+                      "display_name": "minute",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "be5f20a3-3fb7-4759-b7f2-c1503b822f79",
+                      "is_selected": true,
+                      "display_name": "day_part",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "007badd4-48c8-4000-b22b-fcaa7f80143b",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "feee8ca2-d6ba-43e7-85f5-6231ed1cbd4f",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "e967d99d-345d-4be5-a46b-ca90a2bf4e5a",
+                  "is_selected": true,
+                  "display_name": "fact_review",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "2e6100b8-1aae-45e9-86b1-ba879904ed34",
+                      "is_selected": true,
+                      "display_name": "review_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "cdb87398-c6f2-4742-847f-6e4004dd003c",
+                      "is_selected": true,
+                      "display_name": "review_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "5d41c869-4ea9-4312-a610-09aba1f8897d",
+                      "is_selected": true,
+                      "display_name": "order_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "935d6176-8610-4600-820b-fcb199e76653",
+                      "is_selected": true,
+                      "display_name": "review_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "487ae6ca-913f-47e9-bea1-5a2417916b0c",
+                      "is_selected": true,
+                      "display_name": "customer_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "952c013c-26e7-4def-9253-68b39c46e7f4",
+                      "is_selected": true,
+                      "display_name": "warehouse_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4f706554-7655-46e3-a035-9408229f672a",
+                      "is_selected": true,
+                      "display_name": "score",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "2fff7b3a-13e3-4e7c-a02b-4f8f6daf6e63",
+                      "is_selected": true,
+                      "display_name": "has_comment",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bit",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "84c2f1e1-3adc-40c8-afcb-3cdb57ab01b9",
+                      "is_selected": true,
+                      "display_name": "language",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8cf0f016-3fed-406c-b099-490587b74020",
+                      "is_selected": true,
+                      "display_name": "sentiment_label",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "67ecc219-3cff-44b0-a599-a75789db1399",
+                      "is_selected": true,
+                      "display_name": "sentiment_score",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "fab42e64-1a2a-4eb1-af97-7a1a46163cc9",
+                      "is_selected": true,
+                      "display_name": "topic",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "cd2fc13f-c582-4002-a282-680b96ba8de8",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ba09d70f-fc43-447d-80e7-72e5d0c6e414",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "346f48aa-b6ae-4f7d-9641-529e65ce1d26",
+                  "is_selected": true,
+                  "display_name": "fact_return",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "a9a4c910-f1e9-482a-9eef-ff027c91421b",
+                      "is_selected": true,
+                      "display_name": "return_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "5d4e2d9d-573b-4b37-8d48-0099f53d26ef",
+                      "is_selected": true,
+                      "display_name": "event_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "39a80908-e9b7-430d-8e30-b558e37cc1d6",
+                      "is_selected": true,
+                      "display_name": "order_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "5dd3139d-89e4-497e-bcdd-47295860de6a",
+                      "is_selected": true,
+                      "display_name": "item_no",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "5f5d32f6-bef3-4cd2-9c6f-1e136dddf237",
+                      "is_selected": true,
+                      "display_name": "return_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4710b5dc-ac79-44a6-b2c1-d021a21a448e",
+                      "is_selected": true,
+                      "display_name": "customer_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "0556cb5d-5c63-4edf-85ce-e8c8cec20fba",
+                      "is_selected": true,
+                      "display_name": "product_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "bc24d4d7-4a7d-4e0a-ad5a-149b23c5e64b",
+                      "is_selected": true,
+                      "display_name": "warehouse_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4504f5b8-753e-4d5e-a341-2adec6e9ce55",
+                      "is_selected": true,
+                      "display_name": "quantity",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f319e79f-54b7-4126-b4b0-9605c222823a",
+                      "is_selected": true,
+                      "display_name": "refund_amount",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "decimal",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "74845b9b-e2bc-4f1e-87ed-0b6a0939b7ef",
+                      "is_selected": true,
+                      "display_name": "reason_code",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4de754b7-94bb-4034-bbc0-1f5853b3611f",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8c9fedf0-ae8a-41d9-babd-95c7dcb9a4bb",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "81615eea-c1e2-470c-9c1f-a8794a73f6ea",
+                  "is_selected": true,
+                  "display_name": "dim_warehouse",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "9fee93f9-59cd-48ac-b945-ee8691c46117",
+                      "is_selected": true,
+                      "display_name": "warehouse_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "990d50cc-d2e6-4acd-8389-7f986a49699c",
+                      "is_selected": true,
+                      "display_name": "warehouse_code",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "93e1ee90-ad2b-41c6-9a2a-a509abe59a65",
+                      "is_selected": true,
+                      "display_name": "warehouse_name",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "e08a65e0-c11a-4316-b160-f56df559d0a1",
+                      "is_selected": true,
+                      "display_name": "geography_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "2a7f9dd1-225b-4d4f-b5c7-10b8ca87fa28",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "318f9ede-e23f-4ef9-892a-ac892a1e2d3b",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "b5da74c0-0fd9-4899-87a6-e2906bd6d70b",
+                  "is_selected": true,
+                  "display_name": "dim_product",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "09c0a1ac-4dd9-4d23-b7c9-77594c9a7046",
+                      "is_selected": true,
+                      "display_name": "product_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "2990dc01-f048-453b-be54-145240c40a3f",
+                      "is_selected": true,
+                      "display_name": "product_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "53428e43-0d0c-42ad-ba49-abbc5973fdcc",
+                      "is_selected": true,
+                      "display_name": "category_en",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "51f29794-c042-4918-a1a5-62b63b36c36f",
+                      "is_selected": true,
+                      "display_name": "category_de",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "e21e5748-18ed-48a1-a747-4e3731cc9418",
+                      "is_selected": true,
+                      "display_name": "weight_g",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "5a66e9b4-699c-43d3-93fb-9f50138002fc",
+                      "is_selected": true,
+                      "display_name": "volume_cm3",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "0b09e6e1-8553-480b-bdde-5352df3006b3",
+                      "is_selected": true,
+                      "display_name": "vat_rate",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "decimal",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ddb4e91a-3770-40d8-88d3-b417236740c6",
+                      "is_selected": true,
+                      "display_name": "valid_from",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "a09034c7-ab34-49ba-8d29-42695e1ab1f3",
+                      "is_selected": true,
+                      "display_name": "valid_to",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "0afa3b63-8d8f-4ed1-a27c-0282d2ee0736",
+                      "is_selected": true,
+                      "display_name": "is_current",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bit",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "b017770f-0354-45e5-a20a-260583e9f4b3",
+                      "is_selected": true,
+                      "display_name": "row_hash",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ed804abd-f0e2-4ec0-bfce-41f8ca625721",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "0afb4cb9-c16a-41dc-b6e5-28651c354d9b",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "9cc7c7cb-d3c2-430c-9d9c-118dbe8756f8",
+                  "is_selected": true,
+                  "display_name": "fact_delivery",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "a268a5b9-3835-4fe5-938a-4fd3a409323f",
+                      "is_selected": true,
+                      "display_name": "delivery_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "fcab84b6-5ca9-459a-a0cc-34ef742236ea",
+                      "is_selected": true,
+                      "display_name": "order_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "d9417b58-d709-4b69-ba7d-0a5f4f903f52",
+                      "is_selected": true,
+                      "display_name": "customer_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "64bcab3d-9b8f-4d8c-9b59-faa2f05046d3",
+                      "is_selected": true,
+                      "display_name": "warehouse_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "60008641-196f-4d12-8e64-23bfab38689f",
+                      "is_selected": true,
+                      "display_name": "carrier_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "096e45af-25d3-448c-9da5-803550be0c7c",
+                      "is_selected": true,
+                      "display_name": "ship_to_geography_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4b7deba6-74fe-4dcf-99e8-d33fe514981d",
+                      "is_selected": true,
+                      "display_name": "purchase_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "68b7710a-2296-41fe-bd92-a62395d6447a",
+                      "is_selected": true,
+                      "display_name": "promised_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "2a8d06dd-db06-4fdf-a0bd-c0cae8e5f257",
+                      "is_selected": true,
+                      "display_name": "delivered_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "d9afd533-05e6-4594-997b-ee6b3d69f978",
+                      "is_selected": true,
+                      "display_name": "purchase_ts",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "6714149e-cdea-4b84-9b42-b566dca58a80",
+                      "is_selected": true,
+                      "display_name": "approved_ts",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "5574fe5a-0220-47d7-8877-1c37c8d52b98",
+                      "is_selected": true,
+                      "display_name": "picked_ts",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "6f689347-e80f-4cec-b207-d574b54e5e9e",
+                      "is_selected": true,
+                      "display_name": "packed_ts",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8d727ca4-5c66-4fc9-872a-e6031e3c0225",
+                      "is_selected": true,
+                      "display_name": "shipped_ts",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "2b8af08a-52f0-4433-8f7c-d803f5b24f5b",
+                      "is_selected": true,
+                      "display_name": "delivered_ts",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "261c43f0-4406-4307-a998-862c5c192af7",
+                      "is_selected": true,
+                      "display_name": "last_event_ts",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "7f2b0450-4c33-469a-a446-df375588ddfd",
+                      "is_selected": true,
+                      "display_name": "delivery_status",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "51d663d5-90c3-48a4-941c-705525e3372d",
+                      "is_selected": true,
+                      "display_name": "items_ordered",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "c2db5174-c08f-4222-8ccd-822021190d44",
+                      "is_selected": true,
+                      "display_name": "items_shipped",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f1b62e5a-0d9c-4f70-8b33-e19f0488bac3",
+                      "is_selected": true,
+                      "display_name": "pick_to_ship_hours",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8fa55204-30dd-4342-9ed8-2601a4c9f611",
+                      "is_selected": true,
+                      "display_name": "delivery_days",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4d708def-18cf-4df7-9d4d-b61d712a2776",
+                      "is_selected": true,
+                      "display_name": "is_on_time",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bit",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "1cd52e2b-bdf7-4db7-be4b-cf94cc5a5691",
+                      "is_selected": true,
+                      "display_name": "is_in_full",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bit",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "e44eff0f-bd17-4c7c-a011-833bd3846b9b",
+                      "is_selected": true,
+                      "display_name": "is_otif",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bit",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ae94c082-24ee-4bac-8849-56c31f976c7a",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8438fc7a-3f4f-46fa-85f1-6f28c03b9a73",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "f5c33377-0db1-43c5-b784-5398f849d80f",
+                  "is_selected": true,
+                  "display_name": "dim_seller",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "75456b52-3efa-4f25-9020-61a74ab3e592",
+                      "is_selected": true,
+                      "display_name": "seller_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "2249638d-55e4-4860-a678-cde6201977e2",
+                      "is_selected": true,
+                      "display_name": "seller_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "fcf8742e-a9d2-4fbc-b672-c4fda6770da6",
+                      "is_selected": true,
+                      "display_name": "geography_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "57097b6c-58eb-45e0-b76c-e4eff61364df",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "86d98d5e-1068-402b-a2d7-71f09a0893c4",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "a4f41206-085d-46b7-8bea-450e45385165",
+                  "is_selected": true,
+                  "display_name": "dim_customer",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "49110028-4b0c-45a8-9ad1-bfe22502ae01",
+                      "is_selected": true,
+                      "display_name": "customer_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "b058db0d-14f5-40a0-a438-97a0b9163f1d",
+                      "is_selected": true,
+                      "display_name": "customer_pseudo_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8d78e23e-2e3e-4c6d-b7ee-e6e98436c723",
+                      "is_selected": true,
+                      "display_name": "geography_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8389c880-2a5d-4c8e-8859-829ac658b018",
+                      "is_selected": true,
+                      "display_name": "region_code",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "3b341f3b-a21f-4f85-9a03-b16f10b11ad8",
+                      "is_selected": true,
+                      "display_name": "first_order_date",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "date",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "a28bf7dc-d015-4b8d-afa2-77f3e7777d5e",
+                      "is_selected": true,
+                      "display_name": "valid_from",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "09af8559-6465-4303-b687-21f32c8b6ed0",
+                      "is_selected": true,
+                      "display_name": "valid_to",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "91071360-f8dc-4b12-8579-21815b08ddd9",
+                      "is_selected": true,
+                      "display_name": "is_current",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bit",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f70f359a-1084-4ea4-abc3-ff6c73c2e1b1",
+                      "is_selected": true,
+                      "display_name": "row_hash",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "cbe73581-6c9a-4bba-83ad-8cbfeb88c291",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "6eb0d5a7-f21d-4da7-8bc1-36a8a67489cb",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "f259657f-f69e-43f5-909c-c60a6bedcac7",
+                  "is_selected": true,
+                  "display_name": "fact_stock_snapshot",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "1bb3a75d-61cc-430a-9330-a37e5b0825a2",
+                      "is_selected": true,
+                      "display_name": "snapshot_date_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4ebfd77e-fe54-4936-a726-226a67c0ef41",
+                      "is_selected": true,
+                      "display_name": "warehouse_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "6d05f015-eb72-44d9-aab3-cb0011355431",
+                      "is_selected": true,
+                      "display_name": "product_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "41ad6d80-1fdb-45b6-8270-bd16bb19941b",
+                      "is_selected": true,
+                      "display_name": "on_hand_qty",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "1c18f6a7-42f5-448e-8bf1-029a8f5464f5",
+                      "is_selected": true,
+                      "display_name": "receipts_qty",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "5ef287d9-70c3-48bc-b442-915daa97ae07",
+                      "is_selected": true,
+                      "display_name": "issues_qty",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "5fb7fe84-1758-4478-ac97-63192f16d279",
+                      "is_selected": true,
+                      "display_name": "returns_qty",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "int",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "bd06ffdc-ef11-4423-ba53-5327bed3e71b",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "74bff416-0eb9-4526-987a-0517029ce15e",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "24f6151c-7c7b-4b77-a7ef-821c6bb06463",
+                  "is_selected": true,
+                  "display_name": "dim_geography",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "9fdfc907-f8ba-4c26-8320-1119f12c213b",
+                      "is_selected": true,
+                      "display_name": "geography_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "d5d9314d-afcb-40fe-8aee-0ead5b7d42f2",
+                      "is_selected": true,
+                      "display_name": "postal_code",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "b45211bc-2372-4a38-8eee-670c2c47185b",
+                      "is_selected": true,
+                      "display_name": "city",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "df6071ee-bf36-417a-b7d7-471b0a89703f",
+                      "is_selected": true,
+                      "display_name": "region_code",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "defae525-c569-4943-97fd-51c3ef68fd5b",
+                      "is_selected": true,
+                      "display_name": "region_name",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8cc79cf2-588b-463d-ac80-6134b5393c73",
+                      "is_selected": true,
+                      "display_name": "macro_region",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "ce262c8d-0eb2-4823-b50e-b9ee74533e4a",
+                      "is_selected": true,
+                      "display_name": "lat",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "bd073861-8ca1-4aa0-b107-f80b3dd1794d",
+                      "is_selected": true,
+                      "display_name": "lon",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "float",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "f60ea28e-8a2f-44ff-951c-52e5ba1b713c",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "4e019751-a935-4c69-be5a-655b54dbecd1",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "a21033ad-d9e1-4d4a-aba8-8e4d78a361d7",
+                  "is_selected": true,
+                  "display_name": "dim_carrier",
+                  "type": "lakehouse_tables.table",
+                  "description": null,
+                  "children": [
+                    {
+                      "id": "b07e9a80-c5ef-4d1c-91d7-7b677894f488",
+                      "is_selected": true,
+                      "display_name": "carrier_key",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "bigint",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "58b9eb1e-bcdc-4401-a287-219cac25a600",
+                      "is_selected": true,
+                      "display_name": "carrier_code",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "98b2c942-37a0-407b-991c-f5c4149cfb43",
+                      "is_selected": true,
+                      "display_name": "carrier_name",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "8d557db1-cada-4ffc-8963-30654944744e",
+                      "is_selected": true,
+                      "display_name": "_updated_at",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "datetime2",
+                      "description": null,
+                      "children": []
+                    },
+                    {
+                      "id": "1a811370-eaad-4d07-9383-7438af14c1ca",
+                      "is_selected": true,
+                      "display_name": "_run_id",
+                      "type": "lakehouse_tables.column",
+                      "data_type": "varchar",
+                      "description": null,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
