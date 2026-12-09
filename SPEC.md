@@ -98,7 +98,7 @@ Each shared environment is split into a **data** workspace (lakehouses, notebook
 Data science outputs land in their own lakehouse, `lh_ml`, exposed to Gold through shortcuts.
 
 **AI workspaces (Phase 10).** Separate from the data and BI workspaces, on Bhuvanesh's paid **F2** capacity (Copilot, data agents and AI functions don't run on trial). Pause it when nobody works on the AI track:
-- `shoppulse-feat-ai`: the AI Engineer builds here (`sp-agent-ai` Admin, `sp-agent-mgr` Viewer). Reads Dev Gold through OneLake shortcuts (`sp-agent-ai` has an item share on Dev `lh_gold`, read only).
+- `shoppulse-feat-ai`: the AI Engineer builds here (`sp-agent-ai` Admin, `sp-agent-mgr` Viewer). Reads Dev Gold through OneLake shortcuts (`sp-agent-ai` has an item share on Dev `lh_gold` and is in its OneLake role `AgentRead`, read only; `infra/bootstrap/grant_read.py`).
 - `sp-agent-ai` has no access to any other ShopPulse workspace, so the AI track never disturbs the other agents.
 - `shoppulse-ai-prod`: the showcase, deployed from `main` by `sp-ci-prod` only after Bhuvanesh approves. Reads Prod Gold through shortcuts.
 - No Dev or Test AI workspace: the layer only reads Gold and writes its own `lh_ai`, never into ShopPulse workspaces.
