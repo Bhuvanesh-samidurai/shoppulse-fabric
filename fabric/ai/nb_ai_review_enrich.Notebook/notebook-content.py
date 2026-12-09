@@ -1,0 +1,104 @@
+# Fabric notebook source
+
+# METADATA ********************
+
+# META {
+# META   "kernel_info": {
+# META     "name": "synapse_pyspark"
+# META   }
+# META }
+
+# CELL ********************
+
+# nb_ai_review_enrich (owner: AI Engineer, issue #105)
+# Review text -> lh_ai.ai_review_enriched with Fabric AI functions (Fabric-hosted Azure OpenAI, Microsoft boundary).
+# - Runs under a USER identity: AI functions fail as a service principal ("workload operation context missing", 9 Dec spike).
+# - Reads ShopPulse Dev by OneLake path (read only): bronze.shop_review (text) and silver.review (Nebius output, for comparison).
+# - Incremental by text hash: a text is never sent twice. At most MAX_NEW texts per run (F2 is small).
+# - comment_de may contain PII: it stays in lh_ai, never leaves the AI workspace.
+
+SRC_WS = "shoppulse-data-dev"
+MAX_NEW = 300
+TOPICS = ["delivery", "product_quality", "wrong_item", "packaging", "price", "service", "other"]
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
+from pyspark.sql import functions as F
+from synapse.ml.spark.aifunc.DataFrameExtensions import AIFunctions  # noqa: F401  registers df.ai
+
+src = lambda lh, t: f"abfss://{SRC_WS}@onelake.dfs.fabric.microsoft.com/{lh}.Lakehouse/Tables/dbo/{t}"
+ws = notebookutils.runtime.context["currentWorkspaceName"]
+OUT = f"abfss://{ws}@onelake.dfs.fabric.microsoft.com/lh_ai.Lakehouse/Tables/dbo/ai_review_enriched"
+CMP = f"abfss://{ws}@onelake.dfs.fabric.microsoft.com/lh_ai.Lakehouse/Tables/dbo/ai_review_compare"
+
+text = F.regexp_replace(F.concat_ws("\n", "title", "message"), r"^\s+|\s+$", "")
+reviews = (spark.read.format("delta").load(src("lh_bronze", "shop_review"))
+           .select("review_id", "order_id", text.alias("text"))
+           .where(F.length("text") > 0)
+           .withColumn("text_hash", F.sha2("text", 256))
+           .dropDuplicates(["review_id", "order_id"]))
+
+if notebookutils.fs.exists(OUT):
+    todo = reviews.join(spark.read.format("delta").load(OUT).select("text_hash").distinct(), "text_hash", "left_anti")
+else:  # first run
+    todo = reviews
+todo = todo.orderBy("text_hash").limit(MAX_NEW).cache()
+n = todo.count()
+print(f"reviews with text: {reviews.count()}, new this run: {n}")
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
+if n:
+    out = todo.ai.analyze_sentiment(input_col="text", output_col="sentiment")
+    out = out.ai.classify(labels=TOPICS, input_col="text", output_col="topic")
+    out = out.ai.translate(to_lang="german", input_col="text", output_col="comment_de")
+    out = (out.select("review_id", "order_id", "text_hash", "sentiment", "topic", "comment_de",
+                      F.lit("fabric-ai-functions").alias("ai_model"), F.current_timestamp().alias("enriched_at"))
+              .where(F.col("sentiment").isNotNull()))  # failed rows retry next run
+    out.write.format("delta").mode("append").save(OUT)
+    print(f"written: {spark.read.format('delta').load(OUT).count()} rows in ai_review_enriched")
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
+# Agreement with the Nebius enrichment in silver.review (same review, same label sets).
+ai = spark.read.format("delta").load(OUT)
+neb = spark.read.format("delta").load(src("lh_silver", "review")).select(
+    "review_id", "order_id", F.col("sentiment_label").alias("neb_sentiment"), F.col("topic").alias("neb_topic"))
+j = ai.join(neb, ["review_id", "order_id"]).where(F.col("neb_sentiment").isNotNull())
+cmp = j.agg(
+    F.count("*").alias("compared"),
+    F.avg((F.col("sentiment") == F.col("neb_sentiment")).cast("int")).alias("sentiment_agreement"),
+    F.avg((F.col("topic") == F.col("neb_topic")).cast("int")).alias("topic_agreement"),
+    F.avg((F.col("sentiment") == "mixed").cast("int")).alias("ai_mixed_share"),
+).withColumn("measured_at", F.current_timestamp())
+cmp.write.format("delta").mode("append").save(CMP)
+display(cmp)
+display(j.groupBy("neb_sentiment").pivot("sentiment").count().orderBy("neb_sentiment"))
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
