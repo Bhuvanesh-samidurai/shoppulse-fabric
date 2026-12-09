@@ -12,7 +12,7 @@ A real-time e-commerce fulfilment and supply chain platform on Microsoft Fabric 
 
 Managers act on the data in a Fabric App with write-back.
 
-Portfolio project. Built by five AI agents plus Bhuvanesh (product owner, Prod release manager).
+Portfolio project. Built by six AI agents plus Bhuvanesh (product owner, Prod release manager).
 
 ## 2. Data
 
@@ -53,6 +53,7 @@ Carrier events Eventstream─┤          │ Spark Structured Streaming (1-min 
   - Eventhouse retention policies.
 - **AI:**
   - Silver notebooks call the Nebius OpenAI-compatible API to translate review text, score sentiment and tag complaint topics. Fabric AI functions and Copilot aren't available on trial capacity.
+  - **In-house AI layer (Phase 10, #101):** Fabric's own AI on a paid F2 capacity: AI functions for review enrichment, a Fabric data agent ("Ask ShopPulse") over Gold, Copilot in notebooks, and later embeddings with vector search and Activator alerts. Inference runs on Fabric-hosted Azure OpenAI inside the Microsoft service boundary; no data goes to Nebius or any non-Microsoft API from the AI workspaces. Not "on our own hardware": the claim is "no third-party AI provider".
   - Machine learning uses MLflow + LightGBM.
   - Anomaly detection uses KQL `series_decompose_anomalies`.
 - **GDPR:**
@@ -96,6 +97,13 @@ Each shared environment is split into a **data** workspace (lakehouses, notebook
 
 Data science outputs land in their own lakehouse, `lh_ml`, exposed to Gold through shortcuts.
 
+**AI workspaces (Phase 10).** Separate from the data and BI workspaces, on Bhuvanesh's paid **F2** capacity (Copilot, data agents and AI functions don't run on trial). Pause it when nobody works on the AI track:
+- `shoppulse-feat-ai`: the AI Engineer builds here (`sp-agent-ai` Admin, `sp-agent-mgr` Viewer). Reads Dev Gold through OneLake shortcuts (`sp-agent-ai` has an item share on Dev `lh_gold` and is in its OneLake role `AgentRead`, read only; `infra/bootstrap/grant_read.py`).
+- `sp-agent-ai` has no access to any other ShopPulse workspace, so the AI track never disturbs the other agents.
+- `shoppulse-ai-prod`: the showcase, deployed from `main` by `sp-ci-prod` only after Bhuvanesh approves. Reads Prod Gold through shortcuts.
+- No Dev or Test AI workspace: the layer only reads Gold and writes its own `lh_ai`, never into ShopPulse workspaces.
+- Items live in `fabric/ai/`.
+
 - **Capacity:** all 11 workspaces sit on one **F2** capacity (Azure, paid from trial credit). Pause it whenever nobody is working. Record the demo before the credit runs out.
 - **F2 design rules** (about 4 Spark cores, short bursts up to about 12):
   - **One Spark session at a time** across all workspaces. Agents run one at a time.
@@ -118,7 +126,7 @@ Data science outputs land in their own lakehouse, `lh_ml`, exposed to Gold throu
 | Identity | Used by | Where the secret lives |
 |---|---|---|
 | Bhuvanesh | Entra Global Admin, Fabric Admin, Azure Owner, GitHub owner | — |
-| `sp-agent-mgr`, `sp-agent-de1`, `sp-agent-de2`, `sp-agent-bi`, `sp-agent-ds` | That agent only | Key Vault `kv-shoppulse`, or one file per agent under `infra/secrets/` (git-ignored). Only that agent's secret is mounted into its run container. |
+| `sp-agent-mgr`, `sp-agent-de1`, `sp-agent-de2`, `sp-agent-bi`, `sp-agent-ds`, `sp-agent-ai` | That agent only | Key Vault `kv-shoppulse`, or one file per agent under `infra/secrets/` (git-ignored). Only that agent's secret is mounted into its run container. |
 | `sp-ci-dev`, `sp-ci-test` | GitHub Actions deploy jobs | GitHub repository secrets |
 | `sp-ci-prod` | The Prod deploy job only | GitHub Environment `prod` secrets |
 
@@ -172,6 +180,7 @@ Data science outputs land in their own lakehouse, `lh_ml`, exposed to Gold throu
 | DE2 Data Modeler | `.claude/agents/de2-modeler.md` | Data contracts, DDL, constraints, keys, Delta properties, table versioning |
 | BI Developer | `.claude/agents/bi-developer.md` | Semantic model (TMDL), reports (PBIR), RLS, Fabric App |
 | Data Scientist | `.claude/agents/data-scientist.md` | Forecasts, predictions, prescriptive tables, model cards |
+| AI Engineer | `.claude/agents/ai-engineer.md` | Phase 10 in-house AI: AI functions, Fabric data agent, Copilot, vector search, AI alerts (`fabric/ai/`) |
 | Bhuvanesh | — | Product owner. Merges to `main`, approves Prod, handles `owner:me` cards by hand |
 
 **Contract-first:**
