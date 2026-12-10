@@ -58,3 +58,11 @@ Question set: `question_set.yml` (12 questions, 6 German, 6 English). Expected a
 - Data agent answers are checked against SQL on the same Gold tables; questions outside the 12 are not tested.
 - Dev data is a 5% sample of the Olist dataset relocated to Germany; warehouse and carrier events are simulated.
 - F2 is small: enrichment is capped at 300 reviews per run.
+
+## More
+
+- [architecture.md](architecture.md): diagram, models, access, what stays in the tenant
+- [governance.md](governance.md): privacy, identity, traceability, cost
+- [evaluation.md](evaluation.md): all results with their runs
+- [demo-script.md](demo-script.md): 3-minute recording script
+- [notebook-versions.md](notebook-versions.md): v1 vs v2 enrichment
