@@ -115,7 +115,8 @@ display(j.groupBy("neb_sentiment").pivot("sentiment").count().orderBy("neb_senti
 
 # CELL ********************
 
-# Token usage of the last enrichment call (documented df.ai.stats): input for the F2 cost note in #105.
+# df.ai.stats: its `model` and `client_type` fields confirm which deployment answered (gpt-5-mini via fabric_llm_endpoint).
+# Its token counters read 0 even after 10 enriched reviews (10 Dec run), so they are NOT used for cost; use the Capacity Metrics app.
 if n:
     ai_out.ai.stats.show(truncate=False)  # a DataFrame: tokens and the model that actually ran
 

@@ -7,7 +7,7 @@ Both live in `shoppulse-feat-ai` and in `fabric/ai/`. Keep both: the pair explai
 | Model | Microsoft's default deployment, whatever it is today (docs: gpt-5-mini) | Pinned in code: `MODEL = "gpt-5-mini"` via `aifunc.default_conf.set_deployment_name` |
 | Model recorded | `ai_model = "fabric-ai-functions"` (a label, not the model) | `ai_model` = the deployment name actually configured, on every row and in the comparison table |
 | Output tables | `ai_review_enriched`, `ai_review_compare` | `ai_review_enriched_explicit`, `ai_review_compare_explicit` |
-| Token usage | not printed | `df.ai.stats` (input, output, cached, reasoning tokens) printed for the cost note |
+| Model confirmation | not available | `df.ai.stats` shows `model = gpt-5-mini`, `client_type = fabric_llm_endpoint`. Its token counters stayed at 0 in our run, so token usage and F2 cost are **not measured** (Capacity Metrics app would be the source). |
 
 ## The interview story
 
