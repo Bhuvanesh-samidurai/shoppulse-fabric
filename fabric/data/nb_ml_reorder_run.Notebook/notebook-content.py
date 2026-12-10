@@ -239,11 +239,11 @@ for name, r in sim.items():
 print("chosen service level:", chosen)
 
 with mlflow.start_run(run_name="reorder_simulation"):
-    mlflow.log_params({"holdout_days": HOLDOUT_DAYS, "lead_days": LEAD_DAYS, "cycle_days": CYCLE_DAYS, "phi": phi0,
-                       "baseline_s": BASE_S_LOW, "baseline_S": BASE_S_UP, "service_level": chosen,
-                       "policy_version": POLICY_VERSION, "pairs": len(pairs0)})
-    for name, r in sim.items():
-        mlflow.log_metrics({f"{name}_{k}": v for k, v in r.items()})
+    mlflow.log_params({"holdout_days": HOLDOUT_DAYS, "lead_days": LEAD_DAYS, "cycle_days": CYCLE_DAYS,
+                       "phi": round(float(phi0), 4), "baseline_s": BASE_S_LOW, "baseline_S": BASE_S_UP,
+                       "service_level": float(chosen), "policy_version": POLICY_VERSION, "pairs": len(pairs0)})
+    for name, r in sim.items():  # plain names and finite floats only; the MLflow endpoint rejected dotted keys
+        mlflow.log_metrics({f"{name.replace('.', 'p')}_{k}": float(v) for k, v in r.items() if np.isfinite(v)})
     mlflow.log_metric("fewer_stockouts_than_baseline",
                       float(sim[f"service_{chosen}"]["short_units"] < sim["baseline"]["short_units"]))
     sim_run = mlflow.active_run().info.run_id
