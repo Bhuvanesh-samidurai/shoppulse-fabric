@@ -47,6 +47,7 @@ POLICY_VERSION = "reorder_policy/1"
 HOLDOUT_DAYS = 21
 BULK_FRACTION = 0.25
 SERVICE_GRID = [0.80, 0.90, 0.95, 0.98, 0.99, 0.995, 0.999, 0.9999]
+SEEDS = 10
 STOCK_TOLERANCE = 1.01  # "similar stock level": at most 1% more average stock than the baseline
 LEAD_DAYS, LEAD_VAR = 2.0, 2.0 / 3.0  # uniform 1..3 days
 CYCLE_DAYS = 7
@@ -233,20 +234,28 @@ hold["pair"] = idx.get_indexer(pd.MultiIndex.from_frame(hold[["warehouse_key", "
 hold = hold[hold["pair"] >= 0]
 D = np.zeros((len(pairs0), HOLDOUT_DAYS))
 np.add.at(D, (hold["pair"].to_numpy(), (hold["date"] - origin).dt.days.to_numpy() - 1), hold["units"].to_numpy())
-lead = np.random.default_rng(42).integers(1, 4, size=(len(pairs0), HOLDOUT_DAYS))
 oh0 = pairs0["on_hand"].clip(lower=0).to_numpy()
-
-sim = {"baseline": simulate(oh0, np.full(len(oh0), BASE_S_LOW), np.full(len(oh0), BASE_S_UP, dtype=float), D, lead)}
+policies = {"baseline": (np.full(len(oh0), BASE_S_LOW), np.full(len(oh0), BASE_S_UP, dtype=float))}
 for service in SERVICE_GRID:
     _, rop, smax = levels(p0, service)
-    sim[f"service_{service}"] = simulate(oh0, rop, smax.astype(float), D, lead)
+    policies[f"service_{service}"] = (rop, smax.astype(float))
+# SEEDS random lead-time draws (1 to 3 days, the same draws for every policy); report the mean over the draws
+runs = {name: [] for name in policies}
+for seed in range(SEEDS):
+    lead = np.random.default_rng(seed).integers(1, 4, size=(len(pairs0), HOLDOUT_DAYS))
+    for name, (s_arr, S_arr) in policies.items():
+        runs[name].append(simulate(oh0, s_arr, S_arr, D, lead))
+sim = {name: {k: float(np.mean([r[k] for r in rs])) for k in rs[0]} for name, rs in runs.items()}
+wins = {name: float(np.mean([r["short_units"] < b["short_units"] for r, b in zip(rs, runs["baseline"], strict=True)]))
+        for name, rs in runs.items() if name != "baseline"}  # share of draws with fewer stocked-out units than baseline
 base_stock = sim["baseline"]["avg_on_hand_per_pair"]
 ok = [s for s in SERVICE_GRID if sim[f"service_{s}"]["avg_on_hand_per_pair"] <= base_stock * STOCK_TOLERANCE]
 chosen = max(ok) if ok else min(SERVICE_GRID)
 print(f"hold-out {origin + pd.Timedelta(days=1):%Y-%m-%d} .. {end:%Y-%m-%d}, {len(pairs0)} pairs, phi {phi0:.2f}")
 for name, r in sim.items():
     print(name, {k: round(v, 4) for k, v in r.items()})
-print("chosen service level:", chosen)
+print("chosen service level:", chosen, "- share of lead-time draws with fewer short units than baseline:",
+      wins[f"service_{chosen}"])
 
 with mlflow.start_run(run_name="reorder_simulation"):
     mlflow.log_params({"holdout_days": HOLDOUT_DAYS, "lead_days": LEAD_DAYS, "cycle_days": CYCLE_DAYS,
@@ -254,8 +263,8 @@ with mlflow.start_run(run_name="reorder_simulation"):
                        "service_level": float(chosen), "policy_version": POLICY_VERSION, "pairs": len(pairs0)})
     for name, r in sim.items():  # plain names and finite floats only; the MLflow endpoint rejected dotted keys
         mlflow.log_metrics({f"{name.replace('.', 'p')}_{k}": float(v) for k, v in r.items() if np.isfinite(v)})
-    mlflow.log_metric("fewer_stockouts_than_baseline",
-                      float(sim[f"service_{chosen}"]["short_units"] < sim["baseline"]["short_units"]))
+    mlflow.log_metrics({"fewer_stockouts_than_baseline": float(sim[f"service_{chosen}"]["short_units"] < sim["baseline"]["short_units"]),
+                        "win_share_over_draws": wins[f"service_{chosen}"]})
     sim_run = mlflow.active_run().info.run_id
 
 # METADATA ********************
@@ -318,7 +327,8 @@ print(f"{run_id}: {chk.count()} rows, to order {chk.where('recommended_qty > 0')
       f"from wb_reorder_policy {n_policy}, service level {chosen}")
 
 summary = {"sim_run_id": sim_run, "holdout": [str((origin + pd.Timedelta(days=1)).date()), str(end.date())],
-           "phi": phi0, "pairs": len(pairs0), "chosen_service_level": chosen, "simulation": sim,
+           "phi": phi0, "pairs": len(pairs0), "chosen_service_level": chosen, "simulation": sim, "win_share": wins,
+           "lead_draws": SEEDS,
            "as_of": str(as_of.date())}
 notebookutils.fs.put(f"{ml_root}/Files/ml_logs/nb_ml_reorder_run_summary.json",
                      json.dumps(summary, indent=2, default=str), True)  # numbers for the model card and PR
