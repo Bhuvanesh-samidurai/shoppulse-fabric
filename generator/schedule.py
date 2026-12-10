@@ -4,6 +4,7 @@
     python -m generator.schedule on     --workspace shoppulse-feat-de1 --secrets-file infra/secrets/sp-agent-de1.env --hours 2
     python -m generator.schedule off    --workspace shoppulse-feat-de1 --secrets-file infra/secrets/sp-agent-de1.env
     python -m generator.schedule run    --workspace shoppulse-data-prod --notebook nb_ingest_ref   # one run now, as Bhuvanesh
+    python -m generator.schedule on     --workspace shoppulse-data-dev --item scoring --at 03:00 --days 1   # pl_ml_scoring daily (#96)
 
 Schedules nb_silver_microbatch every `microbatch_minutes` (default 15) through the Fabric job scheduler API.
 Fabric keeps schedules outside Git, so every deploy leaves the schedule as it is: off unless someone turns it on.
@@ -25,6 +26,16 @@ import requests
 API = "https://api.fabric.microsoft.com/v1"
 NOTEBOOK = "nb_silver_microbatch"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+# --item: what the schedule starts. name, Fabric item type, job type (#96 adds the daily scoring pipeline).
+ITEMS = {"microbatch": (NOTEBOOK, "Notebook", "RunNotebook"), "scoring": ("pl_ml_scoring", "DataPipeline", "Pipeline")}
+
+
+def daily_body(enabled: bool, at: str, days: float, now: dt.datetime | None = None) -> dict:
+    """Daily run at `at` (HH:MM, UTC) for `days` days, then it stops by itself (F2 rule)."""
+    now = (now or dt.datetime.now(dt.UTC)).replace(microsecond=0, tzinfo=None)
+    return {"enabled": enabled, "configuration": {
+        "type": "Daily", "times": [at], "localTimeZoneId": "UTC",
+        "startDateTime": now.isoformat() + "Z", "endDateTime": (now + dt.timedelta(days=days)).isoformat() + "Z"}}
 
 
 def schedule_body(enabled: bool, minutes: int, hours: float, now: dt.datetime | None = None) -> dict:
@@ -80,20 +91,24 @@ def main() -> int:
     ap.add_argument("--secrets-file")
     ap.add_argument("--minutes", type=int, default=15, help="interval (vl_shoppulse microbatch_minutes)")
     ap.add_argument("--hours", type=float, default=2, help="schedule ends after this many hours")
+    ap.add_argument("--item", choices=list(ITEMS), default="microbatch", help="microbatch (every --minutes) or scoring (daily at --at)")
+    ap.add_argument("--at", default="03:00", help="scoring: daily time HH:MM UTC")
+    ap.add_argument("--days", type=float, default=1, help="scoring: the schedule ends after this many days")
     a = ap.parse_args()
+    target, item_type, job_type = ITEMS[a.item]
     h = _headers(a.secrets_file)
     ws = next((w["id"] for w in requests.get(f"{API}/workspaces", headers=h, timeout=60).json()["value"]
                if w["displayName"] == a.workspace), None)
     if not ws:
         sys.exit(f"workspace {a.workspace} not visible to this identity")
-    name = a.notebook if a.action == "run" else NOTEBOOK
-    nb = next((i["id"] for i in requests.get(f"{API}/workspaces/{ws}/items?type=Notebook", headers=h, timeout=60).json()["value"]
-               if i["displayName"] == name), None)
+    name = a.notebook if a.action == "run" else target
+    nb = next((i["id"] for i in requests.get(f"{API}/workspaces/{ws}/items?type={'Notebook' if a.action == 'run' else item_type}",
+                                             headers=h, timeout=60).json()["value"] if i["displayName"] == name), None)
     if not nb:
         sys.exit(f"{name} is not deployed in {a.workspace}")
     if a.action == "run":
         return run_once(h, ws, nb, name, a.workspace, a.secrets_file)
-    base = f"{API}/workspaces/{ws}/items/{nb}/jobs/RunNotebook/schedules"
+    base = f"{API}/workspaces/{ws}/items/{nb}/jobs/{job_type}/schedules"
     schedules = requests.get(base, headers=h, timeout=60).json().get("value", [])
     if a.action == "status":
         print(json.dumps([{k: s.get(k) for k in ("id", "enabled", "configuration")} for s in schedules], indent=1) if schedules else "no schedule")
@@ -103,14 +118,15 @@ def main() -> int:
             if s.get("enabled"):
                 r = requests.patch(f"{base}/{s['id']}", headers=h, json={"enabled": False, "configuration": s["configuration"]}, timeout=60)
                 r.raise_for_status()
-        print(f"{NOTEBOOK} schedule off in {a.workspace} ({len(schedules)} schedule(s))")
+        print(f"{target} schedule off in {a.workspace} ({len(schedules)} schedule(s))")
         return 0
-    body = schedule_body(True, a.minutes, a.hours)
+    body = daily_body(True, a.at, a.days) if a.item == "scoring" else schedule_body(True, a.minutes, a.hours)
     r = (requests.patch(f"{base}/{schedules[0]['id']}", headers=h, json=body, timeout=60) if schedules
          else requests.post(base, headers=h, json=body, timeout=60))
     if r.status_code not in (200, 201):
         sys.exit(f"could not switch the schedule on: {r.status_code} {r.text[:300]}")
-    print(f"{NOTEBOOK} every {a.minutes} min in {a.workspace} until {body['configuration']['endDateTime']}")
+    when = f"daily at {a.at} UTC" if a.item == "scoring" else f"every {a.minutes} min"
+    print(f"{target} {when} in {a.workspace} until {body['configuration']['endDateTime']}")
     return 0
 
 
