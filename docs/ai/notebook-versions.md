@@ -29,5 +29,5 @@ Which model produced which rows is a data-lineage question, not only an AI one.
 **What this shows, and what it does not:**
 - The two versions disagree on 1-3 of 37 reviews. With 37 reviews that is noise, not a quality difference. Do not claim one is better.
 - The same model name gave different labels. Two causes are possible and I cannot separate them from this data: GPT-5-series models accept only the default temperature, so repeated runs are not deterministic; or v1's "default" was not the model the docs name. Pinning the model records *which* model ran; it does not make the answers repeatable.
-- Both views agree with Nebius on every clearly negative review that matters most (14-15 of 15). The disagreements are at the edges: neutral vs positive and mixed.
+- On the 15 reviews Nebius calls negative, v1 agrees on 15 and v2 on 14 (one rated mixed). The disagreements are at the edges: neutral vs positive and mixed.
 - A fair test needs more reviews (the full Prod replay has thousands) and a second human-labelled column.
