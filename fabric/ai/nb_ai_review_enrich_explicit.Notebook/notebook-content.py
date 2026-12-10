@@ -117,7 +117,7 @@ display(j.groupBy("neb_sentiment").pivot("sentiment").count().orderBy("neb_senti
 
 # Token usage of the last enrichment call (documented df.ai.stats): input for the F2 cost note in #105.
 if n:
-    print(ai_out.ai.stats)
+    ai_out.ai.stats.show(truncate=False)  # a DataFrame: tokens and the model that actually ran
 
 # METADATA ********************
 
