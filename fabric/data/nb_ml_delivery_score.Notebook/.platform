@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_ml_delivery_score",
+    "description": "Late-delivery model: scores open orders with the registered models and merges into lh_ml.pred_delivery_delay."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "7596a84c-9f93-4288-b2bc-e6326ce0986f"
+  }
+}
