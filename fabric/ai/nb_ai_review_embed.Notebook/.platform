@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "config": {
+    "version": "2.0",
+    "logicalId": "7dd70f24-5619-4b57-8ce2-58c7b468b9d6"
+  },
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_ai_review_embed",
+    "description": "Review embeddings (pinned model, recorded per row) + brute-force cosine search eval in lh_ai. Owner: AI Engineer (#106)."
+  }
+}
