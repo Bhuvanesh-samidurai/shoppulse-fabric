@@ -47,7 +47,7 @@ PARAMS = {"objective": "binary", "learning_rate": 0.05, "n_estimators": 300, "nu
 
 CATEGORICAL = ["category_en", "region_code", "macro_region", "warehouse_key"]
 PURCHASE = ["promised_days", "n_units", "n_lines", "n_sellers", "weight_g", "volume_cm3", "freight", "order_value",
-            "dist_wh_km", "dist_seller_km", "weekday", "hour", "month", "is_holiday", "is_peak", "wh_orders_48h",
+            "dist_wh_km", "dist_seller_km", "weekday", "hour", "is_holiday", "is_peak", "wh_orders_48h",
             "seller_prior_n", "seller_late_rate"] + CATEGORICAL
 SHIPPED = PURCHASE + ["handling_hours", "pick_to_ship_hours", "carrier_key"]
 STAGES = {"purchase": ("delivery_delay_purchase", PURCHASE + [], CATEGORICAL),
