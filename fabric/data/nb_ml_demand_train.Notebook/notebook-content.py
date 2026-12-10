@@ -39,7 +39,9 @@ PARAMS = {"objective": "poisson", "learning_rate": 0.05, "n_estimators": 250, "n
 CATEGORICAL = []
 # The model boosts on top of the series' own 28-day level (Poisson offset log(base)), so it learns multiplicative
 # corrections from level-free ratios only: forecast = base * exp(trees).
-FEATURES = ["horizon", "dow", "is_holiday", "is_black_friday_week", "is_q4_peak", "r7", "r14", "rsn", "rdow"]
+# Trend ratios (r7, r14) were tried and extrapolated the replay's falling tail (weekly MAPE 0.91 vs 0.64 flat),
+# so only calendar effects and the same-weekday ratio are left: flat level x weekday / holiday shape.
+FEATURES = ["horizon", "dow", "is_holiday", "is_black_friday_week", "is_q4_peak", "rdow"]
 
 ws_id = notebookutils.runtime.context["currentWorkspaceId"]
 ml_root = f"abfss://{ws_id}@onelake.dfs.fabric.microsoft.com/{notebookutils.lakehouse.get('lh_ml')['id']}"
