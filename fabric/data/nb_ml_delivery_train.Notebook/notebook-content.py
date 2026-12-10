@@ -21,6 +21,7 @@
 # Run nb_ml_delivery_features first.
 import json
 import tempfile
+import traceback
 
 import lightgbm as lgb
 import mlflow
@@ -54,6 +55,16 @@ STAGES = {"purchase": ("delivery_delay_purchase", PURCHASE + [], CATEGORICAL),
 
 ws_id = notebookutils.runtime.context["currentWorkspaceId"]
 ml_root = f"abfss://{ws_id}@onelake.dfs.fabric.microsoft.com/{notebookutils.lakehouse.get('lh_ml')['id']}"
+
+
+def _log_failure(shell, etype, value, tb, tb_offset=None):
+    # Spark driver logs are often unavailable: keep the traceback in lh_ml/Files/ml_logs
+    notebookutils.fs.put(f"{ml_root}/Files/ml_logs/nb_ml_delivery_train.txt",
+                         "".join(traceback.format_exception(etype, value, tb)), True)
+    shell.showtraceback((etype, value, tb), tb_offset=tb_offset)
+
+
+get_ipython().set_custom_exc((Exception,), _log_failure)
 mlflow.set_experiment(EXPERIMENT)
 mlflow.lightgbm.autolog(disable=True)
 

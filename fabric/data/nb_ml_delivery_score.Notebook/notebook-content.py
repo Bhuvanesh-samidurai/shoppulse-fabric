@@ -18,6 +18,7 @@
 # last score. Run after nb_ml_delivery_features.
 import datetime as dt
 import json
+import traceback
 import uuid
 
 import mlflow
@@ -34,6 +35,16 @@ ml_root = f"abfss://{ws_id}@onelake.dfs.fabric.microsoft.com/{notebookutils.lake
 run_id = "mlscore-" + dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6]
 scored_at = dt.datetime.now(dt.UTC).replace(tzinfo=None)
 client = MlflowClient()
+
+
+def _log_failure(shell, etype, value, tb, tb_offset=None):
+    # Spark driver logs are often unavailable: keep the traceback in lh_ml/Files/ml_logs
+    notebookutils.fs.put(f"{ml_root}/Files/ml_logs/nb_ml_delivery_score.txt",
+                         "".join(traceback.format_exception(etype, value, tb)), True)
+    shell.showtraceback((etype, value, tb), tb_offset=tb_offset)
+
+
+get_ipython().set_custom_exc((Exception,), _log_failure)
 
 # METADATA ********************
 

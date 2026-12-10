@@ -17,6 +17,8 @@
 # and the seller history, and the history only counts orders delivered BEFORE this order was placed.
 # Gold source: lh_gold of this workspace if it has one, else GOLD_WORKSPACE_FALLBACK (feature workspaces
 # have no Gold data). Run before nb_ml_delivery_train and nb_ml_delivery_score.
+import traceback
+
 import requests
 from pyspark.sql import Window
 from pyspark.sql import functions as F
@@ -31,6 +33,19 @@ def onelake(ws, lakehouse):
     return f"abfss://{ws}@onelake.dfs.fabric.microsoft.com/{notebookutils.lakehouse.get(lakehouse, ws)['id']}"
 
 
+ml_root = onelake(ws_id, "lh_ml")
+
+
+def _log_failure(shell, etype, value, tb, tb_offset=None):
+    # Spark driver logs are often unavailable: keep the traceback in lh_ml/Files/ml_logs
+    notebookutils.fs.put(f"{ml_root}/Files/ml_logs/nb_ml_delivery_features.txt",
+                         "".join(traceback.format_exception(etype, value, tb)), True)
+    shell.showtraceback((etype, value, tb), tb_offset=tb_offset)
+
+
+get_ipython().set_custom_exc((Exception,), _log_failure)
+
+
 def workspace_id(name):
     token = notebookutils.credentials.getToken("pbi")
     items = requests.get("https://api.fabric.microsoft.com/v1/workspaces",
@@ -38,13 +53,10 @@ def workspace_id(name):
     return next(w["id"] for w in items if w["displayName"] == name)
 
 
-try:
-    gold_ws = ws_id
-    gold_root = onelake(ws_id, "lh_gold")
-except Exception:  # noqa: BLE001 - notebookutils raises a generic error when the lakehouse is absent
+gold_ws, gold_root = ws_id, onelake(ws_id, "lh_gold")
+if not notebookutils.fs.exists(f"{gold_root}/Tables/dbo/fact_delivery"):  # feature workspaces: empty lh_gold
     gold_ws = workspace_id(GOLD_WORKSPACE_FALLBACK)
     gold_root = onelake(gold_ws, "lh_gold")
-ml_root = onelake(ws_id, "lh_ml")
 gold = lambda t: spark.read.format("delta").load(f"{gold_root}/Tables/dbo/{t}")
 print("Gold source workspace:", gold_ws)
 
