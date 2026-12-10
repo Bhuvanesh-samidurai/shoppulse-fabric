@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_ml_demand_score",
+    "description": "Demand forecast: 28-day forecast per category x warehouse, wb_forecast_override applied, overwrite of lh_ml.pred_demand_forecast."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "71f4b17a-0981-42ec-a834-d1c89ec83fa9"
+  }
+}
