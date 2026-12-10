@@ -1,0 +1,50 @@
+name: ml-dev
+
+# Manual only (#134). Trains the DS models and fills lh_ml in shoppulse-data-dev under sp-ci-dev:
+#   features -> train (registers the models in Dev) -> pl_ml_scoring twice (idempotency) -> lh_ml integration tests.
+# Needs capacity fabcapacity1 running and Gold loaded in Dev. Never touches Test or Prod.
+
+on:
+  workflow_dispatch:
+    inputs:
+      train:
+        description: "Run features + training first (needed once, or after a model change)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ml-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  dev:
+    if: github.ref_name == 'dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      AZURE_TENANT_ID: ${{ secrets.FABRIC_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.FABRIC_CI_DEV_CLIENT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.FABRIC_CI_DEV_CLIENT_SECRET }}
+      WS: shoppulse-data-dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r infra/ci/requirements.txt pyodbc
+      - name: Features and training (one at a time)
+        if: inputs.train
+        run: >
+          python infra/ci/run_notebooks.py --workspace "$WS" --timeout-min 60
+          --names "nb_ml_delivery_features,nb_ml_demand_features,nb_ml_delivery_train,nb_ml_demand_train"
+      - name: pl_ml_scoring run 1
+        run: python infra/ci/run_notebooks.py --workspace "$WS" --item-type DataPipeline --names pl_ml_scoring --timeout-min 120
+      - name: pl_ml_scoring run 2 (row counts must not change)
+        run: python infra/ci/run_notebooks.py --workspace "$WS" --item-type DataPipeline --names pl_ml_scoring --timeout-min 120
+      - name: lh_ml integration tests
+        env:
+          SHOPPULSE_IT_WORKSPACE: shoppulse-data-dev
+        run: python -m pytest tests/integration/test_ml_outputs.py -v
