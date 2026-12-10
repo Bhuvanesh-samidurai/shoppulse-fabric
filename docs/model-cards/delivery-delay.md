@@ -27,6 +27,8 @@ Expanding-window backtest on `purchase_ts`, 4 folds, never random. Final models 
 
 Each fold tests 2,200 orders. Test periods: 09-05 to 09-15, 09-15 to 09-22, 09-22 to 09-30, 09-30 to 10-14. Late share per fold: 3.5%, 10.5%, 5.8%, 2.3%.
 
+Decision (Bhuvanesh, 2026-12-10): the 0.75 target applies to the shipped stage only; the purchase stage is accepted as a rough signal.
+
 The purchase-stage model does not reach 0.75. The EDA (`docs/insights/phase8-eda.md`) found that lateness is driven by handling time, which is unknown at purchase; carrier and warehouse barely differ in the simulated data. The shipped-stage model meets the target because it sees handling time.
 
 ## SHAP top features
