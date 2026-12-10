@@ -37,8 +37,9 @@ PARAMS = {"objective": "poisson", "learning_rate": 0.05, "n_estimators": 250, "n
 # Series identity (category, warehouse) is NOT a feature: with a few weeks of history the model memorised the
 # category IDs (SHAP share ~70%) and lost to a flat level. Series level enters through m7/m14/m28 instead.
 CATEGORICAL = []
-FEATURES = ["horizon", "dow", "is_holiday", "is_black_friday_week", "is_q4_peak", "m7", "m14", "m28", "cat_m28",
-            "wh_m28", "snaive", "dow_mean4"] + CATEGORICAL
+# The model boosts on top of the series' own 28-day level (Poisson offset log(base)), so it learns multiplicative
+# corrections from level-free ratios only: forecast = base * exp(trees).
+FEATURES = ["horizon", "dow", "is_holiday", "is_black_friday_week", "is_q4_peak", "r7", "r14", "rsn", "rdow"]
 
 ws_id = notebookutils.runtime.context["currentWorkspaceId"]
 ml_root = f"abfss://{ws_id}@onelake.dfs.fabric.microsoft.com/{notebookutils.lakehouse.get('lh_ml')['id']}"
@@ -82,7 +83,11 @@ def prepare(d):
 
 
 def fit(d):
-    return lgb.LGBMRegressor(**PARAMS).fit(prepare(d), d["y"])
+    return lgb.LGBMRegressor(**PARAMS).fit(prepare(d), d["y"], init_score=np.log(d["base"]))
+
+
+def predict(model, d):
+    return np.clip(d["base"].to_numpy() * np.exp(model.predict(prepare(d), raw_score=True)), 0, None)
 
 
 def mape(y, p):
@@ -122,7 +127,7 @@ with mlflow.start_run(run_name="demand_forecast") as run:
         train = labelled[labelled["target_date"] <= origin]
         test = labelled[labelled["origin_date"] == origin].copy()
         model = fit(train)
-        test["model"] = np.clip(model.predict(prepare(test)), 0, None)
+        test["model"] = predict(model, test)
         test["flat"] = test["m28"]
         res = {"fold": k, "origin": str(origin.date()), "train_rows": len(train), "test_rows": len(test),
                "max_horizon": int(test["horizon"].max())}

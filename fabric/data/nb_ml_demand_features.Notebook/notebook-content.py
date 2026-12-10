@@ -156,6 +156,10 @@ for h in range(1, HORIZON + 1):
     blocks.append(block)
 
 feat = pd.concat(blocks, ignore_index=True).merge(wh, on="warehouse_key", how="left")
+# Level-free ratios against the series' own 28-day level: the model learns multiplicative corrections only
+feat["base"] = feat["m28"] + 0.05
+for name, col in (("r7", "m7"), ("r14", "m14"), ("rsn", "snaive"), ("rdow", "dow_mean4")):
+    feat[name] = feat[col] / feat["base"]
 feat["date_key"] = feat["target_date"].dt.strftime("%Y%m%d").astype(int)
 out = spark.createDataFrame(feat).withColumn("_features_at", F.current_timestamp())
 out.write.format("delta").mode("overwrite").option("overwriteSchema", "true").save(f"{ml_root}/Tables/dbo/ml_demand_features")

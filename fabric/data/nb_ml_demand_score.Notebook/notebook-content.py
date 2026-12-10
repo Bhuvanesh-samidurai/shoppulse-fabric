@@ -100,7 +100,7 @@ rows = feats[feats["origin_date"] == last_origin].copy()
 X = rows[meta["features"]].copy()
 for c in meta["categorical"]:
     X[c] = pd.Categorical(X[c].astype(str), categories=meta["categories"][c])
-mu = np.clip(booster.predict(X), 0, None)
+mu = np.clip(rows["base"].to_numpy() * np.exp(booster.predict(X, raw_score=True)), 0, None)  # offset model: base * exp(trees)
 rows["forecast_qty"] = mu
 rows["forecast_lower"] = poisson.ppf(0.1, np.maximum(mu, 1e-6))  # 10th / 90th percentile of a Poisson with the forecast mean
 rows["forecast_upper"] = poisson.ppf(0.9, np.maximum(mu, 1e-6))
