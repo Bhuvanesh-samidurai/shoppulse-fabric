@@ -169,6 +169,8 @@ for stage, (model_name, cols, cats) in STAGES.items():
         summary[stage] = {"run_id": run.info.run_id, "model": f"{model_name}/{version}", "mean_auc": mean_auc,
                           "folds": folds, "shap": shap_top.round(4).to_dict(), "bands": meta["bands"]}
 
+notebookutils.fs.put(f"{ml_root}/Files/ml_logs/nb_ml_delivery_train_summary.json",
+                     json.dumps(summary, indent=2, default=str), True)  # runs, folds, SHAP, bands for the model card
 print(json.dumps(summary, indent=2, default=str))
 for stage, s in summary.items():
     print(f"{stage}: mean AUC {s['mean_auc']:.3f} (target {TARGET_AUC}) -> {'OK' if s['mean_auc'] >= TARGET_AUC else 'BELOW TARGET'}")
