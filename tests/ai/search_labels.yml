@@ -1,0 +1,14 @@
+# Relevance labels for the review search eval (#106), written BEFORE the first embedding run (10 Dec 2026).
+# Judged by the AI Engineer from the German translations of the 37 Dev reviews. Review ids are the first 8
+# characters of review_id (no review text here: it can contain personal data).
+# relevant = reviews a human would accept as an answer to the query. Empty list = no match expected.
+q01: {lang: de, relevant: [03379023, ac539a0c, d6c83df2]}                         # not delivered / late
+q02: {lang: en, relevant: [24e1c2cc, 47f9abdf, 582026bd, 61291122, 7d6331a8]}     # item missing from the order
+q03: {lang: de, relevant: [8bfcd467, ad30d16e]}                                   # wrong colour delivered
+q04: {lang: en, relevant: [838df1ee]}                                             # damaged packaging, leaked
+q05: {lang: de, relevant: [0c8e680f, 15125faa, 247c0dc6, 425bc99b, 540fa55f, c5d6f872, 8e556481]}  # fast / early delivery
+q06: {lang: en, relevant: [32a544de, f1ebd1dd]}                                   # poor quality / does not work
+q07: {lang: de, relevant: [8e556481]}                                             # too strong scent
+q08: {lang: en, relevant: [477629c6, 6a123556, 840b0ca8]}                         # good service, recommend the shop
+q09: {lang: de, relevant: []}                                                     # invoice / software: nothing like it
+q10: {lang: en, relevant: []}                                                     # dog ate the product: nothing like it
