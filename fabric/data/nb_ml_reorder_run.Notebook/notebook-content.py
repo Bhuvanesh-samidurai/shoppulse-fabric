@@ -24,8 +24,9 @@
 # Method per pair: demand rate lam = forecast level per day x product share; sigma^2 = phi_p * lam, where
 # phi_p = 1 + share * (phi - 1) and phi is the error dispersion of the 28-day-mean forecast on the category x
 # warehouse series (sum of squared errors / sum of forecasts); lead time L = 2 days (mean of 1 to 3, variance 2/3,
-# an assumption until Gold holds observed lead times); safety stock = round(z * sqrt(L * phi_p * lam + lam^2 * varL));
-# reorder point = round(lam * L + z * sqrt(...)); order-up-to = reorder point + max(1, ceil(lam * 7)).
+# an assumption until Gold holds observed lead times); reorder point = service-level quantile of lead-time demand
+# (negative binomial, mean lam * L, variance L * phi_p * lam + lam^2 * varL; Poisson without extra variance);
+# safety stock = reorder point - round(lam * L); order-up-to = reorder point + max(1, ceil(lam * 7)).
 # Overwrites lh_ml.rec_reorder. Run after nb_ml_demand_score. Gold source: lh_gold of this workspace; only in
 # shoppulse-feat-* workspaces (no Gold data) it falls back to shoppulse-data-test, anywhere else it raises.
 import datetime as dt
@@ -39,13 +40,14 @@ import pandas as pd
 import requests
 from delta.tables import DeltaTable
 from pyspark.sql import functions as F
-from scipy.stats import norm
+from scipy.stats import nbinom, poisson
 
 GOLD_WORKSPACE_FALLBACK = "shoppulse-data-test"
 POLICY_VERSION = "reorder_policy/1"
 HOLDOUT_DAYS = 21
 BULK_FRACTION = 0.25
-SERVICE_GRID = [0.80, 0.90, 0.95, 0.98, 0.99, 0.995, 0.999]
+SERVICE_GRID = [0.80, 0.90, 0.95, 0.98, 0.99, 0.995, 0.999, 0.9999]
+STOCK_TOLERANCE = 1.01  # "similar stock level": at most 1% more average stock than the baseline
 LEAD_DAYS, LEAD_VAR = 2.0, 2.0 / 3.0  # uniform 1..3 days
 CYCLE_DAYS = 7
 SHARE_PRIOR = 0.5  # pseudo units per product when splitting a category level by product share
@@ -162,11 +164,19 @@ def plan(pairs, upto, phi, level=None):
 
 
 def levels(p, service):
-    z = norm.ppf(service)
+    """Reorder point = `service` quantile of lead-time demand. Demand is a few units a month per pair, so a normal
+    approximation rounds nearly everything to 0; use a negative binomial (Poisson when there is no extra variance)
+    with mean lam * L and variance L * phi_p * lam + lam^2 * varL."""
     lam, phi_p = p["lam"].to_numpy(), p["phi_p"].to_numpy()
-    sigma = np.sqrt(LEAD_DAYS * phi_p * lam + lam**2 * LEAD_VAR)
-    rop = np.maximum(np.round(lam * LEAD_DAYS + z * sigma), 0).astype(int)
-    ss = np.minimum(np.maximum(np.round(z * sigma), 0).astype(int), rop)
+    mu = lam * LEAD_DAYS
+    var = LEAD_DAYS * phi_p * lam + lam**2 * LEAD_VAR
+    over = var > mu * (1 + 1e-9)
+    rop = np.zeros(len(lam), dtype=int)
+    pois = (~over) & (mu > 0)
+    rop[pois] = poisson.ppf(service, mu[pois]).astype(int)
+    n = mu[over] ** 2 / (var[over] - mu[over])
+    rop[over] = nbinom.ppf(service, n, mu[over] / var[over]).astype(int)
+    ss = np.maximum(rop - np.round(mu).astype(int), 0)  # buffer above the expected lead-time demand
     smax = rop + np.maximum(1, np.ceil(lam * CYCLE_DAYS)).astype(int)
     return ss, rop, smax
 
@@ -231,7 +241,7 @@ for service in SERVICE_GRID:
     _, rop, smax = levels(p0, service)
     sim[f"service_{service}"] = simulate(oh0, rop, smax.astype(float), D, lead)
 base_stock = sim["baseline"]["avg_on_hand_per_pair"]
-ok = [s for s in SERVICE_GRID if sim[f"service_{s}"]["avg_on_hand_per_pair"] <= base_stock]
+ok = [s for s in SERVICE_GRID if sim[f"service_{s}"]["avg_on_hand_per_pair"] <= base_stock * STOCK_TOLERANCE]
 chosen = max(ok) if ok else min(SERVICE_GRID)
 print(f"hold-out {origin + pd.Timedelta(days=1):%Y-%m-%d} .. {end:%Y-%m-%d}, {len(pairs0)} pairs, phi {phi0:.2f}")
 for name, r in sim.items():
