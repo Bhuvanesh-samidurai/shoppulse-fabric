@@ -22,7 +22,7 @@ flowchart LR
 
 | Piece | Fabric feature | Identity | Result |
 |---|---|---|---|
-| Review enrichment | AI functions (`ai.analyze_sentiment`, `ai.classify`, `ai.translate`) on Spark | Bhuvanesh (user). AI functions refuse service principals | 37 Dev reviews enriched. Agreement with Nebius: sentiment 94.6%, topic 81.1%. 1 review rated "mixed". |
+| Review enrichment | AI functions (`ai.analyze_sentiment`, `ai.classify`, `ai.translate`) on Spark | Bhuvanesh (user). AI functions refuse service principals | 37 Dev reviews enriched, twice. Agreement with Nebius: v1 (default model) sentiment 94.6%, topic 81.1%; v2 (pinned gpt-5-mini) sentiment 91.9%, topic 89.2%. See `notebook-versions.md`: the gap is 1-3 reviews of 37, so read it as roughly 92-95% sentiment and 81-89% topic. |
 | Ask ShopPulse | Fabric data agent over Gold, instructions + 7 example queries | Created and configured by `sp-agent-ai` via REST; questions asked as a user | First run: 10 of 12 questions correct, 1 wrong, 1 refused; both fixed afterwards (see Evaluation). |
 
 ## Where the data goes
