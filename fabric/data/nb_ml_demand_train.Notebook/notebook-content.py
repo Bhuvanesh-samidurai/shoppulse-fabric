@@ -34,7 +34,9 @@ TARGET_MAPE = 0.20
 PARAMS = {"objective": "poisson", "learning_rate": 0.05, "n_estimators": 250, "num_leaves": 15,
           "min_child_samples": 100, "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 0.8,
           "reg_lambda": 5.0, "random_state": 42, "verbose": -1}
-CATEGORICAL = ["category_en", "warehouse_key"]
+# Series identity (category, warehouse) is NOT a feature: with a few weeks of history the model memorised the
+# category IDs (SHAP share ~70%) and lost to a flat level. Series level enters through m7/m14/m28 instead.
+CATEGORICAL = []
 FEATURES = ["horizon", "dow", "is_holiday", "is_black_friday_week", "is_q4_peak", "m7", "m14", "m28", "cat_m28",
             "wh_m28", "snaive", "dow_mean4"] + CATEGORICAL
 
@@ -112,7 +114,7 @@ def metrics(t, col):
 
 folds, tests = [], []
 with mlflow.start_run(run_name="demand_forecast") as run:
-    mlflow.log_params({**PARAMS, "fold_offsets": str(offsets), "horizon": 28, "n_series": int(df.groupby(CATEGORICAL).ngroups),
+    mlflow.log_params({**PARAMS, "fold_offsets": str(offsets), "horizon": 28, "n_series": int(df.groupby(["category_en", "warehouse_key"]).ngroups),
                        "features": ",".join(FEATURES), "last_day": str(last_day.date()),
                        "first_day": str(first_day.date()), "train_rows": len(labelled)})
     for k, off in enumerate(offsets, start=1):
