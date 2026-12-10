@@ -1,0 +1,12 @@
+{
+  "config": {
+    "version": "2.0",
+    "logicalId": "3802e56c-2f85-4a83-87dd-999a7ca23353"
+  },
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_gold_load_scoring",
+    "description": "Daily scoring after the Gold load: delivery, demand, reorder, carrier in dependency order, one Spark session, retries, ops.run_log. Owner: DE1."
+  },
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json"
+}
