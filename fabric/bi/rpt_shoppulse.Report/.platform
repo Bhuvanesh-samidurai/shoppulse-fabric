@@ -3,7 +3,7 @@
   "metadata": {
     "type": "Report",
     "displayName": "rpt_shoppulse",
-    "description": "ShopPulse report v1 on sm_shoppulse (#74). Owner: BI."
+    "description": "ShopPulse report v1 on sm_shoppulse (#74, #97). Owner: BI."
   },
   "config": {
     "version": "2.0",

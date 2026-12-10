@@ -3,3 +3,5 @@ role 'Region SH'
 	modelPermission: read
 
 	tablePermission Customer = [Region Code] = "SH"
+
+	tablePermission 'Carrier Recommendation' = [Region Code] = "SH"

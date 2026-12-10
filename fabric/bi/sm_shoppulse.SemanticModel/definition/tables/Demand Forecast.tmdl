@@ -1,0 +1,95 @@
+/// 28-day daily demand forecast per category and warehouse (gold.pred_demand_forecast, owner DS). Planning data: no customer, so RLS does not filter it.
+table 'Demand Forecast'
+
+	column 'Forecast Date Key'
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: forecast_date_key
+
+	/// Product category in English (same names as Product[Category EN])
+	column 'Category EN'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category_en
+
+	column 'Warehouse Key'
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: warehouse_key
+
+	/// Days after the last data day, 1 to 28
+	column 'Horizon Day'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: horizon_day
+
+	/// Model output, units
+	column 'Forecast Qty'
+		dataType: double
+		formatString: #,0.0
+		summarizeBy: none
+		sourceColumn: forecast_qty
+
+	/// 10th percentile, units
+	column 'Forecast Lower'
+		dataType: double
+		formatString: #,0.0
+		summarizeBy: none
+		sourceColumn: forecast_lower
+
+	/// 90th percentile, units
+	column 'Forecast Upper'
+		dataType: double
+		formatString: #,0.0
+		summarizeBy: none
+		sourceColumn: forecast_upper
+
+	/// Planner override from the write-back app, spread over the days of its week; empty if none
+	column 'Override Qty'
+		dataType: double
+		formatString: #,0.0
+		summarizeBy: none
+		sourceColumn: override_qty
+
+	/// Override if there is one, else the model forecast
+	column 'Final Qty'
+		dataType: double
+		formatString: #,0.0
+		summarizeBy: none
+		sourceColumn: final_qty
+
+	column 'Model Version'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: model_version
+
+	column 'Scored At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		summarizeBy: none
+		sourceColumn: scored_at
+
+	column 'Updated At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: _updated_at
+
+	column 'Run ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: _run_id
+
+	partition 'Demand Forecast' = entity
+		mode: directLake
+		source
+			entityName: pred_demand_forecast
+			schemaName: dbo
+			expressionSource: 'DirectLake - Gold'
