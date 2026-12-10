@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_ml_demand_features",
+    "description": "Demand forecast: daily units per category x warehouse and direct-horizon features, written to lh_ml.ml_demand_features."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "1ee19793-a836-4439-b2a8-84291dedbddb"
+  }
+}
