@@ -90,7 +90,7 @@ print("Gold source workspace:", gold_ws)
 
 geo = gold("dim_geography").select("geography_key", "region_code")
 dates = gold("dim_date").select(F.col("date_key").alias("promised_date_key"), F.col("date").alias("promised_date"))
-fd = (gold("fact_delivery").where(F.col("delivered_ts").isNotNull() & ((F.col("carrier_key") != -1)))
+fd = (gold("fact_delivery").where(F.col("delivered_ts").isNotNull() & (F.col("carrier_key") != -1))
       .join(geo, F.col("ship_to_geography_key") == F.col("geography_key"), "left").join(dates, "promised_date_key", "left")
       .select("carrier_key", "region_code", "purchase_ts", "delivered_ts", "promised_date", "is_on_time").toPandas())
 all_orders = gold("fact_delivery").select("purchase_ts").toPandas()
