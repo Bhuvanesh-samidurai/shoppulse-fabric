@@ -328,7 +328,9 @@ print(f"{run_id}: {chk.count()} rows, to order {chk.where('recommended_qty > 0')
 
 summary = {"sim_run_id": sim_run, "holdout": [str((origin + pd.Timedelta(days=1)).date()), str(end.date())],
            "phi": phi0, "pairs": len(pairs0), "chosen_service_level": chosen, "simulation": sim, "win_share": wins,
-           "lead_draws": SEEDS,
+           "lead_draws": SEEDS, "rows": chk.count(), "distinct_keys": chk.select("warehouse_key", "product_id").distinct().count(),
+           "runs_in_table": chk.select("_run_id").distinct().count(), "to_order": chk.where("recommended_qty > 0").count(),
+           "from_policy": n_policy,
            "as_of": str(as_of.date())}
 notebookutils.fs.put(f"{ml_root}/Files/ml_logs/nb_ml_reorder_run_summary.json",
                      json.dumps(summary, indent=2, default=str), True)  # numbers for the model card and PR
