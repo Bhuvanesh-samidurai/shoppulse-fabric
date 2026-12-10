@@ -202,6 +202,28 @@ def test_easter_and_national_holidays():
     assert len({(r["holiday_date"], r["scope"]) for r in rows}) == len(rows)  # PK unique
 
 
+def test_category_de_filled_for_every_translated_category(full):
+    """#111: category_de reached Gold empty because the generator wrote None. Fail on > 1% missing."""
+    cat = full["ref_category_translation"]
+    assert cat["category_de"].isna().mean() <= 0.01
+    products = full["material"].merge(cat, on="category_code", how="inner")  # products whose category has a translation
+    assert len(products) and products["category_de"].notna().mean() >= 0.99
+
+
+def test_german_names_cover_every_olist_category():
+    import csv
+
+    from generator import RAW
+    from generator.categories_de import CATEGORY_DE
+
+    path = RAW / "product_category_name_translation.csv"
+    if not path.exists():
+        pytest.skip("Olist raw data not downloaded")
+    english = {r["product_category_name_english"] for r in csv.DictReader(path.open(encoding="utf-8-sig"))}
+    assert english <= set(CATEGORY_DE), sorted(english - set(CATEGORY_DE))
+    assert all(CATEGORY_DE.values())
+
+
 @pytest.mark.parametrize("ref", ["ref_geography_de", "ref_category_translation", "ref_holiday_de"])
 def test_reference_outputs_match_bronze_contracts(full, ref):
     meta = {"_ingested_at", "_source", "_batch_id"}

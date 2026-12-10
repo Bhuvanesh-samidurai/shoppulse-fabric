@@ -174,7 +174,9 @@ def relocate(src: dict[str, pd.DataFrame], sample: float = 1.0, target: dt.date 
     geo.insert(3, "region_name", geo["region_code"].map(lambda r: REGIONS[r][0]))
     out["ref_geography_de"] = geo.sort_values("postal_code").reset_index(drop=True)
     cat = src["categories"].rename(columns={"product_category_name": "category_code", "product_category_name_english": "category_en"})
-    cat["category_de"] = None
+    from generator.categories_de import CATEGORY_DE
+
+    cat["category_de"] = cat["category_en"].map(CATEGORY_DE)
     out["ref_category_translation"] = cat[["category_code", "category_en", "category_de"]]
     out["ref_holiday_de"] = pd.DataFrame(holiday_rows())
     return out
