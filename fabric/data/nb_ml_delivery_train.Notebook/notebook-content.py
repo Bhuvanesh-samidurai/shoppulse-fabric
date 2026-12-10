@@ -28,15 +28,21 @@ import numpy as np
 import pandas as pd
 from mlflow.tracking import MlflowClient
 from pyspark.sql import functions as F
-from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
+from sklearn.metrics import (
+    average_precision_score,
+    brier_score_loss,
+    log_loss,
+    roc_auc_score,
+)
 
 N_FOLDS = 4
 CENSOR_DAYS = 30
 BULK_FRACTION = 0.25  # bulk starts on the first day with >= 25% of the p90 daily order count
 TARGET_AUC = 0.75
 EXPERIMENT = "shoppulse-delivery-delay"
-PARAMS = dict(objective="binary", learning_rate=0.05, n_estimators=300, num_leaves=15, min_child_samples=30,
-              subsample=0.8, subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0, random_state=42, verbose=-1)
+PARAMS = {"objective": "binary", "learning_rate": 0.05, "n_estimators": 300, "num_leaves": 15,
+          "min_child_samples": 30, "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 0.8,
+          "reg_lambda": 1.0, "random_state": 42, "verbose": -1}
 
 CATEGORICAL = ["category_en", "region_code", "macro_region", "warehouse_key"]
 PURCHASE = ["promised_days", "n_units", "n_lines", "n_sellers", "weight_g", "volume_cm3", "freight", "order_value",
@@ -104,7 +110,7 @@ client = MlflowClient()
 for stage, (model_name, cols, cats) in STAGES.items():
     data = pdf
     if stage == "shipped":
-        data = pdf[pdf["carrier_known"] == True].reset_index(drop=True)  # noqa: E712
+        data = pdf[pdf["carrier_known"].astype(bool)].reset_index(drop=True)
     categories = {c: sorted(data[c].astype(str).unique().tolist()) for c in cats}
     y = data["late"].astype(int)
     X = prepare(data, cols, cats, categories)
@@ -120,11 +126,11 @@ for stage, (model_name, cols, cats) in STAGES.items():
             m = fit(X.iloc[tr], y.iloc[tr])
             p = m.predict_proba(X.iloc[te])[:, 1]
             yt = y.iloc[te]
-            res = dict(fold=k, train_rows=int(edges[k]), test_rows=int(len(yt)), late_share=float(yt.mean()),
-                       test_from=str(data["purchase_ts"].iloc[edges[k]].date()),
-                       test_to=str(data["purchase_ts"].iloc[edges[k + 1] - 1].date()),
-                       auc=float(roc_auc_score(yt, p)), pr_auc=float(average_precision_score(yt, p)),
-                       logloss=float(log_loss(yt, p, labels=[0, 1])), brier=float(brier_score_loss(yt, p)))
+            res = {"fold": k, "train_rows": int(edges[k]), "test_rows": len(yt), "late_share": float(yt.mean()),
+                   "test_from": str(data["purchase_ts"].iloc[edges[k]].date()),
+                   "test_to": str(data["purchase_ts"].iloc[edges[k + 1] - 1].date()),
+                   "auc": float(roc_auc_score(yt, p)), "pr_auc": float(average_precision_score(yt, p)),
+                   "logloss": float(log_loss(yt, p, labels=[0, 1])), "brier": float(brier_score_loss(yt, p))}
             folds.append(res)
             oof.append(p)
             mlflow.log_metrics({f"fold{k}_{n}": res[n] for n in ("auc", "pr_auc", "logloss", "brier")})
@@ -136,10 +142,10 @@ for stage, (model_name, cols, cats) in STAGES.items():
 
         final = fit(X, y)
         shap_top = top_shap(final, X)
-        meta = dict(stage=stage, features=cols, categorical=cats, categories=categories,
-                    # risk bands from out-of-fold scores: top 5% = high, next 15% = medium
-                    bands={"medium": float(np.quantile(oof, 0.80)), "high": float(np.quantile(oof, 0.95))},
-                    shap_mean_abs=shap_top.round(5).to_dict(), folds=folds, mean_auc=mean_auc)
+        meta = {"stage": stage, "features": cols, "categorical": cats, "categories": categories,
+                # risk bands from out-of-fold scores: top 5% = high, next 15% = medium
+                "bands": {"medium": float(np.quantile(oof, 0.80)), "high": float(np.quantile(oof, 0.95))},
+                "shap_mean_abs": shap_top.round(5).to_dict(), "folds": folds, "mean_auc": mean_auc}
         with tempfile.TemporaryDirectory() as tmp:
             for name, obj in (("meta.json", meta), ("folds.json", folds)):
                 path = f"{tmp}/{name}"
@@ -149,8 +155,8 @@ for stage, (model_name, cols, cats) in STAGES.items():
         mlflow.set_tags({"shap_top3": ", ".join(shap_top.index[:3]), "stage": stage})
         mlflow.lightgbm.log_model(final.booster_, "model", registered_model_name=model_name)
         version = max(int(v.version) for v in client.search_model_versions(f"name='{model_name}'"))
-        summary[stage] = dict(run_id=run.info.run_id, model=f"{model_name}/{version}", mean_auc=mean_auc,
-                              folds=folds, shap=shap_top.round(4).to_dict(), bands=meta["bands"])
+        summary[stage] = {"run_id": run.info.run_id, "model": f"{model_name}/{version}", "mean_auc": mean_auc,
+                          "folds": folds, "shap": shap_top.round(4).to_dict(), "bands": meta["bands"]}
 
 print(json.dumps(summary, indent=2, default=str))
 for stage, s in summary.items():

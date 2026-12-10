@@ -41,7 +41,7 @@ def workspace_id(name):
 try:
     gold_ws = ws_id
     gold_root = onelake(ws_id, "lh_gold")
-except Exception:
+except Exception:  # noqa: BLE001 - notebookutils raises a generic error when the lakehouse is absent
     gold_ws = workspace_id(GOLD_WORKSPACE_FALLBACK)
     gold_root = onelake(gold_ws, "lh_gold")
 ml_root = onelake(ws_id, "lh_ml")
