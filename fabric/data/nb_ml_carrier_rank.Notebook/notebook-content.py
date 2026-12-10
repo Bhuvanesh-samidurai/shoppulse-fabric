@@ -104,7 +104,12 @@ fd["delay_days"] = ((fd["delivered_ts"] - (fd["promised_date"] + pd.Timedelta(da
 daily = pd.to_datetime(all_orders["purchase_ts"]).dt.normalize().value_counts()
 bulk_start = daily[daily >= BULK_FRACTION * daily.quantile(0.9)].index.min()
 cutoff = fd["delivered_ts"].max() - pd.Timedelta(days=CENSOR_DAYS)
+print(f"delivered with carrier: {len(fd)}, bulk start {bulk_start}, cutoff {cutoff}, purchase range "
+      f"{fd['purchase_ts'].min()} .. {fd['purchase_ts'].max()}")
 data = fd[(fd["purchase_ts"] >= bulk_start) & (fd["purchase_ts"] <= cutoff)].sort_values("purchase_ts").reset_index(drop=True)
+if data.empty:
+    raise RuntimeError(f"no training rows: delivered with carrier {len(fd)}, bulk start {bulk_start}, cutoff {cutoff}, "
+                       f"purchases {fd['purchase_ts'].min()} .. {fd['purchase_ts'].max()}")
 print(f"{len(data)} delivered orders, purchases {data['purchase_ts'].min():%Y-%m-%d} .. {data['purchase_ts'].max():%Y-%m-%d}")
 
 
