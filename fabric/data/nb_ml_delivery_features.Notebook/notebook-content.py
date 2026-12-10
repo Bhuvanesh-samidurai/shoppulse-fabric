@@ -15,8 +15,8 @@
 # Only facts known at the time of each stage are used. Never read delay_reason, delivered_ts as a feature,
 # delivery_days, delivery_status or review data (leakage). delivered_ts and is_on_time only build the label
 # and the seller history, and the history only counts orders delivered BEFORE this order was placed.
-# Gold source: lh_gold of this workspace if it has one, else GOLD_WORKSPACE_FALLBACK (feature workspaces
-# have no Gold data). Run before nb_ml_delivery_train and nb_ml_delivery_score.
+# Gold source: lh_gold of this workspace; only in shoppulse-feat-* workspaces (no Gold data) it falls back to
+# GOLD_WORKSPACE_FALLBACK. Anywhere else a missing fact_delivery raises an error. Run before nb_ml_delivery_train and nb_ml_delivery_score.
 import traceback
 
 import requests
@@ -55,6 +55,10 @@ def workspace_id(name):
 
 gold_ws, gold_root = ws_id, onelake(ws_id, "lh_gold")
 if not notebookutils.fs.exists(f"{gold_root}/Tables/dbo/fact_delivery"):  # feature workspaces: empty lh_gold
+    ws_name = notebookutils.runtime.context["currentWorkspaceName"]
+    if not ws_name.startswith("shoppulse-feat-"):  # never train on another environment's data
+        raise RuntimeError(f"lh_gold.dbo.fact_delivery is missing in {ws_name}; the Gold fallback is only "
+                           "allowed in shoppulse-feat-* workspaces")
     gold_ws = workspace_id(GOLD_WORKSPACE_FALLBACK)
     gold_root = onelake(gold_ws, "lh_gold")
 gold = lambda t: spark.read.format("delta").load(f"{gold_root}/Tables/dbo/{t}")

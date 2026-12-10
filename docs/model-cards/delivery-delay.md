@@ -54,4 +54,4 @@ From out-of-fold scores: top 5% = `high`, next 15% = `medium`, the rest `low`. T
 
 ## Retraining
 
-Run `nb_ml_delivery_features`, `nb_ml_delivery_train`, `nb_ml_delivery_score` in that order, weekly or after a large Gold load. Retrain when mean backtest AUC of a shipped-stage run falls below 0.75, or when the full 2016 to 2018 history is loaded. Scoring picks the latest registered version. Feature workspaces read Gold from `shoppulse-data-test` when their own `lh_gold` is empty.
+Run `nb_ml_delivery_features`, `nb_ml_delivery_train`, `nb_ml_delivery_score` in that order, weekly or after a large Gold load. Retrain when mean backtest AUC of a shipped-stage run falls below 0.75, or when the full 2016 to 2018 history is loaded. Scoring picks the latest registered version. Only `shoppulse-feat-*` workspaces read Gold from `shoppulse-data-test` when their own `lh_gold` is empty; Dev, Test and Prod raise an error instead.
