@@ -7,3 +7,12 @@
 .alter table carrier_event policy caching hot = 1d
 .alter table wms_event policy streamingingestion enable
 .alter table carrier_event policy streamingingestion enable
+.create-or-alter function with (docstring = "Orders-per-minute anomalies per warehouse (#95): distinct PICK orders per minute, series_decompose_anomalies. flag -1 drop, 1 spike.", folder = "anomaly") fn_orders_anomalies(lookback:timespan = 6h, threshold:real = 2.5) {
+    let upto = toscalar(wms_event | where event_type == "PICK" | summarize m = max(event_ts) | project bin(m, 1m) + 1m);
+    wms_event
+    | where event_type == "PICK" and event_ts >= upto - lookback and event_ts < upto
+    | make-series orders = dcount(order_id) default = 0 on event_ts from upto - lookback to upto step 1m by warehouse_code
+    | extend (flag, score, baseline) = series_decompose_anomalies(orders, threshold)
+    | mv-expand ts = event_ts to typeof(datetime), orders to typeof(long), baseline to typeof(real), score to typeof(real), flag to typeof(int)
+    | project ts, warehouse_code, orders, baseline, score, flag
+}

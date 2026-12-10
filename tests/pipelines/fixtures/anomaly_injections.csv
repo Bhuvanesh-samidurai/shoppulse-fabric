@@ -1,0 +1,4 @@
+agent,kind,warehouse_code,window_start,window_end,factor,baseline_per_min,added,removed
+de1,spike,HAM,2025-12-03T00:00:00,2025-12-03T00:10:00,5.0,0.0028,40,0
+de1,spike,DOR,2025-12-03T04:00:00,2025-12-03T04:10:00,5.0,0.0,40,0
+de1,spike,MUC,2025-12-03T08:00:00,2025-12-03T08:10:00,5.0,0.0,40,0
