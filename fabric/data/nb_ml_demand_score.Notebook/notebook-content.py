@@ -100,7 +100,9 @@ rows = feats[feats["origin_date"] == last_origin].copy()
 X = rows[meta["features"]].copy()
 for c in meta["categorical"]:
     X[c] = pd.Categorical(X[c].astype(str), categories=meta["categories"][c])
-mu = np.clip(rows["base"].to_numpy() * np.exp(booster.predict(X, raw_score=True)), 0, None)  # offset model: base * exp(trees)
+champion = meta.get("champion", "lightgbm")
+mu = np.clip(booster.predict(X), 0, None) if champion == "lightgbm" else rows["m28"].to_numpy()  # flat28: 28-day mean
+version_label = f"demand_forecast/{latest.version}" + ("" if champion == "lightgbm" else ":flat28")
 rows["forecast_qty"] = mu
 rows["forecast_lower"] = poisson.ppf(0.1, np.maximum(mu, 1e-6))  # 10th / 90th percentile of a Poisson with the forecast mean
 rows["forecast_upper"] = poisson.ppf(0.9, np.maximum(mu, 1e-6))
@@ -121,7 +123,7 @@ out = pd.DataFrame({
     "warehouse_key": res["warehouse_key"].astype("int64"), "horizon_day": res["horizon"].astype("int32"),
     "forecast_qty": res["forecast_qty"].astype(float), "forecast_lower": res["forecast_lower"].astype(float),
     "forecast_upper": res["forecast_upper"].astype(float), "override_qty": res["override_qty"].astype(float),
-    "final_qty": res["final_qty"].astype(float), "model_version": f"demand_forecast/{latest.version}"})
+    "final_qty": res["final_qty"].astype(float), "model_version": version_label})
 df = (spark.createDataFrame(out)
       .withColumn("scored_at", F.lit(scored_at).cast("timestamp"))
       .withColumn("_updated_at", F.lit(scored_at).cast("timestamp"))

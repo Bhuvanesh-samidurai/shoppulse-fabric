@@ -34,14 +34,9 @@ TARGET_MAPE = 0.20
 PARAMS = {"objective": "poisson", "learning_rate": 0.05, "n_estimators": 250, "num_leaves": 15,
           "min_child_samples": 100, "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 0.8,
           "reg_lambda": 5.0, "random_state": 42, "verbose": -1}
-# Series identity (category, warehouse) is NOT a feature: with a few weeks of history the model memorised the
-# category IDs (SHAP share ~70%) and lost to a flat level. Series level enters through m7/m14/m28 instead.
-CATEGORICAL = []
-# The model boosts on top of the series' own 28-day level (Poisson offset log(base)), so it learns multiplicative
-# corrections from level-free ratios only: forecast = base * exp(trees).
-# Trend ratios (r7, r14) were tried and extrapolated the replay's falling tail (weekly MAPE 0.91 vs 0.64 flat),
-# so only calendar effects and the same-weekday ratio are left: flat level x weekday / holiday shape.
-FEATURES = ["horizon", "dow", "is_holiday", "is_black_friday_week", "is_q4_peak", "rdow"]
+CATEGORICAL = ["category_en", "warehouse_key"]
+FEATURES = ["horizon", "dow", "is_holiday", "is_black_friday_week", "is_q4_peak", "m7", "m14", "m28", "cat_m28",
+            "wh_m28", "snaive", "dow_mean4"] + CATEGORICAL
 
 ws_id = notebookutils.runtime.context["currentWorkspaceId"]
 ml_root = f"abfss://{ws_id}@onelake.dfs.fabric.microsoft.com/{notebookutils.lakehouse.get('lh_ml')['id']}"
@@ -85,11 +80,7 @@ def prepare(d):
 
 
 def fit(d):
-    return lgb.LGBMRegressor(**PARAMS).fit(prepare(d), d["y"], init_score=np.log(d["base"]))
-
-
-def predict(model, d):
-    return np.clip(d["base"].to_numpy() * np.exp(model.predict(prepare(d), raw_score=True)), 0, None)
+    return lgb.LGBMRegressor(**PARAMS).fit(prepare(d), d["y"])
 
 
 def mape(y, p):
@@ -121,7 +112,7 @@ def metrics(t, col):
 
 folds, tests = [], []
 with mlflow.start_run(run_name="demand_forecast") as run:
-    mlflow.log_params({**PARAMS, "fold_offsets": str(offsets), "horizon": 28, "n_series": int(df.groupby(["category_en", "warehouse_key"]).ngroups),
+    mlflow.log_params({**PARAMS, "fold_offsets": str(offsets), "horizon": 28, "n_series": int(df.groupby(CATEGORICAL).ngroups),
                        "features": ",".join(FEATURES), "last_day": str(last_day.date()),
                        "first_day": str(first_day.date()), "train_rows": len(labelled)})
     for k, off in enumerate(offsets, start=1):
@@ -129,7 +120,7 @@ with mlflow.start_run(run_name="demand_forecast") as run:
         train = labelled[labelled["target_date"] <= origin]
         test = labelled[labelled["origin_date"] == origin].copy()
         model = fit(train)
-        test["model"] = predict(model, test)
+        test["model"] = np.clip(model.predict(prepare(test)), 0, None)
         test["flat"] = test["m28"]
         res = {"fold": k, "origin": str(origin.date()), "train_rows": len(train), "test_rows": len(test),
                "max_horizon": int(test["horizon"].max())}
@@ -148,8 +139,16 @@ with mlflow.start_run(run_name="demand_forecast") as run:
     mlflow.log_metrics({"meets_target_weekly": float(mean["model_mape_weekly"] <= TARGET_MAPE),
                         "beats_snaive_weekly": float(mean["model_mape_weekly"] < mean["snaive_mape_weekly"])})
 
-    # 80% interval check: Poisson 10th/90th percentile around the forecast
-    lo, hi = poisson.ppf(0.1, pooled["model"].clip(lower=1e-6)), poisson.ppf(0.9, pooled["model"].clip(lower=1e-6))
+    # Champion: LightGBM is scored only if it beats the flat 28-day level on weekly MAPE and WAPE; otherwise the
+    # flat level is the forecast (a model that cannot beat a 28-day mean should not ship). Re-decided every run,
+    # so LightGBM takes over by itself once the full history is loaded.
+    champion = ("lightgbm" if mean["model_mape_weekly"] < mean["flat_mape_weekly"]
+                and mean["model_wape_weekly"] < mean["flat_wape_weekly"] else "flat28")
+    champ_col = "model" if champion == "lightgbm" else "flat"
+    mlflow.log_metric("champion_is_lightgbm", float(champion == "lightgbm"))
+
+    # 80% interval check on the champion: Poisson 10th/90th percentile around the forecast
+    lo, hi = poisson.ppf(0.1, pooled[champ_col].clip(lower=1e-6)), poisson.ppf(0.9, pooled[champ_col].clip(lower=1e-6))
     coverage = float(((pooled["y"] >= lo) & (pooled["y"] <= hi)).mean())
     mlflow.log_metric("interval80_coverage", coverage)
 
@@ -158,16 +157,16 @@ with mlflow.start_run(run_name="demand_forecast") as run:
     contrib = final.booster_.predict(X, pred_contrib=True)[:, :-1]  # exact TreeSHAP values
     shap_top = pd.Series(np.abs(contrib).mean(axis=0), index=X.columns).sort_values(ascending=False).head(10)
     meta = {"features": FEATURES, "categorical": CATEGORICAL, "categories": categories, "folds": folds,
-            "mean": mean, "last_day": str(last_day.date()), "shap_mean_abs": shap_top.round(5).to_dict()}
+            "mean": mean, "champion": champion, "last_day": str(last_day.date()), "shap_mean_abs": shap_top.round(5).to_dict()}
     with tempfile.TemporaryDirectory() as tmp:
         path = f"{tmp}/meta.json"
         with open(path, "w") as fh:
             json.dump(meta, fh, indent=2, default=str)
         mlflow.log_artifact(path)
-    mlflow.set_tags({"shap_top3": ", ".join(shap_top.index[:3])})
+    mlflow.set_tags({"shap_top3": ", ".join(shap_top.index[:3]), "champion": champion})
     mlflow.lightgbm.log_model(final.booster_, "model", registered_model_name="demand_forecast")
     version = max(int(v.version) for v in MlflowClient().search_model_versions("name='demand_forecast'"))
-    summary = {"run_id": run.info.run_id, "model": f"demand_forecast/{version}", "mean": mean, "folds": folds,
+    summary = {"run_id": run.info.run_id, "model": f"demand_forecast/{version}", "mean": mean, "folds": folds, "champion": champion,
                "shap": shap_top.round(4).to_dict(), "interval80_coverage": coverage, "fold_offsets": offsets}
 
 notebookutils.fs.put(f"{ml_root}/Files/ml_logs/nb_ml_demand_train_summary.json",
