@@ -20,6 +20,13 @@ Deploys only trigger when `fabric/**`, `infra/ci/**` or `deploy.yml` changed. Ot
 
 **The capacity must be running.** If `fabcapacity1` is paused, the deploy fails with a hint. Resume it and re-run the job.
 
+**ML in Dev (`ml-dev`, manual only).** Actions → `ml-dev` → Run workflow on `dev`. It runs under `sp-ci-dev` in `shoppulse-data-dev` and does these steps:
+1. Features and training (`train` input, needed once and after any model change). The training registers the models in Dev.
+2. `pl_ml_scoring` twice.
+3. `tests/integration/test_ml_outputs.py`.
+
+It needs Gold loaded in Dev and takes up to about 3 h on F2. `run_notebooks.py --names` runs items in the given order and stops at the first failure. Add `--item-type DataPipeline` to run pipelines.
+
 ## For agents: deploy your branch to your feature workspace
 
 ```powershell
