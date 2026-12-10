@@ -72,7 +72,7 @@ def test_function_is_in_the_schema_with_the_documented_signature():
     src = SCHEMA.read_text(encoding="utf-8")
     assert "fn_orders_anomalies(lookback:timespan = 6h, threshold:real = 2.5)" in src
     assert "series_decompose_anomalies" in src and "make-series" in src
-    assert not re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", src, re.I)  # no hard-coded IDs
+    assert not re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", src, re.IGNORECASE)  # no hard-coded IDs
 
 
 # ------------------------------------------------------------------ live, feature workspace only
