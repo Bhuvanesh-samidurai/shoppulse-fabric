@@ -74,11 +74,12 @@ if n:
     out = todo.ai.analyze_sentiment(input_col="text", output_col="sentiment")
     out = out.ai.classify(labels=TOPICS, input_col="text", output_col="topic")
     out = out.ai.translate(to_lang="german", input_col="text", output_col="comment_de")
+    ai_out = out  # keep the DataFrame that carries .ai.stats (select/where below creates a new one)
     out = (out.select("review_id", "order_id", "text_hash", "sentiment", "topic", "comment_de",
                       F.lit(aifunc.default_conf.get_deployment_name()).alias("ai_model"), F.current_timestamp().alias("enriched_at"))
               .where(F.col("sentiment").isNotNull()))  # failed rows retry next run
     out.write.format("delta").mode("append").save(OUT)
-    print(f"written: {spark.read.format('delta').load(OUT).count()} rows in ai_review_enriched")
+    print(f"written: {spark.read.format('delta').load(OUT).count()} rows in ai_review_enriched_explicit")
 
 # METADATA ********************
 
@@ -116,7 +117,7 @@ display(j.groupBy("neb_sentiment").pivot("sentiment").count().orderBy("neb_senti
 
 # Token usage of the last enrichment call (documented df.ai.stats): input for the F2 cost note in #105.
 if n:
-    print(out.ai.stats)
+    print(ai_out.ai.stats)
 
 # METADATA ********************
 
