@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_ml_delivery_features",
+    "description": "Late-delivery model: one feature row per order from Gold, written to lh_ml.ml_delivery_features."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "ba31fbb0-bd57-4569-aa60-3c70ffb3439e"
+  }
+}
