@@ -7,7 +7,7 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 AI = ROOT / "fabric" / "ai"
 PARAMS = yaml.safe_load((AI / "parameter.yml").read_text())["find_replace"]
-NON_GOLD = re.compile(r"lh_bronze|lh_silver|shop_review|silver\.review", re.I)
+NON_GOLD = re.compile(r"lh_bronze|lh_silver|shop_review|silver\.review", re.IGNORECASE)
 GUARD = re.compile(r'RUN_ENV = "(\w+)"\nif RUN_ENV != "feat":\n    raise RuntimeError')
 
 
