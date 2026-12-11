@@ -16,6 +16,9 @@ Rules (SPEC §4):
   KQL DB, warehouse), which fabric-cicd never deletes unless a feature flag is set.
 - After publishing, every semantic model in the workspace is refreshed once: a Direct Lake model
   shows no data until it is framed (found in #69: Dev report empty after the CI deploy).
+  CI passes --no-refresh and runs --refresh-only after the DDL notebooks, because a model can read
+  tables and shortcuts that DDL creates (#150: Test refresh failed on lh_ml pred_delivery_delay).
+  Feature deploys keep refresh-on-publish.
 """
 from __future__ import annotations
 
@@ -136,6 +139,21 @@ def refresh_semantic_models(workspace_id: str, cred) -> None:
         print(f"refreshed semantic model {ds['name']}")
 
 
+def refresh_parts(parts: tuple[str, ...]) -> tuple[str, ...]:
+    """Parts whose repo folder holds a semantic model (only those workspaces need a Direct Lake refresh)."""
+    return tuple(p for p in parts if any((ROOT / "fabric" / p).glob("*.SemanticModel")))
+
+
+def workspace_id_by_name(name: str, cred) -> str:
+    import requests
+
+    h = {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
+    for w in requests.get("https://api.fabric.microsoft.com/v1/workspaces", headers=h, timeout=60).json().get("value", []):
+        if w["displayName"] == name:
+            return w["id"]
+    raise RuntimeError(f"workspace {name} not found or not visible to this identity")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--env", required=True, choices=["feat", "dev", "test", "prod"])
@@ -143,6 +161,11 @@ def main() -> int:
     ap.add_argument("--part", choices=[*PARTS, "all"], default="all")
     ap.add_argument("--secrets-file", help="KEY=VALUE file with AZURE_* credentials")
     ap.add_argument("--dry-run", action="store_true", help="print the plan offline; no credentials, no API calls")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--no-refresh", action="store_true",
+                      help="publish only; CI refreshes later, after the DDL notebooks (#150)")
+    mode.add_argument("--refresh-only", action="store_true",
+                      help="no publish; refresh the semantic models of this environment's workspaces (#150)")
     args = ap.parse_args()
     if args.env == "feat" and not args.agent:
         ap.error("--agent is required with --env feat")
@@ -171,6 +194,13 @@ def main() -> int:
     s = load_secrets(args.secrets_file)
     cred = ClientSecretCredential(s["AZURE_TENANT_ID"], s["AZURE_CLIENT_ID"], s["AZURE_CLIENT_SECRET"])
 
+    if args.refresh_only:
+        for part in refresh_parts(parts):
+            ws_name = workspace_for(args.env, part, args.agent)
+            print(f"[{part}] refreshing semantic models in {ws_name}")
+            refresh_semantic_models(workspace_id_by_name(ws_name, cred), cred)
+        return 0
+
     for part in parts:
         folder = ROOT / "fabric" / part
         ws_name = workspace_for(args.env, part, args.agent)
@@ -190,7 +220,7 @@ def main() -> int:
                 publish_all_items(ws)
                 if unpublishes(args.env, part):
                     unpublish_all_orphan_items(ws)
-                if any(folder.glob("*.SemanticModel")):
+                if part in refresh_parts((part,)) and not args.no_refresh:
                     refresh_semantic_models(ws.workspace_id, cred)
         except Exception as exc:
             print(
