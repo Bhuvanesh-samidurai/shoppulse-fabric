@@ -28,6 +28,27 @@ CARRIER = "EVALUATE SUMMARIZECOLUMNS('Carrier Recommendation'[Region Code], \"ro
 RISK = "EVALUATE SUMMARIZECOLUMNS(Customer[Region Code], \"rows\", COUNTROWS('Delivery Risk'))"
 
 
+def _require_workspace_admin(secrets: dict[str, str]) -> None:
+    """Applying Roles= over XMLA needs workspace Admin; skip (not fail) when the identity is not one."""
+    requests = pytest.importorskip("requests")
+    from azure.identity import ClientSecretCredential
+
+    cred = ClientSecretCredential(secrets["AZURE_TENANT_ID"], secrets["AZURE_CLIENT_ID"], secrets["AZURE_CLIENT_SECRET"])
+    fab = "https://api.fabric.microsoft.com/v1"
+    h = {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
+    ws = next((w["id"] for w in requests.get(f"{fab}/workspaces", headers=h, timeout=60).json()["value"]
+               if w["displayName"] == DAX_WS), None)
+    if ws is None:
+        pytest.skip(f"identity cannot see workspace {DAX_WS}")
+    r = requests.get(f"{fab}/workspaces/{ws}/roleAssignments", headers=h, timeout=60)
+    if not r.ok:
+        pytest.skip(f"cannot read workspace roles ({r.status_code}); Admin is needed to apply an RLS role over XMLA")
+    mine = [a["role"] for a in r.json().get("value", [])
+            if a.get("principal", {}).get("servicePrincipalDetails", {}).get("aadAppId") == secrets["AZURE_CLIENT_ID"]]
+    if "Admin" not in mine:
+        pytest.skip(f"identity is {mine or 'not assigned directly'} on {DAX_WS}; workspace Admin is needed to apply an RLS role")
+
+
 @pytest.fixture(scope="module")
 def query():
     ps = shutil.which("pwsh")
@@ -36,7 +57,9 @@ def query():
     sys.path.insert(0, str(ROOT / "infra" / "ci"))
     from deploy import load_secrets
 
-    env = {**os.environ, **{k: v for k, v in load_secrets(os.environ.get("SHOPPULSE_DAX_SECRETS")).items() if k.startswith("AZURE_")}}
+    secrets = {k: v for k, v in load_secrets(os.environ.get("SHOPPULSE_DAX_SECRETS")).items() if k.startswith("AZURE_")}
+    env = {**os.environ, **secrets}
+    _require_workspace_admin(secrets)
 
     def run(dax: str, role: str | None = None) -> dict[str, int]:
         cmd = [ps, "-NoProfile", "-NonInteractive", "-File", str(HERE / "xmla_query.ps1"),
