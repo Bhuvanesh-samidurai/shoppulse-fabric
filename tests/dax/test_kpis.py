@@ -1,6 +1,6 @@
 """KPI measures of sm_shoppulse equal the same numbers computed in SQL on Gold (owner: BI, issue #72).
 
-Each case: a DAX expression evaluated on the deployed semantic model (executeQueries) and a T-SQL query on
+Each case: a DAX expression evaluated on the deployed semantic model (XMLA endpoint, as a service principal; see xmla_query.ps1) and a T-SQL query on
 the Gold lakehouse SQL endpoint of the environment the model reads. Values must match within 0.01%.
 
 Skipped unless a workspace is given:
@@ -15,11 +15,14 @@ from __future__ import annotations
 
 import os
 import pathlib
+import shutil
 import struct
+import subprocess
 import sys
 
 import pytest
 
+HERE = pathlib.Path(__file__).resolve().parent
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DAX_WS = os.environ.get("SHOPPULSE_DAX_WORKSPACE")
 pytestmark = pytest.mark.skipif(not DAX_WS, reason="set SHOPPULSE_DAX_WORKSPACE to test a deployed model")
@@ -66,19 +69,23 @@ def _cred(secrets_file):
 
 @pytest.fixture(scope="module")
 def dax():
-    requests = pytest.importorskip("requests")
-    cred = _cred(os.environ.get("SHOPPULSE_DAX_SECRETS"))
-    fh = {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
-    ws = next(w["id"] for w in requests.get(f"{FAB}/workspaces", headers=fh, timeout=60).json()["value"] if w["displayName"] == DAX_WS)
-    sm = next(i["id"] for i in requests.get(f"{FAB}/workspaces/{ws}/semanticModels", headers=fh, timeout=60).json()["value"]
-              if i["displayName"] == "sm_shoppulse")
+    # XMLA endpoint, not executeQueries: that API rejects service principals on models with RLS (401), and
+    # workspace Contributor and above are not filtered by RLS over XMLA. Needs PowerShell 7 (pwsh) + ADOMD.NET.
+    ps = shutil.which("pwsh")
+    if not ps:
+        pytest.skip("PowerShell 7 (pwsh) needed for the XMLA query helper")
+    sys.path.insert(0, str(ROOT / "infra" / "ci"))
+    from deploy import load_secrets
+
+    env = {**os.environ, **{k: v for k, v in load_secrets(os.environ.get("SHOPPULSE_DAX_SECRETS")).items() if k.startswith("AZURE_")}}
 
     def run(expr):
-        ph = {"Authorization": "Bearer " + cred.get_token("https://analysis.windows.net/powerbi/api/.default").token}
-        r = requests.post(f"{PBI}/groups/{ws}/datasets/{sm}/executeQueries", headers=ph, timeout=120,
-                          json={"queries": [{"query": f'EVALUATE ROW("v", {expr})'}]})
-        assert r.ok, f"executeQueries {r.status_code}: {r.text[:300]}"
-        return r.json()["results"][0]["tables"][0]["rows"][0]["[v]"]
+        r = subprocess.run([ps, "-NoProfile", "-NonInteractive", "-File", str(HERE / "xmla_query.ps1"),
+                            "-Workspace", DAX_WS, "-Model", "sm_shoppulse", "-Expression", expr],
+                           env=env, capture_output=True, text=True, timeout=180)
+        assert r.returncode == 0, f"XMLA query failed: {r.stderr.strip()[:400]}"
+        out = r.stdout.strip()
+        return None if out == "null" else out
     return run
 
 
