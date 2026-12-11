@@ -89,7 +89,10 @@ assert apply_override(_fc, _ov.iloc[0:0])["final_qty"].tolist() == [1.0] * 4
 # CELL ********************
 
 client = MlflowClient()
-latest = max(client.search_model_versions("name='demand_forecast'"), key=lambda v: int(v.version))
+versions = client.search_model_versions("name='demand_forecast'")
+if not versions:
+    raise RuntimeError("no registered model demand_forecast: run nb_ml_demand_train first (it needs enough data)")
+latest = max(versions, key=lambda v: int(v.version))
 booster = mlflow.lightgbm.load_model(f"models:/demand_forecast/{latest.version}")
 with open(mlflow.artifacts.download_artifacts(run_id=latest.run_id, artifact_path="meta.json")) as fh:
     meta = json.load(fh)

@@ -40,6 +40,8 @@ N_FOLDS = 4
 CENSOR_DAYS = 30
 BULK_FRACTION = 0.25  # bulk starts on the first day with >= 25% of the p90 daily order count
 TARGET_AUC = 0.75
+MIN_ROWS = 200  # minimum training rows per stage
+MIN_LATE = 20   # minimum late rows per stage
 EXPERIMENT = "shoppulse-delivery-delay"
 PARAMS = {"objective": "binary", "learning_rate": 0.05, "n_estimators": 300, "num_leaves": 15,
           "min_child_samples": 30, "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 0.8,
@@ -87,6 +89,26 @@ pdf = (feats.where(F.col("late").isNotNull()).toPandas()
        .assign(purchase_ts=lambda d: pd.to_datetime(d["purchase_ts"])))
 pdf = pdf[(pdf["purchase_ts"] >= pd.Timestamp(bulk_start)) & (pdf["purchase_ts"] <= cutoff)] \
     .sort_values("purchase_ts").reset_index(drop=True)
+
+
+def check_training_data(df, name):
+    """Fail clearly before fitting: too few rows, one class only, or too few late rows. Registers no model."""
+    n = len(df)
+    late = int(df["late"].astype(int).sum()) if n else 0
+    on_time = n - late
+    problems = []
+    if n < MIN_ROWS:
+        problems.append(f"rows {n} < {MIN_ROWS}")
+    if on_time < 1:
+        problems.append("no on-time rows (one class only)")
+    if late < MIN_LATE:
+        problems.append(f"late rows {late} < {MIN_LATE}")
+    if problems:
+        raise ValueError(f"insufficient training data: {name}: rows={n}, late={late}, on_time={on_time}; "
+                         + "; ".join(problems))
+
+
+check_training_data(pdf, "all stages")  # raises before the window is printed (empty frame has no min/max)
 print(f"training window {pdf['purchase_ts'].min():%Y-%m-%d} .. {pdf['purchase_ts'].max():%Y-%m-%d}: "
       f"{len(pdf)} delivered orders, late share {pdf['late'].mean():.3%}")
 
@@ -116,6 +138,8 @@ def top_shap(model, X, k=10):
 
 # CELL ********************
 
+for stage in STAGES:  # check every stage first, so a failing stage cannot leave a half-registered pair
+    check_training_data(pdf[pdf["carrier_known"].astype(bool)] if stage == "shipped" else pdf, stage)
 summary = {}
 client = MlflowClient()
 for stage, (model_name, cols, cats) in STAGES.items():
