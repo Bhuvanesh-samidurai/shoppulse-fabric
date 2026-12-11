@@ -23,9 +23,23 @@ Deploys only trigger when `fabric/**`, `infra/ci/**` or `deploy.yml` changed. Ot
 **The capacity must be running.** If `fabcapacity1` is paused, the deploy fails with a hint. Resume it and re-run the job.
 
 **ML in Dev (`ml-dev`, manual only).** Actions → `ml-dev` → Run workflow on `dev`. It runs under `sp-ci-dev` in `shoppulse-data-dev` and does these steps:
-1. Features and training (`train` input, needed once and after any model change). The training registers the models in Dev.
-2. `pl_ml_scoring` twice.
-3. `tests/integration/test_ml_outputs.py`.
+1. Optional Silver and Gold loads (`load` input, after a Bronze backfill), then `tests/integration/test_layers.py` as evidence.
+2. Features and training (`train` input, needed once and after any model change). The training registers new model versions in Dev.
+3. `pl_ml_scoring` twice.
+4. `tests/integration/test_ml_outputs.py`.
+
+**ML items are pre-created by a user (#134).** A service principal cannot create ML experiments or models: Learn lists Create ML Experiment as user-only, and `mlflow.set_experiment` under `sp-ci-dev` failed with `PERMISSION_DENIED`. Bhuvanesh creates these six items once in each workspace where CI trains. They exist in `shoppulse-data-dev` (checked 2026-12-11); Test and Prod need them before their first training run. After that, CI only logs runs and registers versions:
+
+| Item | Type | Used by |
+|---|---|---|
+| `shoppulse-delivery-delay` | MLExperiment | `nb_ml_delivery_train` |
+| `shoppulse-demand-forecast` | MLExperiment | `nb_ml_demand_train` |
+| `shoppulse-reorder` | MLExperiment | `nb_ml_reorder_run` |
+| `delivery_delay_purchase` | MLModel | `nb_ml_delivery_train` (purchase stage) |
+| `delivery_delay_shipped` | MLModel | `nb_ml_delivery_train` (shipped stage) |
+| `demand_forecast` | MLModel | `nb_ml_demand_train` |
+
+The names must match the notebooks exactly. A renamed experiment or model in the code needs a new item created by hand first.
 
 It needs Gold loaded in Dev and takes up to about 3 h on F2. `run_notebooks.py --names` runs items in the given order and stops at the first failure. Add `--item-type DataPipeline` to run pipelines.
 
