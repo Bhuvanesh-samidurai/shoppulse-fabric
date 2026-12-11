@@ -21,7 +21,7 @@ Daily demand (units) per product category and warehouse for the next 28 days. It
 - Rolling-origin backtest, 3 folds, origins 28, 21 and 14 days before the last data day. A fold trains on rows whose target day is not after the origin and tests on the next days (28, 21 and 14 days; short folds because history is short). With the full history the offsets become 84, 56 and 28 days.
 - Baselines: seasonal naive (same weekday of the last full week) and flat level (28-day mean).
 
-## Metrics (MLflow experiment `shoppulse-demand-forecast`, workspace `shoppulse-feat-ds`)
+## Metrics (MLflow experiment `shoppulse-demand-forecast-v2`, workspace `shoppulse-feat-ds`)
 
 Run `3bec627f-015a-4098-b8b7-42c7711c50b9`, registered `demand_forecast/5`, champion `flat28`. Mean of 3 folds; weekly = 7-day totals per series, MAPE on buckets with demand.
 

@@ -29,7 +29,7 @@ from mlflow.tracking import MlflowClient
 from scipy.stats import poisson
 
 LONG_HISTORY_DAYS = 150
-EXPERIMENT = "shoppulse-demand-forecast"
+EXPERIMENT = "shoppulse-demand-forecast-v2"  # v2: the old name is stuck in Fabric (PERMISSION_DENIED, cannot be recreated)
 TARGET_MAPE = 0.20
 MIN_ROWS = 500  # minimum labelled rows overall and per fold's training set
 PARAMS = {"objective": "poisson", "learning_rate": 0.05, "n_estimators": 250, "num_leaves": 15,
