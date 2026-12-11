@@ -20,6 +20,10 @@
 # - Queries live in tests/ai/search_queries.yml (ids only for the labels, tests/ai/search_labels.yml); keep QUERIES in sync.
 
 SRC_WS = "shoppulse-data-dev"
+# Feat-only: review text (Bronze/Silver) never reaches Prod AI. parameter.yml swaps this to "prod" in the prod job.
+RUN_ENV = "feat"
+if RUN_ENV != "feat":
+    raise RuntimeError("nb_ai_review_* run in shoppulse-feat-ai on Dev data only; Prod AI reads Gold only")
 EMB_MODEL = "text-embedding-ada-002"  # Microsoft default today, pinned so a default change cannot silently alter results
 MAX_NEW = 400
 TOP_K = 10
