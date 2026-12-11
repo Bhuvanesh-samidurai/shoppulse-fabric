@@ -1,12 +1,16 @@
 name: ml-dev
 
 # Manual only (#134). Trains the DS models and fills lh_ml in shoppulse-data-dev under sp-ci-dev:
-#   features -> train (registers the models in Dev) -> pl_ml_scoring twice (idempotency) -> lh_ml integration tests.
+#   [Silver + Gold loads -> layer tests] -> features -> train (registers the models in Dev) -> pl_ml_scoring twice (idempotency) -> lh_ml integration tests.
 # Needs capacity fabcapacity1 running and Gold loaded in Dev. Never touches Test or Prod.
 
 on:
   workflow_dispatch:
     inputs:
+      load:
+        description: "Run the Silver and Gold loads first (after a Bronze backfill, #139)"
+        type: boolean
+        default: false
       train:
         description: "Run features + training first (needed once, or after a model change)"
         type: boolean
@@ -35,6 +39,17 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r infra/ci/requirements.txt pyodbc
+      - name: Silver and Gold loads (one at a time, idempotent)
+        if: inputs.load
+        run: >
+          python infra/ci/run_notebooks.py --workspace "$WS" --timeout-min 60
+          --names "nb_silver_ref,nb_silver_master,nb_silver_orders,nb_silver_events,nb_silver_review,nb_gold_load_dims,nb_gold_load_facts"
+      - name: Layer integration tests (evidence; does not block training)
+        if: inputs.load
+        continue-on-error: true
+        env:
+          SHOPPULSE_IT_WORKSPACE: shoppulse-data-dev
+        run: python -m pytest tests/integration/test_layers.py -v
       - name: Features and training (one at a time)
         if: inputs.train
         run: >
