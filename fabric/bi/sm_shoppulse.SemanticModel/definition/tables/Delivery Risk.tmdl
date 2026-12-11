@@ -1,0 +1,72 @@
+/// Late-delivery risk per open order (gold.pred_delivery_delay, owner DS). Reached through Delivery, so the Customer region filter (RLS) applies.
+table 'Delivery Risk'
+
+	/// Same value as Delivery[Delivery Key]
+	column 'Delivery Key'
+		dataType: int64
+		formatString: 0
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: delivery_key
+
+	column 'Order ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_id
+
+	/// purchase = scored when the order was placed; shipped = scored after handover to the carrier (more reliable)
+	column 'Scoring Stage'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: scoring_stage
+
+	/// 0 to 1. Use the band and the ranking, not the exact value: not calibrated on this short history
+	column 'Late Probability'
+		dataType: double
+		formatString: 0.0%
+		summarizeBy: none
+		sourceColumn: late_probability
+
+	/// low | medium | high (top 5% = high, next 15% = medium)
+	column 'Risk Band'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: risk_band
+
+	/// Model feature with the largest contribution to this order's score
+	column 'Top Factor'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: top_factor
+
+	column 'Model Version'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: model_version
+
+	column 'Scored At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		summarizeBy: none
+		sourceColumn: scored_at
+
+	column 'Updated At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		isHidden
+		summarizeBy: none
+		sourceColumn: _updated_at
+
+	column 'Run ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: _run_id
+
+	partition 'Delivery Risk' = entity
+		mode: directLake
+		source
+			entityName: pred_delivery_delay
+			schemaName: dbo
+			expressionSource: 'DirectLake - Gold'

@@ -26,6 +26,9 @@ pytestmark = pytest.mark.skipif(not DAX_WS, reason="set SHOPPULSE_DAX_WORKSPACE 
 FAB, PBI = "https://api.fabric.microsoft.com/v1", "https://api.powerbi.com/v1.0/myorg"
 TOLERANCE = 0.0001
 
+_OPEN_RISK = ("SELECT COUNT(*) FROM dbo.pred_delivery_delay p JOIN dbo.fact_delivery d ON d.delivery_key = p.delivery_key "
+              "WHERE d.delivery_status IN ('open', 'picked', 'packed', 'shipped')")
+
 # (name, DAX expression, T-SQL returning one number on lh_gold)
 CASES = [
     ("GMV Gross", "[GMV Gross]", "SELECT SUM(gross_amount) FROM dbo.fact_order_line"),
@@ -51,6 +54,27 @@ CASES = [
      "SELECT AVG(CASE WHEN sentiment_label = 'negative' THEN 1.0 ELSE 0 END) FROM dbo.fact_review WHERE sentiment_label IS NOT NULL"),
     ("GMV Gross BY", "CALCULATE([GMV Gross], Customer[Region Code] = \"BY\")",
      "SELECT SUM(f.gross_amount) FROM dbo.fact_order_line f JOIN dbo.dim_customer c ON c.customer_key = f.customer_key WHERE c.region_code = 'BY'"),
+    # Data science outputs (#97). Empty tables give None on both sides, which passes.
+    ("Open Orders Scored", "[Open Orders Scored]", _OPEN_RISK),
+    ("High-Risk Open Orders", "[High-Risk Open Orders]", _OPEN_RISK + " AND p.risk_band = 'high'"),
+    ("Medium-Risk Open Orders", "[Medium-Risk Open Orders]", _OPEN_RISK + " AND p.risk_band = 'medium'"),
+    ("Avg Late Probability", "[Avg Late Probability]", _OPEN_RISK.replace("COUNT(*)", "AVG(p.late_probability)")),
+    ("Forecast Units", "[Forecast Units]", "SELECT SUM(final_qty) FROM dbo.pred_demand_forecast"),
+    ("Model Forecast Units", "[Model Forecast Units]", "SELECT SUM(forecast_qty) FROM dbo.pred_demand_forecast"),
+    ("Actual Units Last 28 Days", "[Actual Units Last 28 Days]",
+     ("SELECT COUNT(*) FROM dbo.fact_order_line f JOIN dbo.dim_product p ON p.product_key = f.product_key "
+      "WHERE p.category_en IN (SELECT category_en FROM dbo.pred_demand_forecast) "
+      "AND f.order_date_key > (SELECT CAST(CONVERT(char(8), DATEADD(day, -28, CAST(CAST(MAX(order_date_key) AS char(8)) AS date)), 112) AS int) "
+      "FROM dbo.fact_order_line)")),
+    ("Products To Reorder", "[Products To Reorder]", "SELECT COUNT(*) FROM dbo.rec_reorder WHERE recommended_qty > 0"),
+    ("Units To Order", "[Units To Order]", "SELECT SUM(recommended_qty) FROM dbo.rec_reorder"),
+    ("Expected Late % Recommended", "[Expected Late % Recommended]",
+     "SELECT AVG(expected_late_rate) FROM dbo.rec_carrier WHERE is_recommended = 1"),
+    ("Expected Late % Current Mix", "[Expected Late % Current Mix]",
+     "SELECT SUM(expected_late_rate * current_share) / SUM(current_share) FROM dbo.rec_carrier"),
+    ("Parcels Observed", "[Parcels Observed]", "SELECT SUM(deliveries_observed) FROM dbo.rec_carrier"),
+    ("Expected Late % Recommended BY", "CALCULATE([Expected Late % Recommended], Geography[Region Code] = \"BY\")",
+     "SELECT AVG(expected_late_rate) FROM dbo.rec_carrier WHERE region_code = 'BY' AND is_recommended = 1"),
 ]
 
 
