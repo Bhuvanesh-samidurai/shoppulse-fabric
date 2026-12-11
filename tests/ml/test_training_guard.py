@@ -16,7 +16,7 @@ def _load(nb, consts):
             if (isinstance(n, ast.FunctionDef) and n.name == "check_training_data")
             or (isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in consts)]
     ns = {"pd": pd}
-    exec(compile(ast.Module(body=keep, type_ignores=[]), nb, "exec"), ns)
+    exec(compile(ast.Module(body=keep, type_ignores=[]), nb, "exec"), ns)  # noqa: S102 - our own notebook source
     return ns["check_training_data"]
 
 
