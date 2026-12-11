@@ -64,8 +64,53 @@ Every page has the same synced filters: Date range (`Date[Date]`), Warehouse, Ca
 | Fulfilment and warehouse | KPI card (Avg Pick-to-Ship Hours, OTIF %, In-Full %, Stock On Hand, Stock Coverage Days); orders by delivery status; OTIF %, stock coverage days and pick-to-ship hours by warehouse |
 | Carrier performance | Azure map by Bundesland (avg lat/lon, size = Orders Delivered, tooltip On-Time % and Avg Days Late); matrix On-Time % Bundesland x carrier; On-Time % and Avg Days Late by carrier |
 | Customer voice | KPI card (Reviews, Avg Review Score, Avg Sentiment, Negative Review %); sentiment by day; reviews by topic; score distribution; sentiment labels (no free text) |
+| Forecast and risk (#97) | Warehouse filter and a data-limits note; 1. KPI card (open orders scored, high and medium risk, average late chance) with a list of the open orders most likely to be late and a bar chart by risk band; 2. KPI card (forecast units, per day, units sold in the last 28 days, change) with a line chart of units sold and forecast by day and a table by category and warehouse; 3. reorder KPI card and reorder list, carrier map by Bundesland and a table of the recommended carrier per Bundesland |
 
-Forecast and write-back pages follow in Phases 8 and 9.
+Write-back pages follow in Phase 9.
+
+## Forecast and risk (#97)
+
+Four DS tables, read from Gold (`lh_gold` shortcuts to `lh_ml`): `Delivery Risk` (`pred_delivery_delay`), `Demand Forecast` (`pred_demand_forecast`), `Reorder Recommendation` (`rec_reorder`), `Carrier Recommendation` (`rec_carrier`). Foreign keys are hidden.
+
+- **Relationships (single direction):** `Delivery Risk` to `Delivery` (one row per order); `Demand Forecast` to `Date` and `Warehouse`; `Reorder Recommendation` to `Warehouse`, `Product` (current version) and `Date`; `Carrier Recommendation` to `Carrier`. `Delivery Risk` has no warehouse, carrier or region of its own: it follows `Delivery`, so every filter on `Delivery` also filters it.
+- **Category:** `Demand Forecast[Category EN]` is a text column. `Actual Units` and `Actual Units Last 28 Days` copy it onto `Product[Category EN]` with `TREATAS`, so units sold and forecast are compared for the same categories.
+- **Bundesland:** `Carrier Recommendation[Region Code]` is not unique in `Geography` (postcode grain), so there is no relationship. The carrier measures link it with `TREATAS` on `Geography[Region Code]`.
+- **Open order** means status open, picked, packed or shipped. `pred_delivery_delay` keeps the last score of delivered orders too, so the measures and the list leave them out.
+
+| Folder | Measure | Definition | Format |
+|---|---|---|---|
+| Late-delivery risk | Open Orders Scored | Orders scored for late delivery that are not delivered yet | `#,0` |
+| Late-delivery risk | High-Risk Open Orders | Open orders in the top 5% of risk | `#,0` |
+| Late-delivery risk | Medium-Risk Open Orders | Open orders in the next 15% of risk | `#,0` |
+| Late-delivery risk | Avg Late Probability | Average model chance of arriving late over the open orders scored; a relative signal | `0.0%` |
+| Late-delivery risk | Late Probability | Chance of being late for one order (list use) | `0.0%` |
+| Late-delivery risk | Main Risk Factor | Main reason for the score, in plain words | text |
+| Demand forecast | Forecast Units | Units forecast for the next 28 days, planner overrides included | `#,0` |
+| Demand forecast | Model Forecast Units | Same without overrides | `#,0` |
+| Demand forecast | Forecast Units Per Day | Forecast units per day | `#,0` |
+| Demand forecast | Actual Units | Units sold per day, for the categories in the forecast | `#,0` |
+| Demand forecast | Actual Units Last 28 Days | Units sold in the 28 days up to the last order day | `#,0` |
+| Demand forecast | Forecast vs Last 28 Days % | Forecast for the next 28 days against units sold in the last 28 days | `+0.0%` |
+| Recommendations | Products To Reorder | Warehouse and product combinations with a recommended quantity above 0 | `#,0` |
+| Recommendations | Units To Order | Units to order | `#,0` |
+| Recommendations | Recommended Carrier | Carrier ranked first for the Bundesland | text |
+| Recommendations | Expected Late % Recommended | Expected share of late parcels with the recommended carrier | `0.0%` |
+| Recommendations | Expected Late % Current Mix | Expected share of late parcels with today's carrier mix | `0.0%` |
+| Recommendations | Parcels Observed | Parcels behind the carrier ranking | `#,0` |
+
+**Security on this page**
+
+- **Late-delivery risk** follows `Delivery`, so the `Region` roles filter it through `Customer[Region Code]`.
+- **Carrier recommendation:** each `Region <code>` role also filters `Carrier Recommendation[Region Code]`, so a regional manager sees the recommendation for their Bundesland only.
+- **Forecast and reorder are not filtered.** They are per warehouse and category and hold no customer, like stock. A regional manager sees the whole warehouse plan.
+
+**Data limits** (also written on the page; details in `docs/model-cards/` and `docs/insights/phase8-summary.md`)
+
+- About 7 weeks of orders. Risk bands are a rough first look; do not read the exact percentage.
+- The forecast is the average of the last 28 days: about 29% off on daily totals, more for one category in one warehouse. Use totals and big categories.
+- Reorder levels assume a 2-day supplier lead time.
+- Carriers are assigned at random in the simulated data and there is no price data, so the recommendation is probably chance.
+- Only the warehouse filter applies on this page. The date range and carrier filters do not: the forecast is in the future and the carrier ranking is per Bundesland.
 
 ## Real-Time Dashboard (#75)
 

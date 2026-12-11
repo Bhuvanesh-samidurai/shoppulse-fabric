@@ -153,6 +153,126 @@ table _Measures
 		formatString: 0.0%
 		displayFolder: Customer voice
 
+	/// Orders scored for late-delivery risk that are not delivered yet (status open, picked, packed or shipped)
+	measure 'Open Orders Scored' = CALCULATE(COUNTROWS('Delivery Risk'), Delivery[Delivery Status] IN {"open", "picked", "packed", "shipped"})
+		formatString: #,0
+		displayFolder: Late-delivery risk
+
+	/// Open orders in the top 5% of risk: act first (ship faster, tell the customer)
+	measure 'High-Risk Open Orders' = CALCULATE([Open Orders Scored], 'Delivery Risk'[Risk Band] = "high")
+		formatString: #,0
+		displayFolder: Late-delivery risk
+
+	/// Open orders in the next 15% of risk
+	measure 'Medium-Risk Open Orders' = CALCULATE([Open Orders Scored], 'Delivery Risk'[Risk Band] = "medium")
+		formatString: #,0
+		displayFolder: Late-delivery risk
+
+	/// Average model chance of arriving late over the open orders scored. A relative signal, not a calibrated probability
+	measure 'Avg Late Probability' = CALCULATE(AVERAGE('Delivery Risk'[Late Probability]), Delivery[Delivery Status] IN {"open", "picked", "packed", "shipped"})
+		formatString: 0.0%
+		displayFolder: Late-delivery risk
+
+	/// Chance of arriving late for one order (use in a list; blank for a group of orders)
+	measure 'Late Probability' = IF(HASONEVALUE('Delivery Risk'[Delivery Key]), AVERAGE('Delivery Risk'[Late Probability]))
+		formatString: 0.0%
+		displayFolder: Late-delivery risk
+
+	/// Main reason for the score, in plain words (blank for a group of orders)
+	measure 'Main Risk Factor' = ```
+			VAR f = SELECTEDVALUE('Delivery Risk'[Top Factor])
+			RETURN IF(ISBLANK(f), BLANK(), SWITCH(f,
+				"promised_days", "Short promised delivery window",
+				"handling_hours", "Long wait before handover",
+				"pick_to_ship_hours", "Slow pick to ship",
+				"category_en", "Product category",
+				"freight", "High freight cost",
+				"wh_orders_48h", "Busy warehouse (orders in 48 h)",
+				"seller_prior_n", "Seller history",
+				SUBSTITUTE(f, "_", " ")))
+			```
+		displayFolder: Late-delivery risk
+
+	/// Planned units for the 28 days after the last data day, planner overrides included
+	measure 'Forecast Units' = SUM('Demand Forecast'[Final Qty])
+		formatString: #,0
+		displayFolder: Demand forecast
+
+	/// Model forecast without planner overrides, units
+	measure 'Model Forecast Units' = SUM('Demand Forecast'[Forecast Qty])
+		formatString: #,0
+		displayFolder: Demand forecast
+
+	/// Forecast units per day
+	measure 'Forecast Units Per Day' = DIVIDE([Forecast Units], DISTINCTCOUNT('Demand Forecast'[Forecast Date Key]))
+		formatString: #,0
+		displayFolder: Demand forecast
+
+	/// Units sold per day (order date), for the categories in the forecast. Plot with Forecast Units on a date axis
+	measure 'Actual Units' = ```
+			VAR cats = CALCULATETABLE(VALUES('Demand Forecast'[Category EN]), REMOVEFILTERS('Date'))
+			RETURN CALCULATE([Order Lines], TREATAS(cats, Product[Category EN]))
+			```
+		formatString: #,0
+		displayFolder: Demand forecast
+
+	/// Units sold in the 28 days up to the last order day in the data, for the categories in the forecast
+	measure 'Actual Units Last 28 Days' = ```
+			VAR lastKey = CALCULATE(MAX('Order Line'[Order Date Key]), REMOVEFILTERS())
+			VAR endDate = CALCULATE(MAX('Date'[Date]), REMOVEFILTERS('Date'), 'Date'[Date Key] = lastKey)
+			VAR cats = CALCULATETABLE(VALUES('Demand Forecast'[Category EN]), REMOVEFILTERS('Date'))
+			RETURN CALCULATE([Order Lines], REMOVEFILTERS('Date'), 'Date'[Date] > endDate - 28, 'Date'[Date] <= endDate, TREATAS(cats, Product[Category EN]))
+			```
+		formatString: #,0
+		displayFolder: Demand forecast
+
+	/// Forecast for the next 28 days against units sold in the last 28 days
+	measure 'Forecast vs Last 28 Days %' = DIVIDE([Forecast Units] - [Actual Units Last 28 Days], [Actual Units Last 28 Days])
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Demand forecast
+
+	/// Warehouse and product combinations where the recommendation is to order now (recommended quantity above 0)
+	measure 'Products To Reorder' = CALCULATE(COUNTROWS('Reorder Recommendation'), 'Reorder Recommendation'[Recommended Qty] > 0)
+		formatString: #,0
+		displayFolder: Recommendations
+
+	/// Units to order across the recommendations
+	measure 'Units To Order' = SUM('Reorder Recommendation'[Recommended Qty])
+		formatString: #,0
+		displayFolder: Recommendations
+
+	/// Carrier ranked first for the Bundesland (blank for more than one Bundesland)
+	measure 'Recommended Carrier' = ```
+			VAR rc = VALUES(Geography[Region Code])
+			VAR k = CALCULATE(MAX('Carrier Recommendation'[Carrier Key]), TREATAS(rc, 'Carrier Recommendation'[Region Code]), 'Carrier Recommendation'[Is Recommended] = TRUE())
+			RETURN IF(HASONEVALUE(Geography[Region Code]) && NOT ISBLANK(k), CALCULATE(MAX(Carrier[Carrier Name]), REMOVEFILTERS(Carrier), Carrier[Carrier Key] = k))
+			```
+		displayFolder: Recommendations
+
+	/// Expected share of late parcels with the recommended carrier
+	measure 'Expected Late % Recommended' = ```
+			VAR rc = VALUES(Geography[Region Code])
+			RETURN CALCULATE(AVERAGE('Carrier Recommendation'[Expected Late Rate]), TREATAS(rc, 'Carrier Recommendation'[Region Code]), 'Carrier Recommendation'[Is Recommended] = TRUE())
+			```
+		formatString: 0.0%
+		displayFolder: Recommendations
+
+	/// Expected share of late parcels with today's carrier mix (each carrier's rate weighted by its share of parcels)
+	measure 'Expected Late % Current Mix' = ```
+			VAR rc = VALUES(Geography[Region Code])
+			RETURN CALCULATE(DIVIDE(SUMX('Carrier Recommendation', 'Carrier Recommendation'[Expected Late Rate] * 'Carrier Recommendation'[Current Share]), SUM('Carrier Recommendation'[Current Share])), TREATAS(rc, 'Carrier Recommendation'[Region Code]))
+			```
+		formatString: 0.0%
+		displayFolder: Recommendations
+
+	/// Parcels behind the carrier ranking, all carriers
+	measure 'Parcels Observed' = ```
+			VAR rc = VALUES(Geography[Region Code])
+			RETURN CALCULATE(SUM('Carrier Recommendation'[Deliveries Observed]), TREATAS(rc, 'Carrier Recommendation'[Region Code]))
+			```
+		formatString: #,0
+		displayFolder: Recommendations
+
 	column Dummy
 		dataType: string
 		isHidden

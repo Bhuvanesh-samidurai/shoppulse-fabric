@@ -30,6 +30,7 @@
 # Overwrites lh_ml.rec_reorder. Run after nb_ml_demand_score. Gold source: lh_gold of this workspace; only in
 # shoppulse-feat-* workspaces (no Gold data) it falls back to shoppulse-data-test, anywhere else it raises.
 import datetime as dt
+import hashlib
 import json
 import traceback
 import uuid
@@ -104,17 +105,23 @@ mlflow.set_experiment("shoppulse-reorder")
 
 # CELL ********************
 
-dimp = gold("dim_product").select("product_key", "product_id", "category_en", "is_current").toPandas()
+# Every frame is sorted on its keys in Spark: toPandas() order is not stable between runs, and the seeded
+# lead-time matrix is indexed by row position (issue #133).
+dimp = (gold("dim_product").select("product_key", "product_id", "category_en", "is_current")
+        .orderBy("product_id", "product_key").toPandas())
 cur = dimp[dimp["is_current"].astype(bool)].drop_duplicates("product_id")[["product_id", "product_key", "category_en"]]
-dimw = gold("dim_warehouse").where(F.col("warehouse_key") > 0).select("warehouse_key", "warehouse_code").toPandas()
+dimw = (gold("dim_warehouse").where(F.col("warehouse_key") > 0).select("warehouse_key", "warehouse_code")
+        .orderBy("warehouse_key").toPandas())
 
 snap = (gold("fact_stock_snapshot").where(F.col("snapshot_date_key") > 0)
-        .select("snapshot_date_key", "warehouse_key", "product_key", "on_hand_qty").toPandas()
+        .select("snapshot_date_key", "warehouse_key", "product_key", "on_hand_qty")
+        .orderBy("snapshot_date_key", "warehouse_key", "product_key", "on_hand_qty").toPandas()
         .merge(dimp[["product_key", "product_id"]], on="product_key").merge(cur[["product_id", "category_en"]], on="product_id"))
 snap["date"] = pd.to_datetime(snap["snapshot_date_key"].astype(str), format="%Y%m%d")
 
 dem = (gold("fact_order_line").where(F.col("order_date_key") > 0)
-       .select("order_date_key", "warehouse_key", "product_key", "quantity").toPandas()
+       .select("order_date_key", "warehouse_key", "product_key", "quantity")
+       .orderBy("order_date_key", "warehouse_key", "product_key", "quantity").toPandas()
        .merge(dimp[["product_key", "product_id"]], on="product_key").merge(cur[["product_id", "category_en"]], on="product_id"))
 dem["date"] = pd.to_datetime(dem["order_date_key"].astype(str), format="%Y%m%d")
 dem = dem.groupby(["date", "warehouse_key", "category_en", "product_id"], as_index=False)["quantity"].sum() \
@@ -130,9 +137,11 @@ print(f"demand window {start:%Y-%m-%d} .. {end:%Y-%m-%d}, {int(dem['units'].sum(
 
 def balances(upto):
     """On-hand per warehouse x product on the last snapshot day <= upto (carried forward)."""
-    s = snap[snap["date"] <= upto].sort_values("date")
-    return s.groupby(["warehouse_key", "product_id"]).agg(on_hand=("on_hand_qty", "last"),
-                                                        category_en=("category_en", "last")).reset_index()
+    # stable sort with full tie-break: several rows per pair and day must not pick a different "last" per run
+    s = snap[snap["date"] <= upto].sort_values(["date", "product_key", "on_hand_qty"], kind="stable")
+    return (s.groupby(["warehouse_key", "product_id"]).agg(on_hand=("on_hand_qty", "last"),
+                                                         category_en=("category_en", "last"))
+            .reset_index().sort_values(["warehouse_key", "product_id"]).reset_index(drop=True))
 
 
 def dispersion(upto):
@@ -295,7 +304,9 @@ pol_path = f"{bronze_root}/Tables/dbo/wb_reorder_policy"
 if DeltaTable.isDeltaTable(spark, pol_path):
     pol = (spark.read.format("delta").load(pol_path).where(F.col("valid_to") > F.current_timestamp())
            .select("warehouse_code", F.col("material_id").alias("product_id"), F.col("reorder_point").alias("p_rop"),
-                   F.col("safety_stock").alias("p_ss"), F.col("max_stock").alias("p_max")).toPandas())
+                   F.col("safety_stock").alias("p_ss"), F.col("max_stock").alias("p_max"), "valid_from")
+           .orderBy("warehouse_code", "product_id", F.col("valid_from").desc()).toPandas()
+           .drop_duplicates(["warehouse_code", "product_id"]).drop(columns="valid_from"))  # newest policy row wins
 else:
     pol = pd.DataFrame(columns=["warehouse_code", "product_id", "p_rop", "p_ss", "p_max"])
 print("current wb_reorder_policy rows:", len(pol))
@@ -305,7 +316,7 @@ p.loc[has, ["reorder_point", "safety_stock", "max_stock"]] = p.loc[has, ["p_rop"
 p.loc[has, "policy_source"] = "wb_reorder_policy"
 p["on_hand"] = p["on_hand"].clip(lower=0)
 p["recommended_qty"] = np.where(p["on_hand"] <= p["reorder_point"], np.maximum(p["max_stock"] - p["on_hand"], 0), 0)
-p = p.merge(cur[["product_id", "product_key"]], on="product_id")
+p = p.merge(cur[["product_id", "product_key"]], on="product_id").sort_values(["warehouse_key", "product_id"]).reset_index(drop=True)
 
 out = pd.DataFrame({
     "warehouse_key": p["warehouse_key"].astype("int64"), "product_id": p["product_id"],
@@ -326,7 +337,12 @@ n_policy = chk.where(F.col("policy_source") == "wb_reorder_policy").count()
 print(f"{run_id}: {chk.count()} rows, to order {chk.where('recommended_qty > 0').count()}, "
       f"from wb_reorder_policy {n_policy}, service level {chosen}")
 
-summary = {"sim_run_id": sim_run, "holdout": [str((origin + pd.Timedelta(days=1)).date()), str(end.date())],
+content_hash = hashlib.sha256(  # reproducibility check (#133): table content without the per-run columns
+    chk.drop("scored_at", "_updated_at", "_run_id").orderBy("warehouse_key", "product_id").toPandas()
+    .to_csv(index=False).encode()).hexdigest()
+print("rec_reorder content hash (no scored_at/_updated_at/_run_id):", content_hash)
+
+summary = {"content_hash": content_hash, "sim_run_id": sim_run, "holdout": [str((origin + pd.Timedelta(days=1)).date()), str(end.date())],
            "phi": phi0, "pairs": len(pairs0), "chosen_service_level": chosen, "simulation": sim, "win_share": wins,
            "lead_draws": SEEDS, "rows": chk.count(), "distinct_keys": chk.select("warehouse_key", "product_id").distinct().count(),
            "runs_in_table": chk.select("_run_id").distinct().count(), "to_order": chk.where("recommended_qty > 0").count(),
