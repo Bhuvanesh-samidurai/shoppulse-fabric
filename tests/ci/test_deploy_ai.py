@@ -8,7 +8,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra" / "ci"))
-from deploy import AGENTS, dry_run_plan, parts_for, unpublishes, workspace_for  # noqa: E402
+from deploy import AGENTS, dry_run_plan, parts_for, unpublishes, workspace_for
 
 AI = ROOT / "fabric" / "ai"
 PARAMS = yaml.safe_load((AI / "parameter.yml").read_text())["find_replace"]
