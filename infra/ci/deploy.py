@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import os
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -33,6 +34,14 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PARTS = ("data", "bi", "ai")
 AGENTS = ("mgr", "de1", "de2", "bi", "ds", "ai")
+
+# ML items created by hand (a service principal cannot create them, docs/cicd.md). They are not in the repo, so the
+# orphan clean-up would delete them (#153). fabric-cicd applies the regex with re.match, so anchor both ends.
+KEEP_ITEMS = (
+    "shoppulse-delivery-delay", "shoppulse-demand-forecast", "shoppulse-reorder",   # MLExperiment
+    "delivery_delay_purchase", "delivery_delay_shipped", "demand_forecast",          # MLModel
+)
+KEEP_REGEX = "^(" + "|".join(re.escape(n) for n in KEEP_ITEMS) + ")$"
 
 
 def parts_for(env: str, agent: str | None) -> tuple[str, ...]:
@@ -219,7 +228,7 @@ def main() -> int:
                 )
                 publish_all_items(ws)
                 if unpublishes(args.env, part):
-                    unpublish_all_orphan_items(ws)
+                    unpublish_all_orphan_items(ws, item_name_exclude_regex=KEEP_REGEX)
                 if part in refresh_parts((part,)) and not args.no_refresh:
                     refresh_semantic_models(ws.workspace_id, cred)
         except Exception as exc:
