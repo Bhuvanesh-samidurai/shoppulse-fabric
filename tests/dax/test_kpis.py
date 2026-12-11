@@ -82,7 +82,7 @@ def dax():
     def run(expr):
         r = subprocess.run([ps, "-NoProfile", "-NonInteractive", "-File", str(HERE / "xmla_query.ps1"),
                             "-Workspace", DAX_WS, "-Model", "sm_shoppulse", "-Expression", expr],
-                           env=env, capture_output=True, text=True, timeout=180)
+                           check=False, env=env, capture_output=True, text=True, timeout=180)
         assert r.returncode == 0, f"XMLA query failed: {r.stderr.strip()[:400]}"
         out = r.stdout.strip()
         return None if out == "null" else out

@@ -43,7 +43,7 @@ def query():
                "-Workspace", DAX_WS, "-Model", "sm_shoppulse", "-Query", dax]
         if role:
             cmd += ["-Role", role]
-        r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=180)
+        r = subprocess.run(cmd, check=False, env=env, capture_output=True, text=True, timeout=180)
         assert r.returncode == 0, f"XMLA query failed (role {role}): {r.stderr.strip()[:400]}"
         rows = json.loads(r.stdout)
         out = {}
