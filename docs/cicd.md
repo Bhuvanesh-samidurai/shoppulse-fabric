@@ -14,9 +14,13 @@
 **`fabric/ai` (#104).** There is no Dev or Test target. It goes to `shoppulse-feat-ai` (by the AI agent) and to `shoppulse-ai-prod` (prod job only). `fabric/ai/parameter.yml` swaps Dev Gold for Prod Gold in prod: `SRC_WS` in the notebooks, and the data agent's `lh_gold` workspace and item IDs. In feat it keeps Dev Gold. Prod never unpublishes in `shoppulse-ai-prod`, because `lh_ai` and the Activator are built there by hand. `deploy.py --dry-run` prints the plan offline: workspace, items and swaps.
 
 **Every deploy runs these steps:**
-1. `deploy.py`: fabric-cicd publishes `fabric/data` and `fabric/bi`.
+1. `deploy.py --no-refresh`: fabric-cicd publishes `fabric/data` and `fabric/bi` (and `fabric/ai` in Prod).
 2. `run_notebooks.py "nb_ddl_*"`: DE2's idempotent DDL notebooks, one at a time.
 3. `run_notebooks.py nb_ops_smoke`: the smoke test.
+4. `deploy.py --refresh-only`: Direct Lake refresh of `sm_shoppulse`. It runs after DDL because the model reads tables and shortcuts that DDL creates (`lh_ml`, `pred_*`, `rec_*`). The Test deploy of release #149 failed when the refresh ran first (#150).
+5. Test only: `tests/integration` against `shoppulse-data-test`, the gate for Prod.
+
+Feature deploys (`--env feat`) still refresh right after publishing. Run the DDL notebooks first if your model reads new tables.
 
 Deploys only trigger when `fabric/**`, `infra/ci/**` or `deploy.yml` changed. Otherwise use **Run workflow** (`workflow_dispatch`).
 
