@@ -6,7 +6,9 @@
 param(
     [Parameter(Mandatory)][string]$Workspace,
     [Parameter(Mandatory)][string]$Model,
-    [Parameter(Mandatory)][string]$Expression
+    [string]$Expression,   # one value: EVALUATE ROW("v", <expression>)
+    [string]$Query,        # or a full DAX query; rows are printed as JSON
+    [string]$Role          # run the query under this RLS role (the connection's Roles property)
 )
 $ErrorActionPreference = "Stop"
 
@@ -28,13 +30,22 @@ Add-Type -Path $dll
 
 $cs = "Data Source=powerbi://api.powerbi.com/v1.0/myorg/$Workspace;Initial Catalog=$Model;" +
       "User ID=app:$($env:AZURE_CLIENT_ID)@$($env:AZURE_TENANT_ID);Password=$($env:AZURE_CLIENT_SECRET)"
+if ($Role) { $cs += ";Roles=$Role" }
 $conn = New-Object Microsoft.AnalysisServices.AdomdClient.AdomdConnection($cs)
 $conn.Open()
 try {
     $cmd = $conn.CreateCommand()
-    $cmd.CommandText = "EVALUATE ROW(""v"", $Expression)"
+    $cmd.CommandText = if ($Query) { $Query } else { "EVALUATE ROW(""v"", $Expression)" }
     $reader = $cmd.ExecuteReader()
-    if ($reader.Read()) {
+    if ($Query) {
+        $rows = @()
+        while ($reader.Read()) {
+            $o = [ordered]@{}
+            for ($i = 0; $i -lt $reader.FieldCount; $i++) { $o[$reader.GetName($i)] = $reader.GetValue($i) }
+            $rows += [pscustomobject]$o
+        }
+        ConvertTo-Json -InputObject @($rows) -Compress
+    } elseif ($reader.Read()) {
         $v = $reader.GetValue(0)
         if ($null -eq $v) { "null" } else { [string]::Format([cultureinfo]::InvariantCulture, "{0}", $v) }
     } else { "null" }
