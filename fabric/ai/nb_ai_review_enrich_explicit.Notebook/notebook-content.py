@@ -21,6 +21,10 @@
 # - comment_de may contain PII: it stays in lh_ai, never leaves the AI workspace.
 
 SRC_WS = "shoppulse-data-dev"
+# Feat-only: review text (Bronze/Silver) never reaches Prod AI. parameter.yml swaps this to "prod" in the prod job.
+RUN_ENV = "feat"
+if RUN_ENV != "feat":
+    raise RuntimeError("nb_ai_review_* run in shoppulse-feat-ai on Dev data only; Prod AI reads Gold only")
 MAX_NEW = 300
 MODEL = "gpt-5-mini"  # Fabric-hosted Azure OpenAI deployment; Microsoft default today, pinned so a default change cannot silently alter results
 TOPICS = ["delivery", "product_quality", "wrong_item", "packaging", "price", "service", "other"]

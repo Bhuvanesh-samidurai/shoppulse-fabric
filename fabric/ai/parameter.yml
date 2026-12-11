@@ -8,6 +8,12 @@ find_replace:
     replace_value:
       prod: 'SRC_WS = "shoppulse-data-prod"'
     item_type: "Notebook"
+  # Review notebooks (nb_ai_review_*) are feat-only: in prod the guard flips and the notebook raises before any read.
+  # Decision (Bhuvanesh): Prod AI reads Gold only; no Bronze/Silver review text in Prod; prod runs stay unscheduled.
+  - find_value: 'RUN_ENV = "feat"'
+    replace_value:
+      prod: 'RUN_ENV = "prod"'
+    item_type: "Notebook"
   # Data agent Ask ShopPulse (da_shoppulse): its lh_gold data source.
   - find_value: "17e02724-7af2-4e0e-8cb3-1dde9b78afe5"   # workspace shoppulse-data-dev
     replace_value:
