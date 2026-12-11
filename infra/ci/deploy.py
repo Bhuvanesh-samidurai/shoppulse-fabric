@@ -1,4 +1,4 @@
-"""Deploy fabric/data and fabric/bi to a ShopPulse environment with fabric-cicd.
+"""Deploy fabric/data, fabric/bi and fabric/ai to a ShopPulse environment with fabric-cicd.
 
 Used by CI (dev / test / prod, credentials from AZURE_* env vars) and by agents
 for their own feature workspace (credentials from their secrets file):
@@ -7,7 +7,10 @@ for their own feature workspace (credentials from their secrets file):
     python infra/ci/deploy.py --env feat --agent de1 --secrets-file infra/secrets/sp-agent-de1.env
 
 Rules (SPEC §4):
-- feat: both parts go to shoppulse-feat-<agent>; nothing is unpublished.
+- feat: data and bi go to shoppulse-feat-<agent>; for --agent ai only fabric/ai goes to
+  shoppulse-feat-ai. Nothing is unpublished.
+- ai (#104): no Dev/Test target; prod deploys fabric/ai to shoppulse-ai-prod and never unpublishes there.
+- --dry-run prints the plan (workspace, items, parameter.yml swaps) without credentials.
 - dev/test/prod: data -> shoppulse-data-<env>, bi -> shoppulse-bi-<env>; items no longer
   in the repo are unpublished, except data items (lakehouse, SQL DB, eventhouse,
   KQL DB, warehouse), which fabric-cicd never deletes unless a feature flag is set.
@@ -25,14 +28,63 @@ import tempfile
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-PARTS = ("data", "bi")
-AGENTS = ("mgr", "de1", "de2", "bi", "ds")
+PARTS = ("data", "bi", "ai")
+AGENTS = ("mgr", "de1", "de2", "bi", "ds", "ai")
+
+
+def parts_for(env: str, agent: str | None) -> tuple[str, ...]:
+    """Which parts an environment receives (SPEC Phase 10, #104).
+
+    fabric/ai has no Dev or Test target: it goes to shoppulse-feat-ai (agent ai only) and to
+    shoppulse-ai-prod in the prod job. The AI agent's feature workspace gets fabric/ai only.
+    """
+    if env == "feat":
+        return ("ai",) if agent == "ai" else ("data", "bi")
+    if env == "prod":
+        return PARTS
+    return ("data", "bi")
 
 
 def workspace_for(env: str, part: str, agent: str | None) -> str:
     if env == "feat":
         return f"shoppulse-feat-{agent}"
     return f"shoppulse-{part}-{env}"
+
+
+def unpublishes(env: str, part: str) -> bool:
+    """Orphan clean-up: Dev/Test/Prod for data and bi. Never in feature workspaces, never for ai
+    (shoppulse-ai-prod also holds items built by hand, such as lh_ai and the Activator)."""
+    return env != "feat" and part != "ai"
+
+
+def dry_run_plan(env: str, part: str, agent: str | None, folder: pathlib.Path) -> list[str]:
+    """Offline plan: target workspace, items, and the parameter.yml swaps that apply to this env.
+
+    No credentials and no API calls; `$workspace...` tokens are shown as fabric-cicd will resolve them.
+    """
+    import yaml
+
+    lines = [f"[{part}] fabric/{part} -> {workspace_for(env, part, agent)} (environment '{env}')"]
+    items = sorted(p.parent.name for p in folder.rglob(".platform"))
+    lines += [f"  item  {name}" for name in items]
+    params = folder / "parameter.yml"
+    rules = (yaml.safe_load(params.read_text()) or {}).get("find_replace", []) if params.exists() else []
+    for r in rules:
+        target = (r.get("replace_value") or {}).get(env)
+        if target is None:
+            continue
+        suffix = "." + r["item_type"] if r.get("item_type") else ""
+        hits = [
+            f.relative_to(folder).as_posix()
+            for f in folder.rglob("*")
+            if f.is_file() and f.parent.name != "__pycache__"
+            and (not suffix or any(p.endswith(suffix) for p in f.relative_to(folder).parts))
+            and r["find_value"] in f.read_text(encoding="utf-8", errors="ignore")
+        ]
+        lines.append(f"  swap  {r['find_value']!r} -> {target!r} in {len(hits)} file(s)")
+        lines += [f"          {h}" for h in hits]
+    lines.append(f"  unpublish orphans: {'yes' if unpublishes(env, part) else 'no'}")
+    return lines
 
 
 def load_secrets(path: str | None) -> dict[str, str]:
@@ -90,9 +142,20 @@ def main() -> int:
     ap.add_argument("--agent", choices=AGENTS, help="required for --env feat")
     ap.add_argument("--part", choices=[*PARTS, "all"], default="all")
     ap.add_argument("--secrets-file", help="KEY=VALUE file with AZURE_* credentials")
+    ap.add_argument("--dry-run", action="store_true", help="print the plan offline; no credentials, no API calls")
     args = ap.parse_args()
     if args.env == "feat" and not args.agent:
         ap.error("--agent is required with --env feat")
+
+    parts = parts_for(args.env, args.agent)
+    if args.part != "all":
+        parts = tuple(p for p in parts if p == args.part)
+    if args.dry_run:
+        for part in parts:
+            folder = ROOT / "fabric" / part
+            print("\n".join(dry_run_plan(args.env, part, args.agent, folder)) if has_items(folder)
+                  else f"[{part}] no items in fabric/{part}, skipped")
+        return 0
 
     from azure.identity import ClientSecretCredential
     from fabric_cicd import (
@@ -108,7 +171,6 @@ def main() -> int:
     s = load_secrets(args.secrets_file)
     cred = ClientSecretCredential(s["AZURE_TENANT_ID"], s["AZURE_CLIENT_ID"], s["AZURE_CLIENT_SECRET"])
 
-    parts = PARTS if args.part == "all" else (args.part,)
     for part in parts:
         folder = ROOT / "fabric" / part
         ws_name = workspace_for(args.env, part, args.agent)
@@ -126,7 +188,7 @@ def main() -> int:
                     token_credential=cred,
                 )
                 publish_all_items(ws)
-                if args.env != "feat":
+                if unpublishes(args.env, part):
                     unpublish_all_orphan_items(ws)
                 if any(folder.glob("*.SemanticModel")):
                     refresh_semantic_models(ws.workspace_id, cred)
