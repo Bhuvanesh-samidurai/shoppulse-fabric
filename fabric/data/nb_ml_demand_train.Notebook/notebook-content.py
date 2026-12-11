@@ -31,6 +31,7 @@ from scipy.stats import poisson
 LONG_HISTORY_DAYS = 150
 EXPERIMENT = "shoppulse-demand-forecast"
 TARGET_MAPE = 0.20
+MIN_ROWS = 500  # minimum labelled rows overall and per fold's training set
 PARAMS = {"objective": "poisson", "learning_rate": 0.05, "n_estimators": 250, "num_leaves": 15,
           "min_child_samples": 100, "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 0.8,
           "reg_lambda": 5.0, "random_state": 42, "verbose": -1}
@@ -69,7 +70,29 @@ history = (last_day - first_day).days + 1 + 6
 offsets = [84, 56, 28] if history >= LONG_HISTORY_DAYS else [28, 21, 14]
 labelled = df[df["y"].notna()]
 categories = {c: sorted(df[c].astype(str).unique().tolist()) for c in CATEGORICAL}
-print(f"history ~{history} days, last day {last_day:%Y-%m-%d}, fold offsets {offsets}, labelled rows {len(labelled)}")
+print(f"history ~{history} days, last day {last_day}, fold offsets {offsets}, labelled rows {len(labelled)}")
+
+
+def check_training_data(labelled, last_day, offsets):
+    """Fail clearly before fitting: too few rows, no demand, or a backtest fold with an empty train or test set."""
+    n = len(labelled)
+    problems = []
+    if n < MIN_ROWS:
+        problems.append(f"rows {n} < {MIN_ROWS}")
+    if n == 0 or float(labelled["y"].sum()) <= 0:
+        problems.append("no positive demand in the target")
+    if n:
+        for off in offsets:
+            origin = last_day - pd.Timedelta(days=off)
+            n_tr = int((labelled["target_date"] <= origin).sum())
+            n_te = int((labelled["origin_date"] == origin).sum())
+            if n_tr < MIN_ROWS or n_te == 0:
+                problems.append(f"fold offset {off}d: train rows {n_tr} (min {MIN_ROWS}), test rows {n_te}")
+    if problems:
+        raise ValueError(f"insufficient training data: demand_forecast: rows={n}; " + "; ".join(problems))
+
+
+check_training_data(labelled, last_day, offsets)
 
 
 def prepare(d):

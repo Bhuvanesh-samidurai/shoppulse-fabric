@@ -61,7 +61,10 @@ print("open orders to score:", len(feats))
 
 parts = []
 for stage, name in MODELS.items():
-    latest = max(client.search_model_versions(f"name='{name}'"), key=lambda v: int(v.version))
+    versions = client.search_model_versions(f"name='{name}'")
+    if not versions:
+        raise RuntimeError(f"no registered model {name}: run nb_ml_delivery_train first (it needs enough data)")
+    latest = max(versions, key=lambda v: int(v.version))
     booster = mlflow.lightgbm.load_model(f"models:/{name}/{latest.version}")
     local = mlflow.artifacts.download_artifacts(run_id=latest.run_id, artifact_path="meta.json")
     with open(local) as fh:
