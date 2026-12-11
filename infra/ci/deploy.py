@@ -38,7 +38,9 @@ AGENTS = ("mgr", "de1", "de2", "bi", "ds", "ai")
 # ML items created by hand (a service principal cannot create them, docs/cicd.md). They are not in the repo, so the
 # orphan clean-up would delete them (#153). fabric-cicd applies the regex with re.match, so anchor both ends.
 KEEP_ITEMS = (
-    "shoppulse-delivery-delay", "shoppulse-demand-forecast", "shoppulse-reorder",   # MLExperiment
+    "shoppulse-delivery-delay", "shoppulse-demand-forecast-v2", "shoppulse-reorder",   # MLExperiment
+    "shoppulse-demand-forecast",   # old demand experiment name, stuck in Fabric; drop once #155 is on dev
+                                   # (tests/ci/test_keep_ml_items.py then flags it as unused)
     "delivery_delay_purchase", "delivery_delay_shipped", "demand_forecast",          # MLModel
 )
 KEEP_REGEX = "^(" + "|".join(re.escape(n) for n in KEEP_ITEMS) + ")$"

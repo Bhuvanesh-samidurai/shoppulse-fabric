@@ -37,7 +37,7 @@ Deploys only trigger when `fabric/**`, `infra/ci/**` or `deploy.yml` changed. Ot
 | Item | Type | Used by |
 |---|---|---|
 | `shoppulse-delivery-delay` | MLExperiment | `nb_ml_delivery_train` |
-| `shoppulse-demand-forecast` | MLExperiment | `nb_ml_demand_train` |
+| `shoppulse-demand-forecast-v2` | MLExperiment | `nb_ml_demand_train` (renamed from `shoppulse-demand-forecast`, which is stuck in Fabric: #155, #156) |
 | `shoppulse-reorder` | MLExperiment | `nb_ml_reorder_run` |
 | `delivery_delay_purchase` | MLModel | `nb_ml_delivery_train` (purchase stage) |
 | `delivery_delay_shipped` | MLModel | `nb_ml_delivery_train` (shipped stage) |
@@ -45,7 +45,12 @@ Deploys only trigger when `fabric/**`, `infra/ci/**` or `deploy.yml` changed. Ot
 
 The names must match the notebooks exactly. A renamed experiment or model in the code needs a new item created by hand first.
 
-**The deploy's orphan clean-up keeps these six items (#153).** They aren't in the repo, so `unpublish_all_orphan_items` would delete them; until #153 it did, and Dev lost its three experiments on 2026-12-11. `deploy.py` passes `item_name_exclude_regex=KEEP_REGEX`, built from `KEEP_ITEMS`. fabric-cicd applies it with `re.match`, so the pattern is anchored at both ends and keeps exact names only. To rename or add an ML item, change the notebook, `KEEP_ITEMS` and the table above in the same PR. `tests/ci/test_keep_ml_items.py` fails if a kept name is no longer used by any `nb_ml_*` notebook.
+**The deploy's orphan clean-up keeps these six items (#153).** They aren't in the repo, so `unpublish_all_orphan_items` would delete them; until #153 it did, and Dev lost its three experiments on 2026-12-11. `deploy.py` passes `item_name_exclude_regex=KEEP_REGEX`, built from `KEEP_ITEMS`. fabric-cicd applies it with `re.match`, so the pattern is anchored at both ends and keeps exact names only. **To rename or add an ML item, the order matters:**
+1. DE Manager adds the new name to `KEEP_ITEMS` and to the table above. This merges and deploys to Dev first.
+2. Bhuvanesh creates the item by hand.
+3. The owner changes the notebook.
+
+`tests/ci/test_keep_ml_items.py` fails if a name used by an `nb_ml_*` notebook is not kept, because the next deploy would delete that item. It also fails if a kept name is unused, unless that name is listed in the test's `TRANSITION` with a reason. `TRANSITION` currently holds the old and new demand experiment names; both entries come out after the rename (#155).
 
 It needs Gold loaded in Dev and takes up to about 3 h on F2. `run_notebooks.py --names` runs items in the given order and stops at the first failure. Add `--item-type DataPipeline` to run pipelines.
 
