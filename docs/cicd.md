@@ -45,6 +45,8 @@ Deploys only trigger when `fabric/**`, `infra/ci/**` or `deploy.yml` changed. Ot
 
 The names must match the notebooks exactly. A renamed experiment or model in the code needs a new item created by hand first.
 
+**The deploy's orphan clean-up keeps these six items (#153).** They aren't in the repo, so `unpublish_all_orphan_items` would delete them; until #153 it did, and Dev lost its three experiments on 2026-12-11. `deploy.py` passes `item_name_exclude_regex=KEEP_REGEX`, built from `KEEP_ITEMS`. fabric-cicd applies it with `re.match`, so the pattern is anchored at both ends and keeps exact names only. To rename or add an ML item, change the notebook, `KEEP_ITEMS` and the table above in the same PR. `tests/ci/test_keep_ml_items.py` fails if a kept name is no longer used by any `nb_ml_*` notebook.
+
 It needs Gold loaded in Dev and takes up to about 3 h on F2. `run_notebooks.py --names` runs items in the given order and stops at the first failure. Add `--item-type DataPipeline` to run pipelines.
 
 ## For agents: deploy your branch to your feature workspace
@@ -54,7 +56,7 @@ It needs Gold loaded in Dev and takes up to about 3 h on F2. `run_notebooks.py -
 .\.venv\Scripts\python.exe infra\ci\run_notebooks.py --workspace shoppulse-feat-de1 --pattern "nb_ingest_*" --secrets-file infra\secrets\sp-agent-de1.env
 ```
 
-**Feature deploys never delete anything.** Dev, Test and Prod deploys unpublish items that were removed from the repo. Data items (Lakehouse, SQL DB, Eventhouse, KQL DB, Warehouse) are never deleted automatically, because fabric-cicd leaves them alone unless a feature flag is set.
+**Feature deploys never delete anything.** Dev, Test and Prod deploys unpublish items that were removed from the repo, except the six hand-created ML items above and anything in `shoppulse-ai-prod`. Data items (Lakehouse, SQL DB, Eventhouse, KQL DB, Warehouse) are never deleted automatically, because fabric-cicd leaves them alone unless a feature flag is set.
 
 ## Repo layout for Fabric items
 
