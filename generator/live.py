@@ -119,7 +119,7 @@ def save_checkpoint(agent: str, vt: pd.Timestamp, stats: dict) -> None:
 
 
 def run(tables: dict[str, pd.DataFrame], sql_sink, event_sink, agent: str, start: pd.Timestamp, speed: float,
-        minutes: float, tick_s: float = 20, log=print, opening: bool = False) -> dict:
+        minutes: float, tick_s: float = 20, log=print, opening: bool = False, transform=None) -> dict:
     """Run the virtual clock until --minutes elapse or a sink fails. Returns a summary; the checkpoint only
     ever points at the end of the last fully delivered window. Events include stock receipts (#38); with
     opening=True (a fresh --start, not --resume) the first tick also sends the opening balances at `start`, and the
@@ -134,6 +134,8 @@ def run(tables: dict[str, pd.DataFrame], sql_sink, event_sink, agent: str, start
         merged = sql_sink.write_all(pre)
         log(f"preload before {start}: {len(pre['sales_order_header'])} open orders, {len(pre['material'])} products "
             f"({sum(sum(v.values()) for v in merged.values())} rows changed)")
+    if transform is not None:  # --inject (#95): applied to the event list once, before the first tick
+        all_events = transform(all_events)
     vt = start
     wall0 = time.monotonic()
     totals = {"ticks": 0, "sql_rows": 0, "events": 0}

@@ -55,6 +55,12 @@ ds:
   - "fabric/data/*.MLModel/*"
   - "docs/model-cards/*"
   - "docs/insights/*"
+  - "tests/ml/*"
+
+ai:
+  - "fabric/ai/*"
+  - "docs/ai/*"
+  - "tests/ai/*"
 
 # Any agent may touch these (harmless placeholders).
 shared:

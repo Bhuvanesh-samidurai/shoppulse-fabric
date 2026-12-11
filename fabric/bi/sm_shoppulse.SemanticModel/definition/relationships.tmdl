@@ -103,3 +103,31 @@ relationship 'Stock Snapshot Warehouse Key to Warehouse'
 relationship 'Stock Snapshot Product Key to Product'
 	fromColumn: 'Stock Snapshot'.'Product Key'
 	toColumn: Product.'Product Key'
+
+relationship 'Delivery Risk Delivery Key to Delivery'
+	fromColumn: 'Delivery Risk'.'Delivery Key'
+	toColumn: Delivery.'Delivery Key'
+
+relationship 'Demand Forecast Forecast Date Key to Date'
+	fromColumn: 'Demand Forecast'.'Forecast Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 'Demand Forecast Warehouse Key to Warehouse'
+	fromColumn: 'Demand Forecast'.'Warehouse Key'
+	toColumn: Warehouse.'Warehouse Key'
+
+relationship 'Reorder Recommendation Warehouse Key to Warehouse'
+	fromColumn: 'Reorder Recommendation'.'Warehouse Key'
+	toColumn: Warehouse.'Warehouse Key'
+
+relationship 'Reorder Recommendation Product Key to Product'
+	fromColumn: 'Reorder Recommendation'.'Product Key'
+	toColumn: Product.'Product Key'
+
+relationship 'Reorder Recommendation As Of Date Key to Date'
+	fromColumn: 'Reorder Recommendation'.'As Of Date Key'
+	toColumn: Date.'Date Key'
+
+relationship 'Carrier Recommendation Carrier Key to Carrier'
+	fromColumn: 'Carrier Recommendation'.'Carrier Key'
+	toColumn: Carrier.'Carrier Key'

@@ -54,15 +54,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -r infra/ci/requirements.txt
+      - run: pip install -r infra/ci/requirements.txt pyodbc
       - name: Deploy to shoppulse-data-test / shoppulse-bi-test
         run: python infra/ci/deploy.py --env test
       - name: Run DDL notebooks (idempotent)
         run: python infra/ci/run_notebooks.py --workspace shoppulse-data-test --pattern "nb_ddl_*"
       - name: Smoke test
         run: python infra/ci/run_notebooks.py --workspace shoppulse-data-test --pattern "nb_ops_smoke"
-      - name: Integration tests
-        run: python -m pytest tests/integration -q || [ $? -eq 5 ]
+      - name: Integration tests (gate for Prod)
+        # Before 2026-12-11 this step had no workspace and skipped every test. lh_ml data checks skip while empty.
+        env:
+          SHOPPULSE_IT_WORKSPACE: shoppulse-data-test
+        run: python -m pytest tests/integration -q -rfEs
 
   prod:
     if: github.ref_name == 'main'
@@ -79,7 +82,9 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r infra/ci/requirements.txt
-      - name: Deploy to shoppulse-data-prod / shoppulse-bi-prod
+      - name: Plan (offline) for shoppulse-data-prod / shoppulse-bi-prod / shoppulse-ai-prod
+        run: python infra/ci/deploy.py --env prod --dry-run
+      - name: Deploy to shoppulse-data-prod / shoppulse-bi-prod / shoppulse-ai-prod (fabric/ai only here, #104)
         run: python infra/ci/deploy.py --env prod
       - name: Run DDL notebooks (idempotent)
         run: python infra/ci/run_notebooks.py --workspace shoppulse-data-prod --pattern "nb_ddl_*"

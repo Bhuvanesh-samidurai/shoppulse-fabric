@@ -18,6 +18,10 @@ ref table Payment
 ref table Return
 ref table Review
 ref table 'Stock Snapshot'
+ref table 'Delivery Risk'
+ref table 'Demand Forecast'
+ref table 'Reorder Recommendation'
+ref table 'Carrier Recommendation'
 ref table _Measures
 ref role 'Region BB'
 ref role 'Region BE'

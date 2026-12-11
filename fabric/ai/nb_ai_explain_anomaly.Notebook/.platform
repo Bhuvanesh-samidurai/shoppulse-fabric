@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "config": {
+    "version": "2.0",
+    "logicalId": "5d7efb24-a7f2-430d-a152-508ff3617ea7"
+  },
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_ai_explain_anomaly",
+    "description": "Explains an orders-per-minute anomaly in 3 sentences (template, optional Fabric AI rewrite), de-duplicates alerts per 30 min, writes lh_ai.ai_alert. Owner: AI Engineer (#108)."
+  }
+}

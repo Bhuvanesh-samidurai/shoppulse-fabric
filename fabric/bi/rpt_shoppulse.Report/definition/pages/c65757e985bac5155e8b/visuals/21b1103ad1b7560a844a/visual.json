@@ -1,0 +1,63 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "21b1103ad1b7560a844a",
+  "position": {
+    "x": 252,
+    "y": 8,
+    "z": 2000,
+    "height": 80,
+    "width": 1012,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Data limits: about 7 weeks of orders (September to mid October 2026). Risk scores are a rough first look: use the band, not the exact %. The forecast is a 28-day average; it is off by about 29% on daily totals and more for one category in one warehouse, so trust totals and big categories. Reorder levels assume a 2-day supplier lead time. Carriers are assigned at random in this simulated data and there is no price data. Only the warehouse filter applies on this page.",
+                    "textStyle": {
+                      "fontSize": "11px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Text box listing the limits of the data behind this page: about 7 weeks of orders, rough risk scores, forecast accuracy, assumed lead time and no carrier prices'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

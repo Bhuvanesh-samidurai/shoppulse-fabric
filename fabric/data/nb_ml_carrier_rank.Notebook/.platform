@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_ml_carrier_rank",
+    "description": "Carrier ranking per Bundesland from observed late rates and delay days (no model), written to lh_ml.rec_carrier."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "c817364f-f47c-4c6c-a264-23361dea1b29"
+  }
+}

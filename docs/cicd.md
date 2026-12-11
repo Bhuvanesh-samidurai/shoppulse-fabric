@@ -8,8 +8,10 @@
 | PR to `dev` or `main` | `ci` / `path-guard` | Branch prefix may only change its own paths (`infra/ci/ownership.yml`) | — |
 | Push to `dev` (merge) | `deploy` / `dev` | `shoppulse-data-dev`, `shoppulse-bi-dev` | `sp-ci-dev` |
 | Push to `main` (release) | `deploy` / `test` | `shoppulse-data-test`, `shoppulse-bi-test`, plus integration tests | `sp-ci-test` |
-| After `test` succeeds | `deploy` / `prod` | `shoppulse-data-prod`, `shoppulse-bi-prod` | `sp-ci-prod`; **waits for Bhuvanesh's approval** (GitHub Environment `prod`) |
-| Agent, by hand | `infra/ci/deploy.py --env feat --agent <x>` | `shoppulse-feat-<x>` | The agent's own service principal |
+| After `test` succeeds | `deploy` / `prod` | `shoppulse-data-prod`, `shoppulse-bi-prod`, `shoppulse-ai-prod` | `sp-ci-prod`; **waits for Bhuvanesh's approval** (GitHub Environment `prod`) |
+| Agent, by hand | `infra/ci/deploy.py --env feat --agent <x>` | `shoppulse-feat-<x>` (agent `ai`: `fabric/ai` only) | The agent's own service principal |
+
+**`fabric/ai` (#104).** There is no Dev or Test target. It goes to `shoppulse-feat-ai` (by the AI agent) and to `shoppulse-ai-prod` (prod job only). `fabric/ai/parameter.yml` swaps Dev Gold for Prod Gold in prod: `SRC_WS` in the notebooks, and the data agent's `lh_gold` workspace and item IDs. In feat it keeps Dev Gold. Prod never unpublishes in `shoppulse-ai-prod`, because `lh_ai` and the Activator are built there by hand. `deploy.py --dry-run` prints the plan offline: workspace, items and swaps.
 
 **Every deploy runs these steps:**
 1. `deploy.py`: fabric-cicd publishes `fabric/data` and `fabric/bi`.
@@ -19,6 +21,27 @@
 Deploys only trigger when `fabric/**`, `infra/ci/**` or `deploy.yml` changed. Otherwise use **Run workflow** (`workflow_dispatch`).
 
 **The capacity must be running.** If `fabcapacity1` is paused, the deploy fails with a hint. Resume it and re-run the job.
+
+**ML in Dev (`ml-dev`, manual only).** Actions → `ml-dev` → Run workflow on `dev`. It runs under `sp-ci-dev` in `shoppulse-data-dev` and does these steps:
+1. Optional Silver and Gold loads (`load` input, after a Bronze backfill), then `tests/integration/test_layers.py` as evidence.
+2. Features and training (`train` input, needed once and after any model change). The training registers new model versions in Dev.
+3. `pl_ml_scoring` twice.
+4. `tests/integration/test_ml_outputs.py`.
+
+**ML items are pre-created by a user (#134).** A service principal cannot create ML experiments or models: Learn lists Create ML Experiment as user-only, and `mlflow.set_experiment` under `sp-ci-dev` failed with `PERMISSION_DENIED`. Bhuvanesh creates these six items once in each workspace where CI trains. They exist in `shoppulse-data-dev` (checked 2026-12-11); Test and Prod need them before their first training run. After that, CI only logs runs and registers versions:
+
+| Item | Type | Used by |
+|---|---|---|
+| `shoppulse-delivery-delay` | MLExperiment | `nb_ml_delivery_train` |
+| `shoppulse-demand-forecast` | MLExperiment | `nb_ml_demand_train` |
+| `shoppulse-reorder` | MLExperiment | `nb_ml_reorder_run` |
+| `delivery_delay_purchase` | MLModel | `nb_ml_delivery_train` (purchase stage) |
+| `delivery_delay_shipped` | MLModel | `nb_ml_delivery_train` (shipped stage) |
+| `demand_forecast` | MLModel | `nb_ml_demand_train` |
+
+The names must match the notebooks exactly. A renamed experiment or model in the code needs a new item created by hand first.
+
+It needs Gold loaded in Dev and takes up to about 3 h on F2. `run_notebooks.py --names` runs items in the given order and stops at the first failure. Add `--item-type DataPipeline` to run pipelines.
 
 ## For agents: deploy your branch to your feature workspace
 
@@ -51,6 +74,10 @@ Items use Fabric's Git format: `<name>.<Type>/` with a `.platform` file. Naming 
   - Example: a notebook's default lakehouse becomes `$items.Lakehouse.lh_silver.$id`.
   - For BI: the semantic model's Direct Lake source points at the Gold lakehouse in the data workspace of the same environment.
   - Create the file only when the first entry is needed. fabric-cicd rejects an empty or comment-only file.
+- **`lh_ml` (#90): no ID swap needed.** fabric-cicd publishes `fabric/data/lh_ml.Lakehouse` with the other lakehouses. Step 2 (`nb_ddl_40_gold`) then creates the four DS output tables in `lh_ml` and the `lh_gold.dbo.pred_*` / `rec_*` shortcuts.
+  - The notebook resolves the workspace and lakehouse IDs by name at run time (`currentWorkspaceId` and the items API). The same item works in feature, Dev, Test and Prod.
+  - It is idempotent: existing tables are only evolved, and existing shortcuts are skipped.
+  - Check: `python -m pytest tests/integration/test_ml_outputs.py` (see below). Data checks skip while the tables are empty, until the scoring pipeline (#96) runs.
 - **BI binding (#71):** `fabric/bi/parameter.yml` swaps the semantic model's Direct Lake source.
   - In Git the model points at Gold in `shoppulse-data-dev`, by workspace and lakehouse ID; Direct Lake rejects name-based OneLake paths, as tested. Feature workspaces and Power BI Desktop use that as is.
   - On each Dev/Test/Prod deploy, fabric-cicd replaces the two IDs with the same environment's Gold, looked up by name at deploy time: `$workspace.shoppulse-data-<env>.$id` and `$workspace.shoppulse-data-<env>.$items.Lakehouse.lh_gold.$id`.
@@ -86,4 +113,16 @@ Items use Fabric's Git format: `<name>.<Type>/` with a `.platform` file. Naming 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r infra\ci\requirements.txt
 .\.venv\Scripts\python.exe -m pytest tests -q
+```
+
+## Integration tests
+
+`tests/integration/` runs against a deployed data workspace through the `lh_gold` SQL endpoint. `conftest.py` holds the shared connection.
+- `test_layers.py`: Bronze → Silver → Gold keys, FKs, row counts, PII.
+- `test_ml_outputs.py` (#90): checks that the `lh_ml` tables and Gold shortcuts exist. It also checks PKs and FKs; that `scored_at` lags Gold by no more than `SHOPPULSE_IT_ML_LAG_HOURS` (default 26); that each overwrite table holds one run; and the grain. Data checks skip while a table is empty.
+
+```powershell
+$env:SHOPPULSE_IT_WORKSPACE = "shoppulse-data-dev"
+$env:SHOPPULSE_SECRETS_FILE = "infra\secrets\sp-agent-mgr.env"
+.\.venv\Scripts\python.exe -m pytest tests\integration -q
 ```

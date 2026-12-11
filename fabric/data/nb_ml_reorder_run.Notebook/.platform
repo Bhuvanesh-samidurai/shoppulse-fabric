@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_ml_reorder_run",
+    "description": "Reorder recommendations: hold-out stock-out simulation against the current (s,S) policy, then rec_reorder per warehouse x product."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "b8658782-fe37-44cd-85f9-1703c61da3b6"
+  }
+}

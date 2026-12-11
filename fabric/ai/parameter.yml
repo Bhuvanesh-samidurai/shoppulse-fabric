@@ -1,0 +1,25 @@
+# fabric-cicd find/replace for fabric/ai (owner: DE Manager, issue #104).
+# In Git, fabric/ai reads Dev Gold in shoppulse-data-dev: shoppulse-feat-ai uses it as is (no "feat" key, so no swap).
+# The prod job swaps in Prod Gold, looked up by name at deploy time by sp-ci-prod, so no Prod IDs live in the repo.
+# There is no Dev or Test target for fabric/ai (SPEC Phase 10).
+find_replace:
+  # Notebooks: OneLake source workspace for Gold (abfss://<SRC_WS>@onelake.../lh_gold.Lakehouse/...).
+  - find_value: 'SRC_WS = "shoppulse-data-dev"'
+    replace_value:
+      prod: 'SRC_WS = "shoppulse-data-prod"'
+    item_type: "Notebook"
+  # Review notebooks (nb_ai_review_*) are feat-only: in prod the guard flips and the notebook raises before any read.
+  # Decision (Bhuvanesh): Prod AI reads Gold only; no Bronze/Silver review text in Prod; prod runs stay unscheduled.
+  - find_value: 'RUN_ENV = "feat"'
+    replace_value:
+      prod: 'RUN_ENV = "prod"'
+    item_type: "Notebook"
+  # Data agent Ask ShopPulse (da_shoppulse): its lh_gold data source.
+  - find_value: "17e02724-7af2-4e0e-8cb3-1dde9b78afe5"   # workspace shoppulse-data-dev
+    replace_value:
+      prod: "$workspace.shoppulse-data-prod.$id"
+    item_type: "DataAgent"
+  - find_value: "a7eac99b-e8eb-421f-a1e5-3b094fff777c"   # lakehouse lh_gold in shoppulse-data-dev
+    replace_value:
+      prod: "$workspace.shoppulse-data-prod.$items.Lakehouse.lh_gold.$id"
+    item_type: "DataAgent"

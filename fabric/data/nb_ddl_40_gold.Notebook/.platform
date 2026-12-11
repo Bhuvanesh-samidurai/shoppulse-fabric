@@ -3,7 +3,7 @@
   "metadata": {
     "type": "Notebook",
     "displayName": "nb_ddl_40_gold",
-    "description": "Creates Gold tables, unknown members, dim_date and dim_time."
+    "description": "Creates Gold and lh_ml tables, unknown members, dim_date, dim_time and the Gold shortcuts to lh_ml."
   },
   "config": {
     "version": "2.0",

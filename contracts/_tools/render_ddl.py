@@ -9,7 +9,7 @@ CD runs them in name order after every deploy (infra/ci/run_notebooks.py --patte
     nb_ddl_10_sqldb   shop + wb schemas in sqldb_shop (sql/*.sql)
     nb_ddl_20_bronze  Bronze tables + shortcuts to the sqldb_shop mirror
     nb_ddl_30_silver  Silver + ops tables, static seeds (warehouse, carrier)
-    nb_ddl_40_gold    Gold tables, unknown members (-1), dim_date, dim_time
+    nb_ddl_40_gold    Gold + lh_ml tables, unknown members (-1), dim_date, dim_time, Gold shortcuts to lh_ml
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ NOTEBOOKS = {
     "sqldb": ("nb_ddl_10_sqldb", "Creates the shop and wb schemas in sqldb_shop from sql/*.sql."),
     "bronze": ("nb_ddl_20_bronze", "Creates Bronze tables and the shortcuts to the sqldb_shop mirror."),
     "silver": ("nb_ddl_30_silver", "Creates Silver and ops tables and seeds warehouse and carrier."),
-    "gold": ("nb_ddl_40_gold", "Creates Gold tables, unknown members, dim_date and dim_time."),
+    "gold": ("nb_ddl_40_gold", "Creates Gold and lh_ml tables, unknown members, dim_date, dim_time and the Gold shortcuts to lh_ml."),
 }
 NS = uuid.UUID("6d1c3f44-6a0b-4d55-9b8e-5f0d0a2c7e10")  # stable logicalIds per notebook name
 
@@ -344,6 +344,20 @@ for name, target in SHORTCUTS.items():
 '''
 
 
+ML_SHORTCUTS = r'''
+LH_ML_ID = item_id("lh_ml", "Lakehouse")
+GOLD_ID = item_id("lh_gold", "Lakehouse")
+existing = {s["name"] for s in fabric("GET", f"workspaces/{WS_ID}/items/{GOLD_ID}/shortcuts").get("value", [])}
+for name in ML_TABLES:
+    if name in existing:
+        continue
+    fabric("POST", f"workspaces/{WS_ID}/items/{GOLD_ID}/shortcuts",
+           {"path": "Tables/dbo", "name": name,
+            "target": {"oneLake": {"workspaceId": WS_ID, "itemId": LH_ML_ID, "path": f"Tables/dbo/{name}"}}})
+    changes.append(f"shortcut gold.{name} -> lh_ml")
+'''
+
+
 def notebook(layer: str, specs: list[dict], extra: dict) -> str:
     parts = [HEADER]
     if layer == "sqldb":
@@ -378,6 +392,8 @@ for s in SPECS:
 append_rows(BY_NAME["gold.dim_date"], dim_date_rows(), only_if_empty=True, key="date_key")
 append_rows(BY_NAME["gold.dim_time"], dim_time_rows(), only_if_empty=True, key="time_key")
 '''))
+        ml = [s["name"] for s in specs if s["lakehouse"] == "lh_ml"]
+        parts.append(cell(f"ML_TABLES = {json.dumps(ml)}{ML_SHORTCUTS}"))
     parts.append(cell("finish()"))
     return "".join(parts)
 

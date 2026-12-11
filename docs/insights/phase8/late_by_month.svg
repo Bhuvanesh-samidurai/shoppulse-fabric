@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="106" font-family="sans-serif" font-size="12">
+<rect width="640" height="106" fill="#fff"/><text x="8" y="20" font-size="14" font-weight="bold">Late deliveries (%) by purchase month</text>
+<text x="170" y="46" text-anchor="end">202608</text><rect x="178" y="34" width="400.0" height="16" fill="#0072B2"/><text x="584.0" y="46">7.7%</text>
+<text x="170" y="68" text-anchor="end">202609</text><rect x="178" y="56" width="316.7" height="16" fill="#0072B2"/><text x="500.7" y="68">6.1%</text>
+<text x="170" y="90" text-anchor="end">202610</text><rect x="178" y="78" width="107.1" height="16" fill="#0072B2"/><text x="291.1" y="90">2.1%</text>
+</svg>

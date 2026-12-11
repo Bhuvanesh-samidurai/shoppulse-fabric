@@ -1,0 +1,12 @@
+{
+  "config": {
+    "version": "2.0",
+    "logicalId": "b12f8db0-cd1b-4874-8c7f-b70a65f9f21c"
+  },
+  "metadata": {
+    "type": "DataPipeline",
+    "displayName": "pl_ml_scoring",
+    "description": "Daily scoring of the DS models after the Gold load. Runs nb_gold_load_scoring. Schedule off by default. Owner: DE1."
+  },
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json"
+}

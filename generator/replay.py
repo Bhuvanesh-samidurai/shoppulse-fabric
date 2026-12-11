@@ -199,7 +199,19 @@ def main() -> None:
     r.add_argument("--minutes", type=float, default=10)
     r.add_argument("--tick", type=float, default=20, help="seconds between ticks")
     r.add_argument("--dir", type=pathlib.Path, default=OUT / "sample_0.05")
+    r.add_argument("--inject", choices=["spike", "drop"], help="test anomaly in the PICK events of one warehouse (#95, feature workspaces only)")
+    r.add_argument("--warehouse", help="warehouse_code to inject into (required with --inject)")
+    r.add_argument("--at", type=pd.Timestamp, help="virtual start of the injected window (required with --inject)")
+    r.add_argument("--factor", type=float, help="spike: 5 = 5x the normal orders/min; drop: 0.1 = keep 10%% (required with --inject)")
+    r.add_argument("--inject-minutes", type=int, default=10, help="length of the injected window in virtual minutes")
+    r.add_argument("--inject-log", type=pathlib.Path, default=pathlib.Path("tests/pipelines/fixtures/anomaly_injections.csv"),
+                   help="CSV the injected window is appended to")
     a = ap.parse_args()
+    if a.cmd == "run" and a.inject:
+        if a.agent in ("dev", "test", "prod"):
+            ap.error("--inject only runs in a feature workspace")
+        if not (a.warehouse and a.at is not None and a.factor is not None):
+            ap.error("--inject needs --warehouse, --at and --factor")
 
     tables = {n: pd.read_parquet(a.dir / f"{n}.parquet") for n in
               ["customer", "material", "vendor", "sales_order_header", "sales_order_item", "payment", "review"]}
@@ -215,9 +227,18 @@ def main() -> None:
         sql = SqlSink(server, database, cred, max_wait_s=60).connect()
         events = EventstreamSink(workspace(a.agent), credential(a.agent))
         print(f"live replay: agent {a.agent}, virtual start {start}, speed {a.speed:g}x, {a.minutes:g} min", flush=True)
+        transform = None
+        if a.inject:
+            from generator.inject import append_log, inject
+
+            def transform(evs):
+                out, row = inject(evs, a.inject, a.warehouse, a.at, a.factor, a.inject_minutes)
+                append_log(a.inject_log, a.agent, row)
+                print(f"injected {row}", flush=True)
+                return out
         try:
             summary = run(tables, sql, events, a.agent, start, a.speed, a.minutes, a.tick, log=lambda m: print(m, flush=True),
-                          opening=not a.resume)
+                          opening=not a.resume, transform=transform)
         finally:
             for s in (sql, events):
                 try:

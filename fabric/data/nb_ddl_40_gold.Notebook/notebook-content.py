@@ -1310,6 +1310,392 @@ SPECS = json.loads(r'''[
   ],
   "scd": "none",
   "unknown_member": false
+ },
+ {
+  "table": "gold.pred_delivery_delay",
+  "lakehouse": "lh_ml",
+  "schema": "dbo",
+  "name": "pred_delivery_delay",
+  "version": "1.0.0",
+  "columns": [
+   [
+    "delivery_key",
+    "bigint",
+    false
+   ],
+   [
+    "order_id",
+    "string",
+    false
+   ],
+   [
+    "warehouse_key",
+    "bigint",
+    false
+   ],
+   [
+    "carrier_key",
+    "bigint",
+    false
+   ],
+   [
+    "ship_to_geography_key",
+    "bigint",
+    false
+   ],
+   [
+    "promised_date_key",
+    "int",
+    false
+   ],
+   [
+    "scoring_stage",
+    "string",
+    false
+   ],
+   [
+    "late_probability",
+    "double",
+    false
+   ],
+   [
+    "risk_band",
+    "string",
+    false
+   ],
+   [
+    "top_factor",
+    "string",
+    true
+   ],
+   [
+    "model_version",
+    "string",
+    false
+   ],
+   [
+    "scored_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_updated_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_run_id",
+    "string",
+    false
+   ]
+  ],
+  "partition_by": [],
+  "properties": {
+   "delta.enableChangeDataFeed": "true",
+   "delta.logRetentionDuration": "interval 7 days",
+   "delta.deletedFileRetentionDuration": "interval 2 days"
+  },
+  "constraints": {
+   "late_probability_range": "late_probability BETWEEN 0 AND 1",
+   "scoring_stage_values": "scoring_stage IN ('purchase', 'shipped')",
+   "risk_band_values": "risk_band IN ('low', 'medium', 'high')"
+  },
+  "primary_key": [
+   "delivery_key"
+  ],
+  "scd": "none",
+  "unknown_member": false
+ },
+ {
+  "table": "gold.pred_demand_forecast",
+  "lakehouse": "lh_ml",
+  "schema": "dbo",
+  "name": "pred_demand_forecast",
+  "version": "1.0.0",
+  "columns": [
+   [
+    "forecast_date_key",
+    "int",
+    false
+   ],
+   [
+    "category_en",
+    "string",
+    false
+   ],
+   [
+    "warehouse_key",
+    "bigint",
+    false
+   ],
+   [
+    "horizon_day",
+    "int",
+    false
+   ],
+   [
+    "forecast_qty",
+    "double",
+    false
+   ],
+   [
+    "forecast_lower",
+    "double",
+    false
+   ],
+   [
+    "forecast_upper",
+    "double",
+    false
+   ],
+   [
+    "override_qty",
+    "double",
+    true
+   ],
+   [
+    "final_qty",
+    "double",
+    false
+   ],
+   [
+    "model_version",
+    "string",
+    false
+   ],
+   [
+    "scored_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_updated_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_run_id",
+    "string",
+    false
+   ]
+  ],
+  "partition_by": [],
+  "properties": {
+   "delta.enableChangeDataFeed": "true",
+   "delta.logRetentionDuration": "interval 7 days",
+   "delta.deletedFileRetentionDuration": "interval 2 days"
+  },
+  "constraints": {
+   "horizon_day_range": "horizon_day BETWEEN 1 AND 28",
+   "final_qty_not_negative": "final_qty >= 0"
+  },
+  "primary_key": [
+   "forecast_date_key",
+   "category_en",
+   "warehouse_key"
+  ],
+  "scd": "none",
+  "unknown_member": false
+ },
+ {
+  "table": "gold.rec_carrier",
+  "lakehouse": "lh_ml",
+  "schema": "dbo",
+  "name": "rec_carrier",
+  "version": "1.0.0",
+  "columns": [
+   [
+    "region_code",
+    "string",
+    false
+   ],
+   [
+    "carrier_key",
+    "bigint",
+    false
+   ],
+   [
+    "deliveries_observed",
+    "int",
+    false
+   ],
+   [
+    "expected_late_rate",
+    "double",
+    false
+   ],
+   [
+    "expected_delay_days",
+    "double",
+    false
+   ],
+   [
+    "cost_eur_per_parcel",
+    "double",
+    true
+   ],
+   [
+    "score",
+    "double",
+    false
+   ],
+   [
+    "carrier_rank",
+    "int",
+    false
+   ],
+   [
+    "is_recommended",
+    "boolean",
+    false
+   ],
+   [
+    "current_share",
+    "double",
+    false
+   ],
+   [
+    "model_version",
+    "string",
+    false
+   ],
+   [
+    "scored_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_updated_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_run_id",
+    "string",
+    false
+   ]
+  ],
+  "partition_by": [],
+  "properties": {
+   "delta.enableChangeDataFeed": "true",
+   "delta.logRetentionDuration": "interval 7 days",
+   "delta.deletedFileRetentionDuration": "interval 2 days"
+  },
+  "constraints": {
+   "expected_late_rate_range": "expected_late_rate BETWEEN 0 AND 1",
+   "current_share_range": "current_share BETWEEN 0 AND 1"
+  },
+  "primary_key": [
+   "region_code",
+   "carrier_key"
+  ],
+  "scd": "none",
+  "unknown_member": false
+ },
+ {
+  "table": "gold.rec_reorder",
+  "lakehouse": "lh_ml",
+  "schema": "dbo",
+  "name": "rec_reorder",
+  "version": "1.0.0",
+  "columns": [
+   [
+    "warehouse_key",
+    "bigint",
+    false
+   ],
+   [
+    "product_id",
+    "string",
+    false
+   ],
+   [
+    "product_key",
+    "bigint",
+    false
+   ],
+   [
+    "as_of_date_key",
+    "int",
+    false
+   ],
+   [
+    "on_hand_qty",
+    "int",
+    false
+   ],
+   [
+    "avg_daily_demand",
+    "double",
+    false
+   ],
+   [
+    "lead_time_days",
+    "double",
+    false
+   ],
+   [
+    "safety_stock",
+    "int",
+    false
+   ],
+   [
+    "reorder_point",
+    "int",
+    false
+   ],
+   [
+    "max_stock",
+    "int",
+    true
+   ],
+   [
+    "recommended_qty",
+    "int",
+    false
+   ],
+   [
+    "policy_source",
+    "string",
+    false
+   ],
+   [
+    "model_version",
+    "string",
+    false
+   ],
+   [
+    "scored_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_updated_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_run_id",
+    "string",
+    false
+   ]
+  ],
+  "partition_by": [],
+  "properties": {
+   "delta.enableChangeDataFeed": "true",
+   "delta.logRetentionDuration": "interval 7 days",
+   "delta.deletedFileRetentionDuration": "interval 2 days"
+  },
+  "constraints": {
+   "recommended_qty_not_negative": "recommended_qty >= 0",
+   "policy_source_values": "policy_source IN ('model', 'wb_reorder_policy')"
+  },
+  "primary_key": [
+   "warehouse_key",
+   "product_id"
+  ],
+  "scd": "none",
+  "unknown_member": false
  }
 ]''')
 for s in SPECS:
@@ -1330,6 +1716,27 @@ for s in SPECS:
         ensure_unknown_member(s)
 append_rows(BY_NAME["gold.dim_date"], dim_date_rows(), only_if_empty=True, key="date_key")
 append_rows(BY_NAME["gold.dim_time"], dim_time_rows(), only_if_empty=True, key="time_key")
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
+ML_TABLES = ["pred_delivery_delay", "pred_demand_forecast", "rec_carrier", "rec_reorder"]
+LH_ML_ID = item_id("lh_ml", "Lakehouse")
+GOLD_ID = item_id("lh_gold", "Lakehouse")
+existing = {s["name"] for s in fabric("GET", f"workspaces/{WS_ID}/items/{GOLD_ID}/shortcuts").get("value", [])}
+for name in ML_TABLES:
+    if name in existing:
+        continue
+    fabric("POST", f"workspaces/{WS_ID}/items/{GOLD_ID}/shortcuts",
+           {"path": "Tables/dbo", "name": name,
+            "target": {"oneLake": {"workspaceId": WS_ID, "itemId": LH_ML_ID, "path": f"Tables/dbo/{name}"}}})
+    changes.append(f"shortcut gold.{name} -> lh_ml")
 
 # METADATA ********************
 

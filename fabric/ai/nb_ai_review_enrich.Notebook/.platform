@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "config": {
+    "version": "2.0",
+    "logicalId": "56c9ddfa-facb-4275-8375-29489f2b419f"
+  },
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_ai_review_enrich",
+    "description": "Dev reviews -> lh_ai.ai_review_enriched with Fabric AI functions (sentiment, topic, German translation); compared with Nebius. Owner: AI Engineer (#105)."
+  }
+}

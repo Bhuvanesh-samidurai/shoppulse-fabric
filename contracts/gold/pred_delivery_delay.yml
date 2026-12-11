@@ -1,0 +1,41 @@
+# Data contract gold.pred_delivery_delay (owner: DS, reviewed by DE2). Change = PR + version bump + Manager approval.
+table: gold.pred_delivery_delay
+version: 1.0.0
+owner: ds
+layer: gold
+lakehouse: lh_ml
+description: 'Late-delivery risk per order, scored from what is known at scoring time. Never uses delay_reason or delivered_ts (leakage).'
+grain: one row per order_id (latest score)
+load: merge
+source: 'gold.fact_delivery + gold.fact_order_line + gold dimensions'
+scd: none
+primary_key: [delivery_key]
+business_key: [order_id]
+foreign_keys:
+- {column: delivery_key, ref: gold.fact_delivery.delivery_key}
+- {column: warehouse_key, ref: gold.dim_warehouse.warehouse_key}
+- {column: carrier_key, ref: gold.dim_carrier.carrier_key}
+- {column: ship_to_geography_key, ref: gold.dim_geography.geography_key}
+- {column: promised_date_key, ref: gold.dim_date.date_key}
+columns:
+- {name: delivery_key, type: bigint, nullable: false, description: 'Same value as gold.fact_delivery.delivery_key'}
+- {name: order_id, type: string, nullable: false}
+- {name: warehouse_key, type: bigint, nullable: false}
+- {name: carrier_key, type: bigint, nullable: false, description: '-1 before handover'}
+- {name: ship_to_geography_key, type: bigint, nullable: false}
+- {name: promised_date_key, type: int, nullable: false}
+- {name: scoring_stage, type: string, nullable: false, description: 'purchase | shipped: which feature set produced the score'}
+- {name: late_probability, type: double, nullable: false, description: '0..1'}
+- {name: risk_band, type: string, nullable: false, description: 'low | medium | high'}
+- {name: top_factor, type: string, nullable: true, description: 'Feature with the largest SHAP contribution'}
+- {name: model_version, type: string, nullable: false, description: 'MLflow registered model name/version (or policy version for rule-based outputs)'}
+- {name: scored_at, type: timestamp, nullable: false, description: 'UTC time of the scoring run'}
+- {name: _updated_at, type: timestamp, nullable: false}
+- {name: _run_id, type: string, nullable: false}
+constraints:
+- {name: late_probability_range, check: "late_probability BETWEEN 0 AND 1"}
+- {name: scoring_stage_values, check: "scoring_stage IN ('purchase', 'shipped')"}
+- {name: risk_band_values, check: "risk_band IN ('low', 'medium', 'high')"}
+partition_by: []
+delta_properties: {delta.enableChangeDataFeed: true, delta.logRetentionDuration: interval 7 days, delta.deletedFileRetentionDuration: interval 2 days}
+retention_note: 'Latest score per order; earlier scores via Delta time travel (7 days). No personal data.'
