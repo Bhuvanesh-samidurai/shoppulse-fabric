@@ -30,6 +30,7 @@
 # Overwrites lh_ml.rec_reorder. Run after nb_ml_demand_score. Gold source: lh_gold of this workspace; only in
 # shoppulse-feat-* workspaces (no Gold data) it falls back to shoppulse-data-test, anywhere else it raises.
 import datetime as dt
+import hashlib
 import json
 import traceback
 import uuid
@@ -336,7 +337,12 @@ n_policy = chk.where(F.col("policy_source") == "wb_reorder_policy").count()
 print(f"{run_id}: {chk.count()} rows, to order {chk.where('recommended_qty > 0').count()}, "
       f"from wb_reorder_policy {n_policy}, service level {chosen}")
 
-summary = {"sim_run_id": sim_run, "holdout": [str((origin + pd.Timedelta(days=1)).date()), str(end.date())],
+content_hash = hashlib.sha256(  # reproducibility check (#133): table content without the per-run columns
+    chk.drop("scored_at", "_updated_at", "_run_id").orderBy("warehouse_key", "product_id").toPandas()
+    .to_csv(index=False).encode()).hexdigest()
+print("rec_reorder content hash (no scored_at/_updated_at/_run_id):", content_hash)
+
+summary = {"content_hash": content_hash, "sim_run_id": sim_run, "holdout": [str((origin + pd.Timedelta(days=1)).date()), str(end.date())],
            "phi": phi0, "pairs": len(pairs0), "chosen_service_level": chosen, "simulation": sim, "win_share": wins,
            "lead_draws": SEEDS, "rows": chk.count(), "distinct_keys": chk.select("warehouse_key", "product_id").distinct().count(),
            "runs_in_table": chk.select("_run_id").distinct().count(), "to_order": chk.where("recommended_qty > 0").count(),
