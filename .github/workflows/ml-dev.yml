@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -r infra/ci/requirements.txt pyodbc
+      - run: pip install -r infra/ci/requirements.txt pyodbc pandas   # pandas: test_layers.py (run 48763784360)
       - name: Silver and Gold loads (one at a time, idempotent)
         if: inputs.load
         run: >
