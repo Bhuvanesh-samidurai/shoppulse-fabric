@@ -8,8 +8,10 @@
 | PR to `dev` or `main` | `ci` / `path-guard` | Branch prefix may only change its own paths (`infra/ci/ownership.yml`) | — |
 | Push to `dev` (merge) | `deploy` / `dev` | `shoppulse-data-dev`, `shoppulse-bi-dev` | `sp-ci-dev` |
 | Push to `main` (release) | `deploy` / `test` | `shoppulse-data-test`, `shoppulse-bi-test`, plus integration tests | `sp-ci-test` |
-| After `test` succeeds | `deploy` / `prod` | `shoppulse-data-prod`, `shoppulse-bi-prod` | `sp-ci-prod`; **waits for Bhuvanesh's approval** (GitHub Environment `prod`) |
-| Agent, by hand | `infra/ci/deploy.py --env feat --agent <x>` | `shoppulse-feat-<x>` | The agent's own service principal |
+| After `test` succeeds | `deploy` / `prod` | `shoppulse-data-prod`, `shoppulse-bi-prod`, `shoppulse-ai-prod` | `sp-ci-prod`; **waits for Bhuvanesh's approval** (GitHub Environment `prod`) |
+| Agent, by hand | `infra/ci/deploy.py --env feat --agent <x>` | `shoppulse-feat-<x>` (agent `ai`: `fabric/ai` only) | The agent's own service principal |
+
+**`fabric/ai` (#104).** There is no Dev or Test target. It goes to `shoppulse-feat-ai` (by the AI agent) and to `shoppulse-ai-prod` (prod job only). `fabric/ai/parameter.yml` swaps Dev Gold for Prod Gold in prod: `SRC_WS` in the notebooks, and the data agent's `lh_gold` workspace and item IDs. In feat it keeps Dev Gold. Prod never unpublishes in `shoppulse-ai-prod`, because `lh_ai` and the Activator are built there by hand. `deploy.py --dry-run` prints the plan offline: workspace, items and swaps.
 
 **Every deploy runs these steps:**
 1. `deploy.py`: fabric-cicd publishes `fabric/data` and `fabric/bi`.

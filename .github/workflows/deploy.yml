@@ -79,7 +79,9 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r infra/ci/requirements.txt
-      - name: Deploy to shoppulse-data-prod / shoppulse-bi-prod
+      - name: Plan (offline) for shoppulse-data-prod / shoppulse-bi-prod / shoppulse-ai-prod
+        run: python infra/ci/deploy.py --env prod --dry-run
+      - name: Deploy to shoppulse-data-prod / shoppulse-bi-prod / shoppulse-ai-prod (fabric/ai only here, #104)
         run: python infra/ci/deploy.py --env prod
       - name: Run DDL notebooks (idempotent)
         run: python infra/ci/run_notebooks.py --workspace shoppulse-data-prod --pattern "nb_ddl_*"
