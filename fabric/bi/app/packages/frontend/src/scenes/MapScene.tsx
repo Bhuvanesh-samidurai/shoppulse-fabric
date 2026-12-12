@@ -103,7 +103,7 @@ export function MapScene({ data, onOpen }: { data: AppData; onOpen: (code: strin
                   <path d="M-18 14 V-6 L0 -18 L18 -6 V14 Z" fill="var(--indigo)" />
                   <rect x="-9" y="0" width="18" height="14" fill="var(--cream)" />
                   <path d="M-9 4 H9 M-9 8 H9" stroke="var(--indigo)" strokeWidth="1" />
-                  <text y="30" textAnchor="middle" className="pin-label">{w.name}</text>
+                  <text y="-24" textAnchor="middle" className="pin-label">{w.name}</text>
                 </g>
               );
             })}

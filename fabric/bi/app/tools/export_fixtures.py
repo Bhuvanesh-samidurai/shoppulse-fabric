@@ -9,13 +9,24 @@ import datetime as dt
 import decimal
 import json
 import pathlib
+import re
 import struct
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 OUT = ROOT / "fabric" / "bi" / "app" / "packages" / "frontend" / "src" / "data" / "fixtures.json"
-# Gold of shoppulse-data-dev, the same ids as fabric/bi/parameter.yml (sp-agent-bi can't list that workspace).
-WORKSPACE, LAKEHOUSE = "17e02724-7af2-4e0e-8cb3-1dde9b78afe5", "a7eac99b-e8eb-421f-a1e5-3b094fff777c"
+# The Dev Gold the semantic model reads: the one place in BI's paths that names it (sp-agent-bi can't list that workspace).
+EXPRESSIONS = ROOT / "fabric" / "bi" / "sm_shoppulse.SemanticModel" / "definition" / "expressions.tmdl"
+
+
+def gold_ids() -> tuple[str, str]:
+    """(workspace id, lakehouse id) from the OneLake URL of the Direct Lake source."""
+    found = re.search(r"onelake\.dfs\.fabric\.microsoft\.com/([0-9a-f-]{36})/([0-9a-f-]{36})",
+                      EXPRESSIONS.read_text(encoding="utf-8"))
+    if not found:
+        raise SystemExit(f"no OneLake URL in {EXPRESSIONS}")
+    return found.group(1), found.group(2)
+
 
 QUERIES = {
     "warehouses": """
@@ -113,7 +124,8 @@ def main(secrets_file: str) -> None:
     s = load_secrets(secrets_file)
     cred = ClientSecretCredential(s["AZURE_TENANT_ID"], s["AZURE_CLIENT_ID"], s["AZURE_CLIENT_SECRET"])
     h = {"Authorization": "Bearer " + cred.get_token("https://api.fabric.microsoft.com/.default").token}
-    r = requests.get(f"https://api.fabric.microsoft.com/v1/workspaces/{WORKSPACE}/lakehouses/{LAKEHOUSE}",
+    workspace, lakehouse = gold_ids()
+    r = requests.get(f"https://api.fabric.microsoft.com/v1/workspaces/{workspace}/lakehouses/{lakehouse}",
                      headers=h, timeout=60)
     r.raise_for_status()
     server = r.json()["properties"]["sqlEndpointProperties"]["connectionString"]

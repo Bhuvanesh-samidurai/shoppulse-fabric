@@ -38,7 +38,8 @@ Submitting runs rule checks in the browser; no model is scored or trained.
 
 ## Next
 
-- Live data: `npx rayfin connector add --type fabric-semanticmodel` for `sm_shoppulse` (signed-in user), then a
-  data source that maps DAX results to `src/data/types.ts`.
+- Live data: the app has no sign-in or Rayfin client code yet. Add the template's auth and client, run
+  `npx rayfin connector add --type fabric-semanticmodel` for `sm_shoppulse` (signed-in user), and map DAX results
+  to `src/data/types.ts`. The counts shown today come from SQL on Gold, not from the model.
 - Write-back: replace `demoWriteBack` in `packages/frontend/src/data/writeback.ts` with a client of the User Data
   Function (DE1). It needs database permissions for the function's identity (DE2).
