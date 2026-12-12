@@ -14,9 +14,13 @@
 **`fabric/ai` (#104).** There is no Dev or Test target. It goes to `shoppulse-feat-ai` (by the AI agent) and to `shoppulse-ai-prod` (prod job only). `fabric/ai/parameter.yml` swaps Dev Gold for Prod Gold in prod: `SRC_WS` in the notebooks, and the data agent's `lh_gold` workspace and item IDs. In feat it keeps Dev Gold. Prod never unpublishes in `shoppulse-ai-prod`, because `lh_ai` and the Activator are built there by hand. `deploy.py --dry-run` prints the plan offline: workspace, items and swaps.
 
 **Every deploy runs these steps:**
-1. `deploy.py`: fabric-cicd publishes `fabric/data` and `fabric/bi`.
+1. `deploy.py --no-refresh`: fabric-cicd publishes `fabric/data` and `fabric/bi` (and `fabric/ai` in Prod).
 2. `run_notebooks.py "nb_ddl_*"`: DE2's idempotent DDL notebooks, one at a time.
 3. `run_notebooks.py nb_ops_smoke`: the smoke test.
+4. `deploy.py --refresh-only`: Direct Lake refresh of `sm_shoppulse`. It runs after DDL because the model reads tables and shortcuts that DDL creates (`lh_ml`, `pred_*`, `rec_*`). The Test deploy of release #149 failed when the refresh ran first (#150).
+5. Test only: `tests/integration` against `shoppulse-data-test`, the gate for Prod.
+
+Feature deploys (`--env feat`) still refresh right after publishing. Run the DDL notebooks first if your model reads new tables.
 
 Deploys only trigger when `fabric/**`, `infra/ci/**` or `deploy.yml` changed. Otherwise use **Run workflow** (`workflow_dispatch`).
 
@@ -33,13 +37,20 @@ Deploys only trigger when `fabric/**`, `infra/ci/**` or `deploy.yml` changed. Ot
 | Item | Type | Used by |
 |---|---|---|
 | `shoppulse-delivery-delay` | MLExperiment | `nb_ml_delivery_train` |
-| `shoppulse-demand-forecast` | MLExperiment | `nb_ml_demand_train` |
+| `shoppulse-demand-forecast-v2` | MLExperiment | `nb_ml_demand_train` (renamed from `shoppulse-demand-forecast`, which is stuck in Fabric: #155, #156) |
 | `shoppulse-reorder` | MLExperiment | `nb_ml_reorder_run` |
 | `delivery_delay_purchase` | MLModel | `nb_ml_delivery_train` (purchase stage) |
 | `delivery_delay_shipped` | MLModel | `nb_ml_delivery_train` (shipped stage) |
 | `demand_forecast` | MLModel | `nb_ml_demand_train` |
 
 The names must match the notebooks exactly. A renamed experiment or model in the code needs a new item created by hand first.
+
+**The deploy's orphan clean-up keeps these six items (#153).** They aren't in the repo, so `unpublish_all_orphan_items` would delete them; until #153 it did, and Dev lost its three experiments on 2026-12-11. `deploy.py` passes `item_name_exclude_regex=KEEP_REGEX`, built from `KEEP_ITEMS`. fabric-cicd applies it with `re.match`, so the pattern is anchored at both ends and keeps exact names only. **To rename or add an ML item, the order matters:**
+1. DE Manager adds the new name to `KEEP_ITEMS` and to the table above. This merges and deploys to Dev first.
+2. Bhuvanesh creates the item by hand.
+3. The owner changes the notebook.
+
+`tests/ci/test_keep_ml_items.py` fails if a name used by an `nb_ml_*` notebook is not kept, because the next deploy would delete that item. It also fails if a kept name is unused, unless that name is listed in the test's `TRANSITION` with a reason. `TRANSITION` currently holds the old and new demand experiment names; both entries come out after the rename (#155).
 
 It needs Gold loaded in Dev and takes up to about 3 h on F2. `run_notebooks.py --names` runs items in the given order and stops at the first failure. Add `--item-type DataPipeline` to run pipelines.
 
@@ -50,7 +61,7 @@ It needs Gold loaded in Dev and takes up to about 3 h on F2. `run_notebooks.py -
 .\.venv\Scripts\python.exe infra\ci\run_notebooks.py --workspace shoppulse-feat-de1 --pattern "nb_ingest_*" --secrets-file infra\secrets\sp-agent-de1.env
 ```
 
-**Feature deploys never delete anything.** Dev, Test and Prod deploys unpublish items that were removed from the repo. Data items (Lakehouse, SQL DB, Eventhouse, KQL DB, Warehouse) are never deleted automatically, because fabric-cicd leaves them alone unless a feature flag is set.
+**Feature deploys never delete anything.** Dev, Test and Prod deploys unpublish items that were removed from the repo, except the six hand-created ML items above and anything in `shoppulse-ai-prod`. Data items (Lakehouse, SQL DB, Eventhouse, KQL DB, Warehouse) are never deleted automatically, because fabric-cicd leaves them alone unless a feature flag is set.
 
 ## Repo layout for Fabric items
 
