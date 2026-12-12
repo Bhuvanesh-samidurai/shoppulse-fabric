@@ -38,6 +38,20 @@ jobs:
       - name: Unit tests
         run: python -m pytest tests -q || [ $? -eq 5 ]  # 5 = no tests collected
 
+  odbc-driver:
+    # Proves on every PR that the runner can install the driver the Test integration gate needs (#160), and that
+    # pyodbc sees it. No Fabric connection and no secrets here.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: bash infra/ci/install_odbc.sh
+      - run: pip install pyodbc
+      - name: pyodbc lists the driver
+        run: python -c "import pyodbc, sys; d = pyodbc.drivers(); print(d); sys.exit(0 if 'ODBC Driver 18 for SQL Server' in d else 1)"
+
   path-guard:
     # SPEC §4a: a branch "<agent>/..." may only change that agent's paths.
     if: github.event_name == 'pull_request'
