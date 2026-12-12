@@ -1,0 +1,28 @@
+{
+  "name": "@rayfin-app/frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:fabric": "rayfin env --framework vite && tsc --noEmit && vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@microsoft/rayfin-auth": "^2.1.0",
+    "@microsoft/rayfin-auth-provider-fabric": "^2.1.0",
+    "@microsoft/rayfin-client": "^2.1.0",
+    "@microsoft/rayfin-connectors": "^2.1.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react-swc": "^4.3.1",
+    "typescript": "~6.0.2",
+    "vite": "^8.0.16",
+    "vitest": "^4.1.8"
+  }
+}

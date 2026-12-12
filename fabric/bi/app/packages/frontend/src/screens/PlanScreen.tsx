@@ -1,0 +1,208 @@
+import { useMemo, useState } from 'react';
+import { Agent, num, useProcessing } from '../components/ui';
+import { categories, isoDate, mondayOf, orderQty, series, weeklyTotals } from '../data/shape';
+import type { AppData, ForecastRow, ReorderRow } from '../data/types';
+import type { WriteBack } from '../data/writeback';
+
+export interface Override { qty: number; saved: boolean }
+export interface Policy { reorderPoint: number; safetyStock: number; maxStock: number; saved: boolean }
+export const overrideKey = (warehouse: string, category: string, week: string) => `${warehouse}|${category}|${week}`;
+
+/** Daily forecast (one series) with hover; a dashed line shows a weekly override spread over its days. */
+function ForecastChart({ rows, overrides }: { rows: ForecastRow[]; overrides: (number | null)[] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const W = 760, H = 240, L = 40, B = 26, T = 10;
+  const max = Math.max(0.3, ...rows.map((r) => r.finalQty), ...overrides.map((v) => v ?? 0)) * 1.15;
+  const x = (i: number) => L + (i * (W - L - 12)) / Math.max(1, rows.length - 1);
+  const y = (v: number) => H - B - (v / max) * (H - B - T);
+  const line = rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)} ${y(r.finalQty)}`).join(' ');
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Forecast units per day for the next 28 days"
+      onMouseLeave={() => setHover(null)}
+      onMouseMove={(e) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        const i = Math.round((((e.clientX - box.left) / box.width) * W - L) / ((W - L - 12) / Math.max(1, rows.length - 1)));
+        setHover(Math.min(rows.length - 1, Math.max(0, i)));
+      }}>
+      {[0, 0.5, 1].map((f) => (
+        <g key={f}>
+          <line x1={L} x2={W - 12} y1={y(max * f)} y2={y(max * f)} stroke="#e4e4ee" />
+          <text x={L - 6} y={y(max * f) + 4} textAnchor="end" className="axis">{num(max * f, max < 10 ? 1 : 0)}</text>
+        </g>
+      ))}
+      {rows.map((r, i) => i % 7 === 0 && <text key={r.dateKey} x={x(i)} y={H - 8} textAnchor="middle" className="axis">{isoDate(r.dateKey).slice(5)}</text>)}
+      <path key={line} d={line} fill="none" stroke="#0072B2" strokeWidth="2" className="draw" pathLength="1" />
+      {overrides.map((v, i) => v !== null && <line key={i} x1={x(i) - 8} x2={x(i) + 8} y1={y(v)} y2={y(v)} stroke="#D55E00" strokeWidth="3" />)}
+      {hover !== null && rows[hover] && (
+        <g>
+          <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="#888" strokeDasharray="3 3" />
+          <circle cx={x(hover)} cy={y(rows[hover].finalQty)} r="5" fill="#0072B2" stroke="#fff" strokeWidth="2" />
+          <text x={Math.min(x(hover) + 8, W - 170)} y={T + 10} className="tip">
+            {isoDate(rows[hover].dateKey)}: {num(rows[hover].finalQty, 1)} units{overrides[hover] !== null ? `, yours ${num(overrides[hover], 1)}` : ''}
+          </text>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export function PlanScreen({ data, writeBack, overrides, policies, onOverride, onPolicy }: {
+  data: AppData; writeBack: WriteBack;
+  overrides: Record<string, Override>; policies: Record<string, Policy>;
+  onOverride: (key: string, v: Override) => void; onPolicy: (key: string, v: Policy) => void;
+}) {
+  const [warehouse, setWarehouse] = useState(data.warehouses[0].code);
+  const cats = useMemo(() => categories(data.forecast, warehouse), [data, warehouse]);
+  const [picked, setPicked] = useState('');
+  const category = cats.includes(picked) ? picked : cats[0];
+  const rows = series(data.forecast, warehouse, category);
+  const totals = weeklyTotals(rows);
+  const [weekPick, setWeek] = useState('');
+  const week = totals.find((w) => w.start === weekPick) ?? totals[0];
+  const [qty, setQty] = useState('');
+  const [reason, setReason] = useState('');
+  const [editing, setEditing] = useState<ReorderRow | null>(null);
+  const [levels, setLevels] = useState({ reorderPoint: 0, safetyStock: 0, maxStock: 0 });
+  const [note, setNote] = useState('');
+  const [message, setMessage] = useState('');
+  const { run, overlay, busy } = useProcessing();
+  const perDay = rows.map((r) => {
+    const monday = mondayOf(isoDate(r.dateKey));
+    const o = overrides[overrideKey(warehouse, category, monday)];
+    const t = totals.find((w) => w.start === monday);
+    return o && t ? o.qty / t.days : null;
+  });
+  const reorder = data.reorder.filter((r) => r.warehouse === warehouse).slice(0, 12);
+  const scored = rows[0]?.scoredAt.slice(0, 10) ?? 'n/a';
+
+  const saveOverride = () => {
+    setMessage('');
+    const value = qty === '' ? NaN : Number(qty);
+    run(
+      ['Checking the input', `Comparing with the forecast of ${scored}`, 'Updating the chart'],
+      () => writeBack.forecastOverride({ category_code: category, warehouse_code: warehouse, week_start: week.start, override_qty: value, reason }),
+      (result) => {
+        onOverride(overrideKey(warehouse, category, week.start), { qty: value, saved: result.saved });
+        const change = week.qty ? (value / week.qty - 1) * 100 : 0;
+        setMessage(`Week of ${week.start}: your ${num(value)} units against ${num(week.qty, 1)} forecast (${change >= 0 ? '+' : ''}${change.toFixed(0)}%). ${result.message}`);
+        setQty('');
+        setReason('');
+      },
+      (e) => setMessage(e.message),
+    );
+  };
+
+  const savePolicy = (row: ReorderRow) => {
+    setMessage('');
+    run(
+      ['Checking the levels', 'Applying the reorder rule to current stock', 'Updating the table'],
+      () => writeBack.reorderPolicy({ warehouse_code: row.warehouse, material_id: row.productId, reorder_point: levels.reorderPoint, safety_stock: levels.safetyStock, max_stock: levels.maxStock, note: note.trim() || null }),
+      (result) => {
+        onPolicy(`${row.warehouse}|${row.productId}`, { ...levels, saved: result.saved });
+        setMessage(`With your levels the rule orders ${num(orderQty(row, levels.reorderPoint, levels.maxStock))} units. ${result.message}`);
+        setEditing(null);
+        setNote('');
+      },
+      (e) => setMessage(e.message),
+    );
+  };
+
+  return (
+    <div className="screen">
+      <Agent name="Planning helper">
+        The forecast is the average of the last 28 days, from the batch run on {scored}: use totals and big categories.
+        Your entries are checked by simple rules here; no model is re-run.
+      </Agent>
+      <section className="card">
+        <div className="toolbar">
+          <label>Warehouse
+            <select value={warehouse} onChange={(e) => { setWarehouse(e.target.value); setMessage(''); }}>
+              {data.warehouses.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}
+            </select>
+          </label>
+          <label>Category
+            <select value={category} onChange={(e) => { setPicked(e.target.value); setMessage(''); }}>
+              {cats.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          {message && <span className="toast" role="status">{message}</span>}
+        </div>
+        <h2>Units forecast per day</h2>
+        <ForecastChart rows={rows} overrides={perDay} />
+        <p className="muted"><span className="swatch" style={{ background: '#0072B2' }} />Forecast <span className="swatch" style={{ background: '#D55E00' }} />Your override</p>
+        <div className="row">
+          <table>
+            <thead><tr><th>Week of</th><th className="n">Days</th><th className="n">Forecast</th><th className="n">Override</th></tr></thead>
+            <tbody>
+              {totals.map((w) => {
+                const o = overrides[overrideKey(warehouse, category, w.start)];
+                return (
+                  <tr key={w.start} className={o ? 'flagged' : ''}>
+                    <td>{w.start}</td><td className="n">{w.days}</td><td className="n">{num(w.qty, 1)}</td>
+                    <td className="n">{o ? `${num(o.qty)}${o.saved ? '' : ' (demo)'}` : ''}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <form className="override" onSubmit={(e) => { e.preventDefault(); saveOverride(); }}>
+            <h2>Override a week</h2>
+            <label>Week
+              <select value={week?.start} onChange={(e) => setWeek(e.target.value)}>
+                {totals.map((w) => <option key={w.start}>{w.start}</option>)}
+              </select>
+            </label>
+            <label>Units for the week<input type="number" min="0" step="1" required value={qty} onChange={(e) => setQty(e.target.value)} /></label>
+            <label>Reason<input required maxLength={400} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+            <button type="submit" className="primary" disabled={busy}>Apply override</button>
+            {!editing && overlay}
+          </form>
+        </div>
+      </section>
+      <section className="card">
+        <h2>Reorder list</h2>
+        <table>
+          <thead><tr><th>Product</th><th>Category</th><th className="n">On hand</th><th className="n">Reorder point</th><th className="n">Safety</th><th className="n">Max</th><th className="n">To order</th><th>Policy</th></tr></thead>
+          <tbody>
+            {reorder.map((r) => {
+              const p = policies[`${r.warehouse}|${r.productId}`];
+              const max = p?.maxStock ?? r.maxStock ?? r.reorderPoint;
+              return (
+                <tr key={r.productId} className={p ? 'flagged' : ''}>
+                  <td><code>{r.productId.slice(0, 8)}</code></td><td>{r.category}</td><td className="n">{r.onHand}</td>
+                  <td className="n">{p?.reorderPoint ?? r.reorderPoint}</td><td className="n">{p?.safetyStock ?? r.safetyStock}</td><td className="n">{max}</td>
+                  <td className="n">{p ? orderQty(r, p.reorderPoint, p.maxStock) : r.recommendedQty}</td>
+                  <td>
+                    <button onClick={() => { setEditing(r); setLevels({ reorderPoint: p?.reorderPoint ?? r.reorderPoint, safetyStock: p?.safetyStock ?? r.safetyStock, maxStock: max }); setMessage(''); }}>
+                      {p ? `yours${p.saved ? '' : ' (demo)'}` : 'Set'}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+      {editing && (
+        <div className="modal" role="dialog" aria-modal="true" aria-label="Set reorder policy">
+          <form className="card" onSubmit={(e) => { e.preventDefault(); savePolicy(editing); }}>
+            <h2>Reorder policy <code>{editing.productId.slice(0, 8)}</code></h2>
+            <p className="muted">{editing.category}, {editing.onHand} on hand</p>
+            {([['safetyStock', 'Safety stock'], ['reorderPoint', 'Reorder point'], ['maxStock', 'Max stock']] as const).map(([key, label]) => (
+              <label key={key}>{label}
+                <input type="number" min="0" step="1" required value={levels[key]} onChange={(e) => setLevels({ ...levels, [key]: Number(e.target.value) })} />
+              </label>
+            ))}
+            <label>Note<input maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+            <div className="toolbar">
+              <button type="submit" className="primary" disabled={busy}>Apply policy</button>
+              <button type="button" onClick={() => setEditing(null)} disabled={busy}>Cancel</button>
+            </div>
+            {message && <p className="toast" role="alert">{message}</p>}
+            {overlay}
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

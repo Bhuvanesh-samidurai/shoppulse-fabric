@@ -1,0 +1,15 @@
+{
+  "name": "shoppulse-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "dev": "npm run -w @rayfin-app/frontend dev",
+    "build": "npm run -w @rayfin-app/frontend build",
+    "build:fabric": "npm run -w @rayfin-app/frontend build:fabric",
+    "test": "npm run -w @rayfin-app/frontend test"
+  },
+  "devDependencies": { "@microsoft/rayfin-cli": "^2.1.0" }
+}

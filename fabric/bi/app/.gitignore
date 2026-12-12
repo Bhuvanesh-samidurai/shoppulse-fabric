@@ -1,0 +1,12 @@
+node_modules
+dist
+*.tsbuildinfo
+.vite
+.env.local
+*.local
+rayfin/.env*
+rayfin/.deployments.json
+rayfin/.temp/
+rayfin/.*.tmp
+rayfin.config.json
+rayfin.config.local.json
