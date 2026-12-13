@@ -1,0 +1,23 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/userDataFunction/definition/1.1.0/schema.json",
+  "runtime": "PYTHON",
+  "connectedDataSources": [
+    {
+      "alias": "sqldbshop",
+      "artifactId": "6d8506a2-22c2-5348-b01e-6f1d30b7c804",
+      "artifactType": "SQLDatabase",
+      "workspaceId": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "functions": [
+    {"name": "delivery_flag", "description": "Flag a delivery (wb.delivery_flag)", "isPublicEndpointEnabled": true},
+    {"name": "forecast_override", "description": "Override a demand forecast (wb.forecast_override)", "isPublicEndpointEnabled": true},
+    {"name": "reorder_policy", "description": "Set a reorder policy (wb.reorder_policy)", "isPublicEndpointEnabled": true}
+  ],
+  "libraries": {
+    "public": [
+      {"name": "fabric-user-data-functions", "type": "PYPI", "version": "1.0"}
+    ],
+    "private": []
+  }
+}
