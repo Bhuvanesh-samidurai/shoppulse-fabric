@@ -134,7 +134,7 @@ RETURN
 COMPARED = {'Avg Pick-to-Ship Hours': False, 'Avg Days Late': False, 'Orders Delivered': True,
             'Reviews': True, 'Avg Review Score': True, 'Avg Sentiment': True}
 STATUSES = [('Open', ['open']), ('Picked', ['picked']), ('Packed', ['packed']), ('Shipped', ['shipped']),
-            ('Delivered', ['delivered']), ('Failed, returned or canceled', ['failed', 'returned', 'canceled'])]
+            ('Delivered', ['delivered']), ('Not completed', ['failed', 'returned', 'canceled'])]
 
 METRIC = 'SELECTEDVALUE(\'Trend Metric\'[Metric], "GMV net")'
 
@@ -154,6 +154,8 @@ def model():
              ('Negative Review Ring', '[Negative Review %]', '%23D55E00'), ('Late Probability Ring', '[Avg Late Probability]', '%23E69F00'),
              ('Positive Review Ring', 'DIVIDE(CALCULATE([Reviews], Review[Sentiment Label] = "positive"), CALCULATE([Reviews], NOT ISBLANK(Review[Sentiment Label])))', '%23009E73')]
     wanted += [(name, f'{name.removesuffix(" Ring")} share drawn as a ring (SVG) (#172)', RING.format(m=expr, c=c), image) for name, expr, c in rings]
+    wanted = [(n, d, body.replace('FORMAT(p * 100, "0")', 'FORMAT(p * 100, "0.0")') if n == 'Late Probability Ring' else body, e)
+              for n, d, body, e in wanted]
     wanted.append(('Trend Value', 'The measure picked in the metric switch of the trend chart (#172)',
                    f'SWITCH({METRIC}, "Orders", [Orders], "Avg order", [Avg Order Value], [GMV Net])',
                    ('displayFolder: Report graphics', f'formatStringDefinition = SWITCH({METRIC}, "Orders", "#,0", "Avg order", "€#,0.00", "€#,0")')))
@@ -309,7 +311,7 @@ class Page:
 def keep(tag, table, column, values, negate=False):
     """A visual filter that keeps (or drops) the listed values."""
     cond = {'In': {'Expressions': [{'Column': {'Expression': {'SourceRef': {'Source': 't'}}, 'Property': column}}],
-                   'Values': [[{'Literal': {'Value': f"'{v}'"}}] for v in values]}}
+                   'Values': [[{'Literal': {'Value': 'null' if v is None else f"'{v}'"}}] for v in values]}}
     if negate:
         cond = {'Not': {'Expression': cond}}
     return {'name': f'Filter172{tag}', 'type': 'Categorical', 'howCreated': 'User', 'field': field(table, column),
@@ -367,7 +369,7 @@ HIDE_HEADER = {'visualHeader': props(show=yes(False))}
 def chrome(page, drawer_keys, pill=('Warehouse', 'Warehouse Name', 's-wh', 'warehouse')):
     """Header pills, the Filters button and the hidden drawer of one page."""
     table, column, sync, label = pill
-    real = (table, column, ['unknown'], True) if table == 'Carrier' else (table, 'Warehouse Code', ['HAM', 'DOR', 'MUC'])
+    real = (table, column, ['DHL Paket', 'DPD Deutschland', 'Hermes Germany']) if table == 'Carrier' else (table, 'Warehouse Code', ['HAM', 'DOR', 'MUC'])
     page.add('advancedSlicerVisual', (632, 20, 496, 48), roles={'Values': [col(table, column, active=True)]},
              objects=pills(), sync=sync, alt=f'Filter: {label}. Nothing selected means all', only=real)
     if not drawer_keys:  # this page takes the warehouse filter only, as its note says
@@ -433,7 +435,7 @@ AXES = {'categoryAxis': props(axisType=word('Categorical'), showAxisTitle=yes(Fa
         'valueAxis': props(showAxisTitle=yes(False), fontSize=num(10), gridlineShow=yes(False))}
 
 
-def line(page, pos, values, alt, *, title=None, categories=MONTHS, area=True, colour_=PERI, smooth=True):
+def line(page, pos, values, alt, *, title=None, categories=MONTHS, area=True, colour_=PERI, smooth=True, fit=False):
     order = {'sort': [{'field': p['field'], 'direction': 'Ascending'} for p in categories], 'isDefaultSort': False}
     style = {'strokeWidth': lit('3L'), 'showMarker': yes(len(categories) > 1)}
     if smooth:
@@ -441,6 +443,9 @@ def line(page, pos, values, alt, *, title=None, categories=MONTHS, area=True, co
     if area:
         style['areaShow'] = yes()
     objects = {**AXES, 'lineStyles': props(**style)}
+    if fit:
+        style['showMarker'] = yes(False)
+        objects['categoryAxis'] = props(axisType=word('Scalar'), showAxisTitle=yes(False), fontSize=num(10))
     if len(values) == 1:
         objects['dataPoint'] = props(defaultColor=colour(colour_))
     else:
@@ -511,7 +516,7 @@ def overview(page):
 
 def fulfilment(page):
     cards = [(24, 78, 290, 118), (326, 78, 230, 118), (568, 78, 230, 118), (810, 78, 220, 118), (1042, 78, 214, 118),
-             (24, 208, 1232, 190), (24, 410, 720, 286), (756, 410, 500, 286)]
+             (24, 208, 1232, 190), (24, 410, 1232, 286)]
     background('bg_fulfilment_17200003.png', 'Fulfilment and warehouse', 'Speed, completeness and stock by warehouse', cards,
                [(450, 108, 'OTIF', ['on time', 'and in full']), (692, 108, 'In full', ['all items', 'shipped'])])
     chrome(page, ['date', 'carrier'])
@@ -522,12 +527,11 @@ def fulfilment(page):
     kpi(page, 1042, 214, 'Stock Coverage Days', 'Stock coverage days', change=False)
     tiles(page, (38, 218, 1204, 170), [(f'Status {label}', label) for label, _ in STATUSES], 'Orders by delivery status',
           'Number of orders in each delivery status, from open to delivered', size=30)
-    table_visual(page, (38, 420, 692, 266), [(col('Warehouse', 'Warehouse Name'), 'Warehouse', 220), (meas('OTIF %'), 'OTIF %', 145),
-                                             (meas('Avg Pick-to-Ship Hours'), 'Pick-to-ship hours', 145), (meas('Stock Coverage Days'), 'Coverage days', 145)],
+    table_visual(page, (38, 420, 1204, 266), [(col('Warehouse', 'Warehouse Name'), 'Warehouse', 360), (meas('OTIF %'), 'OTIF %', 270),
+                                             (meas('Avg Pick-to-Ship Hours'), 'Pick-to-ship hours', 270), (meas('Stock Coverage Days'), 'Coverage days', 270)],
                  'Warehouse scorecard', 'OTIF, pick-to-ship hours and stock coverage days by warehouse',
                  sort={'field': m('OTIF %'), 'direction': 'Descending'},
                  bars=('_Measures.OTIF %', '_Measures.Avg Pick-to-Ship Hours', '_Measures.Stock Coverage Days'))
-    line(page, (770, 420, 472, 266), [meas('OTIF %')], 'Line chart of the OTIF rate by month', title='OTIF % by month')
 
 
 def carrier(page):
@@ -569,10 +573,12 @@ def voice(page):
     ring(page, 810, 'Negative Review Ring', 'Negative review share drawn as a ring')
     ring(page, 1042, 'Positive Review Ring', 'Positive review share drawn as a ring')
     line(page, (38, 218, 732, 232), [meas('Avg Sentiment')], 'Line chart of average sentiment by month', title='Sentiment by month')
-    bar(page, (810, 218, 432, 232), 'Review', 'Sentiment Label', meas('Reviews'), 'Reviews by sentiment', 'Number of reviews by sentiment label')
+    bar(page, (810, 218, 432, 232), 'Review', 'Sentiment Label', meas('Reviews'), 'Scored reviews by sentiment', 'Number of reviews by sentiment label, without unscored reviews',
+        filters=[keep('000000000000000000a001', 'Review', 'Sentiment Label', [None], True)])
     bar(page, (38, 480, 472, 208), 'Review', 'Score', meas('Reviews'), 'Score distribution', 'Number of reviews for each score',
         vtype='clusteredColumnChart', sort={'field': field('Review', 'Score'), 'direction': 'Ascending'})
-    bar(page, (550, 480, 692, 208), 'Review', 'Topic', meas('Reviews'), 'Reviews by topic', 'Number of reviews by topic')
+    bar(page, (550, 480, 692, 208), 'Review', 'Topic', meas('Reviews'), 'Tagged reviews by topic', 'Number of reviews by topic, without untagged reviews',
+        filters=[keep('000000000000000000a002', 'Review', 'Topic', [None], True)])
 
 
 def late_risk(page):
@@ -587,8 +593,8 @@ def late_risk(page):
     bar(page, (38, 218, 302, 440), 'Delivery Risk', 'Risk Band', meas('Open Orders Scored'), 'Open orders by risk band', 'Open orders by risk band',
         vtype='clusteredColumnChart', colour_=ORANGE, filters=old_filters('ed148803'))
     table_visual(page, (380, 218, 862, 440), [
-        (col('Delivery Risk', 'Order ID'), 'Order', 180), (col('Delivery', 'Delivery Status'), 'Status', 62),
-        (col('Warehouse', 'Warehouse Name'), 'Warehouse', 140), (col('Geography', 'Region Name'), 'State', 130),
+        (col('Delivery Risk', 'Order ID'), 'Order', 215), (col('Delivery', 'Delivery Status'), 'Status', 62),
+        (col('Warehouse', 'Warehouse Name'), 'Warehouse', 140), (col('Geography', 'Region Name'), 'State', 122),
         (col('Delivery Risk', 'Risk Band'), 'Risk', 62), (meas('Late Probability'), 'Probability', 78), (meas('Main Risk Factor'), 'Main factor', 160)],
         'Open orders most likely to be late', 'Open orders ranked by late probability, with the main risk factor',
         sort={'field': m('Late Probability'), 'direction': 'Descending'}, filters=old_filters('13871f27'), bars=('_Measures.Late Probability',))
@@ -606,14 +612,14 @@ def demand(page):
     kpi(page, 768, 236, 'Products To Reorder', 'Products to reorder', change=False, size=30)
     kpi(page, 1016, 240, 'Units To Order', 'Units to order', change=False, size=30)
     line(page, (38, 218, 732, 224), [meas('Actual Units'), meas('Forecast Units')], 'Units sold and forecast by day',
-         title='Units sold and forecast', categories=[col('Date', 'Date', active=True)], area=False, smooth=False)
+         title='Units sold and forecast', categories=[col('Date', 'Date', active=True)], area=False, smooth=False, fit=True)
     table_visual(page, (810, 218, 432, 440), [
-        (col('Demand Forecast', 'Category EN'), 'Category', 122), (col('Warehouse', 'Warehouse Name'), 'Warehouse', 112),
-        (meas('Actual Units Last 28 Days'), 'Last 28', 52), (meas('Forecast Units'), 'Next 28', 52), (meas('Forecast vs Last 28 Days %'), 'Change', 60)],
+        (col('Demand Forecast', 'Category EN'), 'Category', 112), (col('Warehouse', 'Warehouse Name'), 'Warehouse', 112),
+        (meas('Actual Units Last 28 Days'), 'Last 28', 46), (meas('Forecast Units'), 'Next 28', 46), (meas('Forecast vs Last 28 Days %'), 'Change', 70)],
         'Last and next 28 days', 'Units sold and forecast by category and warehouse',
         sort={'field': m('Forecast Units'), 'direction': 'Descending'}, filters=old_filters('1c98fe7f'))
     table_visual(page, (38, 472, 732, 188), [
-        (col('Warehouse', 'Warehouse Name'), 'Warehouse', 130), (col('Reorder Recommendation', 'Product ID'), 'Product', 200),
+        (col('Warehouse', 'Warehouse Name'), 'Warehouse', 132), (col('Reorder Recommendation', 'Product ID'), 'Product', 218),
         (col('Product', 'Category EN'), 'Category', 110), (col('Reorder Recommendation', 'On Hand Qty'), 'On hand', 55),
         (col('Reorder Recommendation', 'Reorder Point'), 'Reorder point', 65), (meas('Units To Order'), 'Order', 55),
         (col('Reorder Recommendation', 'Policy Source'), 'Policy', 70)],

@@ -98,12 +98,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Status Failed, returned or canceled"
+                  "Property": "Status Not completed"
                 }
               },
-              "queryRef": "_Measures.Status Failed, returned or canceled",
-              "nativeQueryRef": "Status Failed, returned or canceled",
-              "displayName": "Failed, returned or canceled"
+              "queryRef": "_Measures.Status Not completed",
+              "nativeQueryRef": "Status Not completed",
+              "displayName": "Not completed"
             }
           ]
         }

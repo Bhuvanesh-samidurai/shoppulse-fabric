@@ -556,16 +556,6 @@ table _Measures
 		displayFolder: Report graphics
 		dataCategory: ImageUrl
 
-	/// Late Probability share drawn as a ring (SVG) (#172)
-	measure 'Late Probability Ring' = ```
-			VAR p = [Avg Late Probability]
-			VAR arc = FORMAT(COALESCE(p, 0) * 251.3, "0.0")
-			RETURN
-			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='none' stroke='%23ECEBFA' stroke-width='11'/><circle cx='50' cy='50' r='40' fill='none' stroke='%23E69F00' stroke-width='11' stroke-linecap='round' stroke-dasharray='" & arc & " 252' transform='rotate(-90 50 50)'/><text x='50' y='57' text-anchor='middle' font-family='Segoe UI' font-size='21' font-weight='700' fill='%232B2D6E'>" & IF(ISBLANK(p), "–", FORMAT(p * 100, "0") & "%25") & "</text></svg>"
-			```
-		displayFolder: Report graphics
-		dataCategory: ImageUrl
-
 	/// Positive Review share drawn as a ring (SVG) (#172)
 	measure 'Positive Review Ring' = ```
 			VAR p = DIVIDE(CALCULATE([Reviews], Review[Sentiment Label] = "positive"), CALCULATE([Reviews], NOT ISBLANK(Review[Sentiment Label])))
@@ -737,8 +727,18 @@ table _Measures
 		formatString: #,0
 		displayFolder: Report graphics
 
+	/// Late Probability share drawn as a ring (SVG) (#172)
+	measure 'Late Probability Ring' = ```
+			VAR p = [Avg Late Probability]
+			VAR arc = FORMAT(COALESCE(p, 0) * 251.3, "0.0")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='none' stroke='%23ECEBFA' stroke-width='11'/><circle cx='50' cy='50' r='40' fill='none' stroke='%23E69F00' stroke-width='11' stroke-linecap='round' stroke-dasharray='" & arc & " 252' transform='rotate(-90 50 50)'/><text x='50' y='57' text-anchor='middle' font-family='Segoe UI' font-size='21' font-weight='700' fill='%232B2D6E'>" & IF(ISBLANK(p), "–", FORMAT(p * 100, "0.0") & "%25") & "</text></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
 	/// Delivery orders with status failed, returned, canceled, for the status strip (#172)
-	measure 'Status Failed, returned or canceled' = ```
+	measure 'Status Not completed' = ```
 			CALCULATE(COUNTA(Delivery[Order ID]), KEEPFILTERS(Delivery[Delivery Status] IN {"failed", "returned", "canceled"})) + 0
 			```
 		formatString: #,0
