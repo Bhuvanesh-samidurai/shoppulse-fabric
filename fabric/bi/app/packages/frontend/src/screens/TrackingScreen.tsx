@@ -24,7 +24,7 @@ export function TrackingScreen({ data, orders, lastDate, writeBack, flags, onFla
   const term = search.trim().toLowerCase();
   const rows = [...orders].reverse().filter((o) =>
     term ? o.id.startsWith(term) : view === 'all' || (view === 'delayed' ? isDelayed(o, lastDate) : !DONE.includes(o.status)));
-  const picked = rows.find((o) => o.id === pickedId) ?? rows[0];
+  const picked = rows.find((o) => o.id === pickedId) ?? rows.find((o) => o.pickedTs) ?? rows[0];
 
   return (
     <div className="screen">

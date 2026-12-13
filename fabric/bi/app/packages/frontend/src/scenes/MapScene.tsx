@@ -12,7 +12,7 @@ const OUTLINE: [number, number][] = [
   [8.0, 53.7], [8.9, 53.9],
 ];
 export const CARRIER_COLOURS: Record<string, string> = {
-  'DHL Paket': '#E69F00', 'DPD Deutschland': '#D55E00', 'Hermes Germany': '#009E73',
+  'DHL Paket': '#CC79A7', 'DPD Deutschland': '#D55E00', 'Hermes Germany': '#009E73',
 };
 const SPEED = 45; // map units per second
 

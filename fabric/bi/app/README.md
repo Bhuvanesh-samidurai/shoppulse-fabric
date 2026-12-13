@@ -55,3 +55,9 @@ Submitting runs rule checks in the browser; no model is scored or trained.
   `npx rayfin connector add --type fabric-semanticmodel` for `sm_shoppulse` (signed-in user), and map DAX results
   to `src/data/types.ts`. The counts shown today come from SQL on Gold, not from the model.
 - Write-back (DE1 follow-up): `changed_by` uses `PreferredUsername`, which is mutable; `Oid` is the verified id.
+
+## Pages (2026-12-13)
+
+Executive Overview, Delivery Tracking, Products & Inventory, Business Operations, Decision Workspace.
+Light and dark, filters, CSV export, and **Ask ShopPulse**: ready-made questions answered from the app data, not live AI.
+How the platform around it is connected: [ARCHITECTURE.md](ARCHITECTURE.md).
