@@ -263,3 +263,4 @@ button.primary { background: linear-gradient(95deg, #4d55c9, #7c4fe0); border: 0
 .chat-bar { display: grid; grid-template-columns: minmax(80px, 130px) 1fr auto; gap: 8px; align-items: center; font-size: 13px; padding: 3px 0; }
 .chat-bar .bar-track { background: var(--card); }
 .chat-questions button { font-size: 13px; }
+td:has(.meter) { white-space: nowrap; }
