@@ -116,6 +116,16 @@ DS writes to `lh_ml`; everyone else reads the tables as `gold.*` through shortcu
 | `rec_reorder` | `warehouse_key`, `product_id` | overwrite |
 | `rec_carrier` | `region_code`, `carrier_key` | overwrite |
 
+## Write-back access (`sql/03_writeback_procs.sql`, #165)
+
+The User Data Function writes only through three procedures, one per table, with the parameters the app sends plus `@changed_by` (the signed-in user's UPN): `wb.usp_set_reorder_policy`, `wb.usp_set_forecast_override`, `wb.usp_set_delivery_flag`. Each is an upsert: the first call inserts, a repeat updates the row and adds one history row. CHECK errors reach the caller unchanged.
+
+The role `wb_writer` has `GRANT EXECUTE ON SCHEMA::wb` and `DENY SELECT, INSERT, UPDATE, DELETE`. The procedures and tables share the schema owner, so ownership chaining lets the procedures write without any table permission for the caller. Adding the function's principal to `wb_writer` is a manual step (the PR names it).
+
+The model reads current rows only: `gold.wb_reorder_policy`, `gold.wb_forecast_override`, `gold.wb_delivery_flag`. They are the Bronze mirror without `changed_by` (personal data) and without `valid_to`; `valid_from` is `changed_at`. History with the user stays in SQL (`FOR SYSTEM_TIME ALL`).
+
+`wb.forecast_override.category_code` holds the `category_en` values of Silver and Gold (the keys of `generator/categories_de.py`, plus `unknown`). `tests/contracts/test_writeback.py` checks the app fixtures against that list.
+
 ## GDPR
 
 - **Pseudonymisation:** `customer_unique_id` (the real person) is replaced in Silver by `customer_pseudo_id = sha2(customer_unique_id + salt)`. The salt is a secret, never stored in a table.
