@@ -12,16 +12,15 @@ export function OverviewScreen({ all, warehouses, current, previous, lastDate, f
   const period = { current, previous, days: filters.days, lastDate, from: periodStart(all, filters.days, lastDate) };
   return (
     <div className="screen">
-      <div className="hero-grid compact">
-        <RevenueHero {...period} />
-        <div className="side">
-          <TrendCard {...period} label="Orders" icon="cart" measure="orders" format={(v) => num(v)} />
-          <TrendCard {...period} label="Average order value" icon="tag" measure="orderValue" format={(v) => `€${num(v, 2)}`} />
-          <TrendCard {...period} label="On-time delivery" icon="clock" measure="onTime" format={(v) => pct(v)} />
-        </div>
+      <div className="kpis top">
+        <TrendCard {...period} label="Orders" icon="cart" measure="orders" format={(v) => num(v)} />
+        <TrendCard {...period} label="Average order value" icon="tag" measure="orderValue" format={(v) => `€${num(v, 2)}`} />
+        <TrendCard {...period} label="On-time delivery" icon="clock" measure="onTime" format={(v) => pct(v)} />
+        <TrendCard {...period} label="Return rate" icon="back" measure="returnRate" format={(v) => pct(v)} goodWhenUp={false} />
+        <TrendCard {...period} label="Review score" icon="star" measure="reviewScore" format={(v) => num(v, 2)} />
       </div>
-      <div className="hero-grid compact">
-        <div className="pair">
+      <RevenueHero {...period} />
+      <div className="trio">
         <Panel title="Revenue breakdown" note="By warehouse. Click one to filter every page.">
           <RevenueDonut current={without('warehouse')} warehouses={warehouses} picked={filters.warehouse} onPick={(warehouse) => setFilters({ ...filters, warehouse })} />
           <table className="compare">
@@ -43,14 +42,9 @@ export function OverviewScreen({ all, warehouses, current, previous, lastDate, f
           <BarList rows={groupSum(without('region'), (o) => o.region, (o) => o.gross ?? 0)} format={euro}
             picked={filters.region} onPick={(region) => setFilters({ ...filters, region })} limit={16} />
         </Panel>
-        </div>
-        <div className="side stack">
-          <TrendCard {...period} label="Return rate" icon="back" measure="returnRate" format={(v) => pct(v)} goodWhenUp={false} />
-          <TrendCard {...period} label="Review score" icon="star" measure="reviewScore" format={(v) => num(v, 2)} />
-          <Panel title="Customer voice" note={`${num(reviews.length)} reviewed orders.`}>
-            <BarList rows={groupSum(reviews, (o) => `${o.score} stars`, () => 1).sort((a, b) => b.label.localeCompare(a.label))} format={(v) => num(v)} />
-          </Panel>
-        </div>
+        <Panel title="Customer voice" note={`${num(reviews.length)} reviewed orders.`}>
+          <BarList rows={groupSum(reviews, (o) => `${o.score} stars`, () => 1).sort((a, b) => b.label.localeCompare(a.label))} format={(v) => num(v)} />
+        </Panel>
       </div>
       <div className="pair">
         <Panel title="Top categories" note="Click a bar to filter every page.">
