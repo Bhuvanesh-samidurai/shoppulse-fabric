@@ -138,7 +138,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
         <Tile icon="box" label="Forecast, next 28 days" value={num(rows.reduce((n, r) => n + r.finalQty, 0), 1)} note={`units of ${words(category)}`} />
         <Tile icon="cart" label="Products to reorder" value={num(due.length)} note="in this warehouse" />
         <Tile icon="truck" label="Units to order" value={num(due.reduce((n, r) => n + r.recommendedQty, 0))} note="suggested by the rule" />
-        <Tile icon="tag" label="Stock units" value={num(data.warehouses.find((w) => w.code === warehouse)!.stock_on_hand)} note="latest snapshot" />
+        <Tile icon="tag" label="Stock units, whole warehouse" value={num(data.warehouses.find((w) => w.code === warehouse)!.stock_on_hand)} note="latest snapshot" />
       </div>
 
       <div className="hero-grid">
