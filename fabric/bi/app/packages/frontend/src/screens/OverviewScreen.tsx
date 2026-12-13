@@ -11,6 +11,8 @@ export function OverviewScreen({ current, previous, filters, setFilters }: {
   const now = kpis(current);
   const before = previous ? kpis(previous) : null;
   const vs = (key: keyof ReturnType<typeof kpis>) => change(now[key], before?.[key]);
+  /** Rates change in percentage points, not percent of a percent. */
+  const pp = (a: number | null, b: number | null | undefined) => (a === null || b === null || b === undefined ? null : a - b);
   const reviews = current.filter((o) => o.score !== null);
   return (
     <div className="screen">
@@ -18,8 +20,8 @@ export function OverviewScreen({ current, previous, filters, setFilters }: {
         <Kpi label="Gross sales" value={euro(now.sales)} delta={vs('sales')} />
         <Kpi label="Orders" value={num(now.orders)} delta={vs('orders')} />
         <Kpi label="Average order value" value={now.orderValue === null ? 'n/a' : `€${num(now.orderValue, 2)}`} delta={vs('orderValue')} />
-        <Kpi label="On-time delivery" value={pct(now.onTime)} delta={vs('onTime')} />
-        <Kpi label="Return rate" value={pct(now.returnRate)} delta={vs('returnRate')} goodWhenUp={false} />
+        <Kpi label="On-time delivery" value={pct(now.onTime)} delta={pp(now.onTime, before?.onTime)} points />
+        <Kpi label="Return rate" value={pct(now.returnRate)} delta={pp(now.returnRate, before?.returnRate)} goodWhenUp={false} points />
         <Kpi label="Review score" value={num(now.reviewScore, 2)} delta={vs('reviewScore')} />
       </div>
       <Panel title="Gross sales per week">

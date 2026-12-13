@@ -1,14 +1,19 @@
 import { useState, type ReactNode } from 'react';
 import { num } from './ui';
 
-export function Kpi({ label, value, delta, goodWhenUp = true }: { label: string; value: string; delta?: number | null; goodWhenUp?: boolean }) {
+/** Category codes read as words; the value used for filtering stays unchanged. */
+export const words = (s: string) => s.replaceAll('_', ' ');
+
+export function Kpi({ label, value, delta, goodWhenUp = true, points = false }: {
+  label: string; value: string; delta?: number | null; goodWhenUp?: boolean; points?: boolean;
+}) {
   const known = delta !== undefined && delta !== null;
   return (
     <div className="card kpi">
       <span className="stat-label">{label}</span>
       <span className="stat-value">{value}</span>
       {known && (
-        <span className={delta >= 0 === goodWhenUp ? 'up' : 'down'}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta * 100).toFixed(1)}% vs previous</span>
+        <span className={delta >= 0 === goodWhenUp ? 'up' : 'down'}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta * 100).toFixed(1)}{points ? ' pp' : '%'} vs previous</span>
       )}
     </div>
   );
@@ -72,7 +77,7 @@ export function BarList({ rows, format, onPick, picked, limit = 8 }: {
       {rows.slice(0, limit).map((r) => (
         <li key={r.label}>
           <button disabled={!onPick} aria-pressed={onPick ? picked === r.label : undefined} onClick={() => onPick?.(picked === r.label ? '' : r.label)}>
-            <span className="bar-label">{r.label}</span>
+            <span className="bar-label">{words(r.label)}</span>
             <span className="bar-track"><i style={{ width: `${(r.value / max) * 100}%` }} /></span>
             <span className="bar-value">{format(r.value)}</span>
           </button>

@@ -7,8 +7,8 @@ function Worker({ x, y, path, delay, carry }: { x: number; y: number; path: stri
     <g transform={`translate(${x} ${y})`}>
       <g className={`worker ${path}`} style={{ animationDelay: `${delay}s` }}>
         <ellipse cx="0" cy="22" rx="11" ry="3" fill="#000" opacity=".12" />
-        <path className="leg-a" d="M-3 10 L-6 21" stroke="#222" strokeWidth="4" strokeLinecap="round" />
-        <path className="leg-b" d="M3 10 L6 21" stroke="#222" strokeWidth="4" strokeLinecap="round" />
+        <path className="leg-a" d="M-3 10 L-6 21" stroke="#6b6f99" strokeWidth="4" strokeLinecap="round" />
+        <path className="leg-b" d="M3 10 L6 21" stroke="#6b6f99" strokeWidth="4" strokeLinecap="round" />
         <rect x="-7" y="-6" width="14" height="18" rx="5" fill="var(--indigo)" />
         <rect x="-7" y="1" width="14" height="4" fill="#E69F00" />
         <circle cy="-13" r="7" fill="#f0c29b" />
@@ -88,7 +88,7 @@ export function WarehouseScene({ data, code }: { data: AppData; code: string }) 
             <rect x="760" y="230" width="110" height="70" rx="6" fill="#fff" stroke="var(--indigo)" strokeWidth="3" />
             <path d="M870 250 h30 l20 26 v24 h-50 z" fill="var(--indigo)" />
             <circle cx="786" cy="304" r="13" fill="#222" /><circle cx="892" cy="304" r="13" fill="#222" />
-            <text x="815" y="272" textAnchor="middle" className="station">ShopPulse</text>
+            <text x="815" y="272" textAnchor="middle" className="station" style={{ fill: '#2B2D6E' }}>ShopPulse</text>
           </g>
           <text x="830" y="122" textAnchor="middle" className="station">Dock · on the road: {w.on_the_road}</text>
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { words } from './charts';
 import { num, pct, reducedMotion } from './ui';
 import { groupSum, isDelayed, kpis } from '../data/metrics';
 import type { AppData, Order } from '../data/types';
@@ -14,7 +15,7 @@ export const QUESTIONS: { q: string; a: (orders: Order[], data: AppData, lastDat
   },
   {
     q: 'Which category sells most?',
-    a: (o) => groupSum(o, (r) => r.category, (r) => r.gross ?? 0).slice(0, 3).map((g) => `${g.label} €${num(g.value)}`).join(', ') || 'No orders for these filters.',
+    a: (o) => groupSum(o, (r) => r.category, (r) => r.gross ?? 0).slice(0, 3).map((g) => `${words(g.label)} €${num(g.value)}`).join(', ') || 'No orders for these filters.',
   },
   {
     q: 'How many orders are delayed?',

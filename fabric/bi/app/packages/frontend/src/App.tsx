@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { words } from './components/charts';
 import { Chat } from './components/Chat';
 import type { Flag } from './components/FlagDialog';
 import { NO_FILTERS, select, type Filters } from './data/metrics';
@@ -22,9 +23,13 @@ const PAGES = {
 } as const;
 type Page = keyof typeof PAGES;
 
+function savedTheme(): string {
+  try { return localStorage.getItem('theme') ?? 'light'; } catch { return 'light'; }
+}
+
 export function App({ data, source, session }: { data: AppData; source: string; session: WriteBackSession | null }) {
   const [page, setPage] = useState<Page>('overview');
-  const [theme, setTheme] = useState(() => localStorage.getItem('theme') ?? 'light');
+  const [theme, setTheme] = useState(savedTheme);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [warehouse, setWarehouse] = useState(data.warehouses[0].code);
   const [user, setUser] = useState('');
@@ -40,7 +45,7 @@ export function App({ data, source, session }: { data: AppData; source: string; 
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem('theme', theme);
+    try { localStorage.setItem('theme', theme); } catch { /* storage blocked in an embedded view */ }
   }, [theme]);
 
   const signIn = () => {
@@ -109,7 +114,7 @@ export function App({ data, source, session }: { data: AppData; source: string; 
                 {regions.map((r) => <option key={r}>{r}</option>)}
               </select>
             </label>
-            {filters.category && <button className="chip" onClick={() => setFilters({ ...filters, category: '' })}>{filters.category} ✕</button>}
+            {filters.category && <button className="chip" onClick={() => setFilters({ ...filters, category: '' })}>{words(filters.category)} ✕</button>}
             <button onClick={() => setFilters(NO_FILTERS)}>Reset</button>
             <button onClick={() => download('orders.csv', current)}>Export CSV</button>
           </div>
