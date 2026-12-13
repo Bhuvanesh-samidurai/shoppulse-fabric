@@ -90,8 +90,15 @@ export function categories(rows: ForecastRow[], warehouse: string): string[] {
   return [...totals].sort((a, b) => b[1] - a[1]).map(([c]) => c);
 }
 
+/** Forecast days of one category, or of the whole warehouse when no category is chosen. */
 export function series(rows: ForecastRow[], warehouse: string, category: string): ForecastRow[] {
-  return rows.filter((r) => r.warehouse === warehouse && r.category === category).sort((a, b) => a.dateKey - b.dateKey);
+  const days = new Map<number, ForecastRow>();
+  for (const r of rows) {
+    if (r.warehouse !== warehouse || (category && r.category !== category)) continue;
+    const day = days.get(r.dateKey);
+    days.set(r.dateKey, day ? { ...day, category, forecastQty: day.forecastQty + r.forecastQty, finalQty: day.finalQty + r.finalQty } : { ...r });
+  }
+  return [...days.values()].sort((a, b) => a.dateKey - b.dateKey);
 }
 
 export function isoDate(dateKey: number): string {

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { words } from '../components/charts';
 import { Tile } from '../components/hero';
-import { num, useProcessing } from '../components/ui';
-import type { Filters } from '../data/metrics';
+import { num, Tip, usePlotSize, useProcessing } from '../components/ui';
+import { productName, type Filters } from '../data/metrics';
 import { categories, isoDate, mondayOf, orderQty, series, weeklyTotals } from '../data/shape';
 import type { AppData, ForecastRow, ReorderRow } from '../data/types';
 import type { WriteBack } from '../data/writeback';
@@ -14,12 +14,14 @@ export const overrideKey = (warehouse: string, category: string, week: string) =
 /** Daily forecast (one series) with hover; a dashed line shows a weekly override spread over its days. */
 function ForecastChart({ rows, overrides }: { rows: ForecastRow[]; overrides: (number | null)[] }) {
   const [hover, setHover] = useState<number | null>(null);
-  const W = 760, H = 340, L = 40, B = 26, T = 10;
+  const { ref, W, H } = usePlotSize(760, 340);
+  const L = 40, B = 26, T = 10;
   const max = Math.max(0.3, ...rows.map((r) => r.finalQty), ...overrides.map((v) => v ?? 0)) * 1.15;
   const x = (i: number) => L + (i * (W - L - 12)) / Math.max(1, rows.length - 1);
   const y = (v: number) => H - B - (v / max) * (H - B - T);
   const line = rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)} ${y(r.finalQty)}`).join(' ');
   return (
+    <div className="plot" ref={ref}>
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Forecast units per day for the next 28 days"
       onMouseLeave={() => setHover(null)}
       onMouseMove={(e) => {
@@ -47,12 +49,14 @@ function ForecastChart({ rows, overrides }: { rows: ForecastRow[]; overrides: (n
         <g>
           <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} className="grid-line" strokeDasharray="3 3" />
           <circle cx={x(hover)} cy={y(rows[hover].finalQty)} r="5" fill="var(--spark)" stroke="var(--card)" strokeWidth="2" />
-          <text x={Math.min(x(hover) + 8, W - 210)} y={T + 12} className="tip">
-            {isoDate(rows[hover].dateKey)}: {num(rows[hover].finalQty, 1)} units{overrides[hover] !== null ? `, yours ${num(overrides[hover], 1)}` : ''}
-          </text>
         </g>
       )}
     </svg>
+    {hover !== null && rows[hover] && (
+      <Tip x={x(hover) / W} y={y(rows[hover].finalQty) / H} title={isoDate(rows[hover].dateKey)}
+        value={`${num(rows[hover].finalQty, 1)} units${overrides[hover] !== null ? `, yours ${num(overrides[hover], 1)}` : ''}`} />
+    )}
+    </div>
   );
 }
 
@@ -63,7 +67,8 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
 }) {
   const warehouse = filters.warehouse || data.warehouses[0].code;
   const cats = useMemo(() => categories(data.forecast, warehouse), [data, warehouse]);
-  const category = cats.includes(filters.category) ? filters.category : cats[0];
+  const category = filters.category;
+  const named = category ? words(category) : 'all categories';
   const rows = series(data.forecast, warehouse, category);
   const totals = weeklyTotals(rows);
   const [weekPick, setWeek] = useState('');
@@ -128,14 +133,15 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
         </label>
         <label>Category
           <select value={category} onChange={(e) => { setFilters({ ...filters, category: e.target.value }); setMessage(''); }}>
-            {cats.map((c) => <option key={c} value={c}>{words(c)}</option>)}
+            <option value="">All categories</option>
+            {(category && !cats.includes(category) ? [category, ...cats] : cats).map((c) => <option key={c} value={c}>{words(c)}</option>)}
           </select>
         </label>
         {message && <span className="toast" role="status">{message}</span>}
       </div>
 
       <div className="tiles">
-        <Tile icon="box" label="Forecast, next 28 days" value={num(rows.reduce((n, r) => n + r.finalQty, 0), 1)} note={`units of ${words(category)}`} />
+        <Tile icon="box" label="Forecast, next 28 days" value={num(rows.reduce((n, r) => n + r.finalQty, 0), 1)} note={`units of ${named}`} />
         <Tile icon="cart" label="Products to reorder" value={num(due.length)} note="in this warehouse" />
         <Tile icon="truck" label="Units to order" value={num(due.reduce((n, r) => n + r.recommendedQty, 0))} note="suggested by the rule" />
         <Tile icon="tag" label="Stock units, whole warehouse" value={num(data.warehouses.find((w) => w.code === warehouse)!.stock_on_hand)} note="latest snapshot" />
@@ -147,7 +153,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
             <h2>Units forecast per day</h2>
             <span className="muted"><span className="swatch" style={{ background: 'var(--spark)' }} />Forecast <span className="swatch" style={{ background: '#D55E00' }} />Your override</span>
           </div>
-          <ForecastChart rows={rows} overrides={perDay} />
+          {rows.length ? <ForecastChart rows={rows} overrides={perDay} /> : <p className="muted">No forecast for {named} in this warehouse.</p>}
           <div className="weeks">
             {totals.map((w) => {
               const o = overrides[overrideKey(warehouse, category, w.start)];
@@ -161,6 +167,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
             })}
           </div>
         </section>
+        {category && week ? (
         <form className="card override" onSubmit={(e) => { e.preventDefault(); saveOverride(); }}>
           <h2>Know better than the forecast?</h2>
           <p className="explain">
@@ -183,13 +190,27 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
           <p className="muted">Recorded next to the forecast; stock suggestions do not change. Batch of {scored}.</p>
           {!editing && overlay}
         </form>
+        ) : (
+        <div className="card override">
+          <h2>Know better than the forecast?</h2>
+          <p className="explain">Your own number is entered for one category. Pick one to start:</p>
+          {cats.slice(0, 7).map((c) => (
+            <button key={c} className="pick" onClick={() => setFilters({ ...filters, category: c })}>
+              <span>{productName(c)}</span>
+              <strong>{num(series(data.forecast, warehouse, c).reduce((n, r) => n + r.finalQty, 0), 1)} units</strong>
+            </button>
+          ))}
+          <p className="muted">Forecast for the next 28 days.</p>
+        </div>
+        )}
       </div>
 
       <section className="card">
         <h2>Reorder list</h2>
+        <p className="muted">The source data has no product names, so a product is named by its category.</p>
         {!reorder.length && <p className="muted">No reorder suggestion for this warehouse and category.</p>}
         <table>
-          <thead><tr><th>Product</th><th>Category</th><th>Stock against reorder point</th><th className="n">Safety</th><th className="n">Max</th><th className="n">To order</th><th>Policy</th></tr></thead>
+          <thead><tr><th>Product ID</th><th>Product name</th><th>Stock against reorder point</th><th className="n">Safety</th><th className="n">Max</th><th className="n">To order</th><th>Policy</th></tr></thead>
           <tbody>
             {reorder.map((r) => {
               const p = policies[`${r.warehouse}|${r.productId}`];
@@ -198,7 +219,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
               const state = stockState(r.onHand, point);
               return (
                 <tr key={r.productId} className={p ? 'flagged' : ''}>
-                  <td><code>{r.productId.slice(0, 8)}</code></td><td>{words(r.category)}</td>
+                  <td><code>{r.productId.slice(0, 8)}</code></td><td>{productName(r.category)}</td>
                   <td>
                     <span className="meter" aria-hidden="true"><i className={state} style={{ width: `${Math.min(100, (r.onHand / Math.max(1, max)) * 100)}%` }} /></span>
                     <span className={`pill-state ${state}`}>{state === 'low' ? '▼ below' : state === 'at' ? '◆ at point' : '● enough'}</span>
@@ -221,7 +242,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
         <div className="modal" role="dialog" aria-modal="true" aria-label="Set reorder policy">
           <form className="card" onSubmit={(e) => { e.preventDefault(); savePolicy(editing); }}>
             <h2>When to reorder <code>{editing.productId.slice(0, 8)}</code></h2>
-            <p className="explain">{words(editing.category)}: <strong>{editing.onHand} on the shelf</strong> now. Set the rule that decides when to order more, and how much.</p>
+            <p className="explain">{productName(editing.category)}: <strong>{editing.onHand} on the shelf</strong> now. Set the rule that decides when to order more, and how much.</p>
             {([
               ['safetyStock', 'Safety stock', 'Buffer for surprises. The reorder point cannot be lower than this'],
               ['reorderPoint', 'Reorder point', 'Order when the shelf falls to this number'],

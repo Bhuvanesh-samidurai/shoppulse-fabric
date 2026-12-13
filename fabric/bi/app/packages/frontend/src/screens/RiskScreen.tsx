@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FlagChip, FlagDialog, type Flag } from '../components/FlagDialog';
 import { BarList, Panel } from '../components/charts';
 import { Agent, num, pct } from '../components/ui';
+import { productName } from '../data/metrics';
 import { isoDate } from '../data/shape';
 import type { AppData, RiskOrder } from '../data/types';
 import type { WriteBack } from '../data/writeback';
@@ -21,7 +22,8 @@ export function RiskScreen({ data, writeBack, flags, onFlag }: {
 }) {
   const [editing, setEditing] = useState<RiskOrder | null>(null);
   const [message, setMessage] = useState('');
-  const rows = data.riskOrders;
+  const rows = [...data.riskOrders].sort((a, b) => b.lateProbability - a.lateProbability);
+  const names = new Map(data.orders.map((o) => [o.id, productName(o.category)]));
   const scored = data.riskOrders[0]?.scoredAt.slice(0, 10) ?? 'n/a';
 
   return (
@@ -47,12 +49,13 @@ export function RiskScreen({ data, writeBack, flags, onFlag }: {
         </div>
         <table>
           <thead>
-            <tr><th>Order</th><th>Status</th><th>From</th><th>To</th><th>Promised</th><th>Late chance</th><th>Risk</th><th>Main factor</th><th>Flag</th></tr>
+            <tr><th>Order</th><th>Product</th><th>Status</th><th>From</th><th>To</th><th>Promised</th><th>Late chance</th><th>Risk</th><th>Main factor</th><th>Flag</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.orderId} className={flags[r.orderId] ? 'flagged' : ''}>
                 <td><code>{r.orderId.slice(0, 8)}</code></td>
+                <td>{names.get(r.orderId) ?? 'n/a'}</td>
                 <td>{r.status}</td>
                 <td>{r.warehouse}</td>
                 <td>{r.region}</td>

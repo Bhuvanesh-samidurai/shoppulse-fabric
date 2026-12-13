@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { words } from './charts';
-import { num } from './ui';
+import { num, Tip, usePlotSize } from './ui';
 import { addDays } from '../data/metrics';
 import { buckets, compare, periodStart, type Measure } from '../data/trend';
 import type { Order } from '../data/types';
@@ -44,7 +44,8 @@ export function RevenueHero({ current, previous, days, lastDate, from }: {
     end: b.end, label: size === 1 ? day(b.end) : `${day(b.start)} – ${day(b.end)}`, value: b.rows.reduce((n, o) => n + (o.gross ?? 0), 0),
   }));
 
-  const W = 760, H = 300, L = 52, R = 14, T = 56, B = 26;
+  const { ref, W, H } = usePlotSize(760, 300);
+  const L = 52, R = 14, T = 56, B = 26;
   const top = Math.max(...points.map((p) => p.value), 1) * 1.08;
   const x = (i: number) => L + (i * (W - L - R)) / Math.max(1, points.length - 1);
   const y = (v: number) => H - B - (v / top) * (H - B - T);
@@ -54,7 +55,7 @@ export function RevenueHero({ current, previous, days, lastDate, from }: {
   const lo = values.indexOf(Math.min(...values));
   const end = points.length - 1;
   const anchor = (i: number) => (x(i) < L + 60 ? 'start' : x(i) > W - 90 ? 'end' : 'middle');
-  const every = Math.max(1, Math.ceil(points.length / 7));
+  const every = Math.max(1, Math.ceil(points.length / Math.max(3, Math.floor(W / 100))));
 
   return (
     <section className="card hero">
@@ -74,6 +75,7 @@ export function RevenueHero({ current, previous, days, lastDate, from }: {
         {days ? `vs ${day(addDays(lastDate, 1 - 2 * days))} – ${day(addDays(lastDate, -days))} (${euro(sales.before ?? 0)})` : 'Pick a period to compare with the one before.'}
       </p>
       {points.length > 1 && (
+        <div className="plot" ref={ref}>
         <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`Gross sales, ${size === 1 ? 'daily' : 'weekly'}`} onMouseLeave={() => setHover(null)}
           onMouseMove={(e) => {
             const box = e.currentTarget.getBoundingClientRect();
@@ -117,11 +119,12 @@ export function RevenueHero({ current, previous, days, lastDate, from }: {
           {hover !== null && points[hover] && (
             <g className="mark">
               <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} className="grid-line" />
-              <circle cx={x(hover)} cy={y(values[hover])} r="5" />
-              <text x={L + 4} y="30" className="tip">{points[hover].label}: {euro(values[hover])}</text>
+              <circle cx={x(hover)} cy={y(values[hover])} r="6" />
             </g>
           )}
         </svg>
+        {hover !== null && points[hover] && <Tip x={x(hover) / W} y={y(values[hover]) / H} title={points[hover].label} value={euro(values[hover])} />}
+        </div>
       )}
     </section>
   );
@@ -154,7 +157,7 @@ export function Tile({ label, value, note, icon }: { label: string; value: strin
 }
 
 /** A KPI with its change to the period before and its trend inside the period. */
-export function TrendCard({ label, icon, measure, current, previous, format, goodWhenUp = true }: {
+export function TrendCard({ label, icon, measure, current, previous, days, format, goodWhenUp = true }: {
   label: string; icon: keyof typeof ICONS; measure: Measure; current: Order[]; previous: Order[] | null;
   days: number; lastDate: string; from: string; format: (v: number) => string; goodWhenUp?: boolean;
 }) {
@@ -170,7 +173,7 @@ export function TrendCard({ label, icon, measure, current, previous, format, goo
       <span className="stat-value">{c.value === null ? 'n/a' : format(c.value)}</span>
       <div className={`trend-delta ${tone(c.delta, goodWhenUp)}`}>
         <Delta delta={c.delta} points={c.points} />
-        <span className="muted">{c.before === null ? 'no data in the period before' : `was ${format(c.before)}`}</span>
+        <span className="muted">{c.before !== null ? `was ${format(c.before)}` : days ? 'no data in the period before' : 'all orders to date'}</span>
       </div>
     </div>
   );

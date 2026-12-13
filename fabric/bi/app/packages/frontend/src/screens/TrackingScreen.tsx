@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Panel } from '../components/charts';
 import { FlagChip, FlagDialog, type Flag } from '../components/FlagDialog';
 import { num } from '../components/ui';
-import { isDelayed, progress, STEPS } from '../data/metrics';
+import { daysLate, isDelayed, productName, progress, STEPS } from '../data/metrics';
 import { isoDate } from '../data/shape';
 import type { AppData, Order } from '../data/types';
 import type { WriteBack } from '../data/writeback';
@@ -22,9 +22,13 @@ export function TrackingScreen({ data, orders, lastDate, writeBack, flags, onFla
   const [flagging, setFlagging] = useState<Order | null>(null);
   const [message, setMessage] = useState('');
   const term = search.trim().toLowerCase();
+  const late = (o: Order) => daysLate(o, lastDate) ?? -1;
+  // Priority: the longest delays first, then the newest orders.
   const rows = [...orders].reverse().filter((o) =>
-    term ? o.id.startsWith(term) : view === 'all' || (view === 'delayed' ? isDelayed(o, lastDate) : !DONE.includes(o.status)));
-  const picked = rows.find((o) => o.id === pickedId) ?? rows.find((o) => o.pickedTs) ?? rows[0];
+    term ? o.id.startsWith(term) : view === 'all' || (view === 'delayed' ? isDelayed(o, lastDate) : !DONE.includes(o.status)))
+    .sort((a, b) => late(b) - late(a));
+  const shown = rows.slice(0, 60);
+  const picked = shown.find((o) => o.id === pickedId) ?? shown[0];
 
   return (
     <div className="screen">
@@ -35,41 +39,43 @@ export function TrackingScreen({ data, orders, lastDate, writeBack, flags, onFla
             <button key={v} aria-pressed={view === v} onClick={() => { setView(v); setSearch(''); }}>{VIEWS[v]}</button>
           ))}
           <label>Find an order<input value={search} placeholder="first characters of the id" onChange={(e) => setSearch(e.target.value)} /></label>
-          <span className="muted">{num(rows.length)} orders</span>
+          <span className="muted">{num(rows.length)} orders, longest delay first</span>
           {message && <span className="toast" role="status">{message}</span>}
         </div>
-        {picked && (
-          <div className="progress-card">
-            <div className="toolbar">
-              <strong>Order <code>{picked.id.slice(0, 8)}</code></strong>
-              <span className="muted">{picked.warehouse} → {picked.region} · {picked.carrier === 'unknown' ? 'carrier not in the data' : picked.carrier} · promised {picked.promisedDateKey ? isoDate(picked.promisedDateKey) : 'n/a'}</span>
-              {isDelayed(picked, lastDate) && <span className="band high">▼ Delayed</span>}
-              {flags[picked.id]
-                ? <FlagChip flag={flags[picked.id]} />
-                : <button className="primary" onClick={() => { setFlagging(picked); setMessage(''); }}>Flag delay</button>}
-            </div>
-            <ol className="steps" key={picked.id}>
-              {progress(picked).map((time, i) => (
-                <li key={STEPS[i]} className={time ? 'reached' : ''} style={{ animationDelay: `${i * 0.18}s` }}>
-                  <span className="step-dot">{time && <svg viewBox="0 0 24 24" width="16" height="16" aria-label="done"><path d="M5 13l4 4 10-11" /></svg>}</span>
-                  <strong>{STEPS[i]}</strong>
-                  <span className="muted">{time ? time.slice(0, 16).replace('T', ' ') : 'no record'}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-        <div className="scroll">
+        <div className="scroll orders">
           <table>
-            <thead><tr><th>Order</th><th>Ordered</th><th>From</th><th>To</th><th>Status</th><th>Promised</th><th>Flag</th></tr></thead>
+            <thead><tr><th>Order</th><th>Product</th><th>Ordered</th><th>From</th><th>To</th><th>Status</th><th>Promised</th><th className="n">Days late</th><th>Flag</th></tr></thead>
             <tbody>
-              {rows.slice(0, 60).map((o) => (
-                <tr key={o.id} className={picked?.id === o.id ? 'selected' : ''}>
-                  <td><button className="link" onClick={() => setPicked(o.id)}><code>{o.id.slice(0, 8)}</code></button></td>
-                  <td>{o.date}</td><td>{o.warehouse}</td><td>{o.region}</td><td>{o.status}</td>
-                  <td>{o.promisedDateKey ? isoDate(o.promisedDateKey) : ''}{isDelayed(o, lastDate) && <span className="band high"> ▼ late</span>}</td>
-                  <td>{flags[o.id] ? <FlagChip flag={flags[o.id]} /> : ''}</td>
-                </tr>
+              {shown.map((o) => (
+                <Fragment key={o.id}>
+                  <tr className={picked?.id === o.id ? 'selected' : ''} onClick={() => setPicked(o.id)}>
+                    <td><button className="link" aria-expanded={picked?.id === o.id} onClick={() => setPicked(o.id)}><code>{o.id.slice(0, 8)}</code></button></td>
+                    <td>{productName(o.category)}</td>
+                    <td>{o.date}</td><td>{o.warehouse}</td><td>{o.region}</td><td>{o.status}</td>
+                    <td>{o.promisedDateKey ? isoDate(o.promisedDateKey) : 'n/a'}</td>
+                    <td className="n">{daysLate(o, lastDate) === null ? '–' : <span className="band high">▼ {num(daysLate(o, lastDate)!)}</span>}</td>
+                    <td>
+                      {flags[o.id]
+                        ? <FlagChip flag={flags[o.id]} />
+                        : <button onClick={(e) => { e.stopPropagation(); setFlagging(o); setMessage(''); }}>Flag</button>}
+                    </td>
+                  </tr>
+                  {picked?.id === o.id && (
+                    <tr className="detail">
+                      <td colSpan={9}>
+                        <ol className="steps">
+                          {progress(o).map((time, i) => (
+                            <li key={STEPS[i]} className={time ? 'reached' : ''} style={{ animationDelay: `${i * 0.18}s` }}>
+                              <span className="step-dot">{time && <svg viewBox="0 0 24 24" width="16" height="16" aria-label="done"><path d="M5 13l4 4 10-11" /></svg>}</span>
+                              <strong>{STEPS[i]}</strong>
+                              <span className="muted">{time ? time.slice(0, 16).replace('T', ' ') : 'no record'}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>

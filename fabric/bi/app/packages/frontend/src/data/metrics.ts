@@ -87,6 +87,20 @@ export function isDelayed(o: Order, lastDate: string): boolean {
   return isoDate(o.promisedDateKey) < lastDate;
 }
 
+/** Days past the promised date (to delivery, or to the last data day while open); null when not delayed. */
+export function daysLate(o: Order, lastDate: string): number | null {
+  if (!isDelayed(o, lastDate) || !o.promisedDateKey) return null;
+  const end = o.status === 'delivered' && o.deliveredTs ? o.deliveredTs.slice(0, 10) : lastDate;
+  return Math.max(0, Math.round((Date.parse(end) - Date.parse(isoDate(o.promisedDateKey))) / 86_400_000));
+}
+
+/** The source data has no product names, so a product is named by its category. */
+export function productName(category: string | null): string {
+  if (!category || category === 'unknown') return 'Not in the data';
+  const text = category.replaceAll('_', ' ').replace(/\bfashio\b/, 'fashion').replace('costruction', 'construction');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function toCsv(rows: object[]): string {
   if (!rows.length) return '';
   const cols = Object.keys(rows[0]);

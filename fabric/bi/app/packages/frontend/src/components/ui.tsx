@@ -7,6 +7,31 @@ export const pct = (v: number | null) => (v === null ? 'n/a' : `${(v * 100).toFi
 export const num = (v: number | null, digits = 0) =>
   v === null ? 'n/a' : v.toLocaleString('en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
+/** Tooltip next to a chart point; x and y are shares (0 to 1) of the plot. It turns left near the right edge. */
+export function Tip({ x, y, title, value }: { x: number; y: number; title: string; value: string }) {
+  return (
+    <div className={`chart-tip${x > 0.6 ? ' left' : ''}`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }} role="status">
+      <span>{title}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+/** The plot's real size in pixels, so a chart is drawn at that size and its text stays readable. */
+export function usePlotSize(width: number, height: number) {
+  const [el, ref] = useState<HTMLDivElement | null>(null);
+  const [size, setSize] = useState({ W: width, H: height });
+  useEffect(() => {
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth && el.clientHeight) setSize({ W: el.clientWidth, H: el.clientHeight });
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+  return { ref, ...size };
+}
+
 export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="stat">
