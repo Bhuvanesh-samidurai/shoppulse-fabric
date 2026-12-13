@@ -398,21 +398,6 @@ table _Measures
 		displayFolder: Report graphics
 		dataCategory: ImageUrl
 
-	/// Monthly orders as a white line (SVG) for the filter drawer (#172)
-	measure 'Spark Orders Light' = ```
-			VAR t = ADDCOLUMNS(SUMMARIZE('Date', 'Date'[Year], 'Date'[Month]), "v", [Orders], "k", 'Date'[Year] * 12 + 'Date'[Month])
-			VAR d = FILTER(t, NOT ISBLANK([v]))
-			VAR mn = MINX(d, [v])
-			VAR mx = MAXX(d, [v])
-			VAR k0 = MINX(d, [k])
-			VAR k1 = MAXX(d, [k])
-			VAR pts = CONCATENATEX(d, FORMAT(DIVIDE([k] - k0, k1 - k0, 0.5) * 112 + 4, "0.0") & "," & FORMAT(44 - DIVIDE([v] - mn, mx - mn, 0.5) * 38, "0.0"), " ", [k], ASC)
-			RETURN
-			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'><polyline fill='none' stroke='%23FFFFFF' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round' points='" & pts & "'/></svg>"
-			```
-		displayFolder: Report graphics
-		dataCategory: ImageUrl
-
 	/// OTIF % drawn as a ring (SVG) (#172)
 	measure 'OTIF Ring' = ```
 			VAR p = [OTIF %]
@@ -450,6 +435,314 @@ table _Measures
 			```
 		isHidden
 		displayFolder: Comparison
+
+	/// Monthly Avg Pick-to-Ship Hours as a small line (SVG) for the report cards (#172)
+	measure 'Spark Avg Pick-to-Ship Hours' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE('Date', 'Date'[Year], 'Date'[Month]), "v", [Avg Pick-to-Ship Hours], "k", 'Date'[Year] * 12 + 'Date'[Month])
+			VAR d = FILTER(t, NOT ISBLANK([v]))
+			VAR mn = MINX(d, [v])
+			VAR mx = MAXX(d, [v])
+			VAR k0 = MINX(d, [k])
+			VAR k1 = MAXX(d, [k])
+			VAR pts = CONCATENATEX(d, FORMAT(DIVIDE([k] - k0, k1 - k0, 0.5) * 112 + 4, "0.0") & "," & FORMAT(44 - DIVIDE([v] - mn, mx - mn, 0.5) * 38, "0.0"), " ", [k], ASC)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'><polyline fill='none' stroke='%236C7AE0' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round' points='" & pts & "'/></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Monthly Avg Days Late as a small line (SVG) for the report cards (#172)
+	measure 'Spark Avg Days Late' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE('Date', 'Date'[Year], 'Date'[Month]), "v", [Avg Days Late], "k", 'Date'[Year] * 12 + 'Date'[Month])
+			VAR d = FILTER(t, NOT ISBLANK([v]))
+			VAR mn = MINX(d, [v])
+			VAR mx = MAXX(d, [v])
+			VAR k0 = MINX(d, [k])
+			VAR k1 = MAXX(d, [k])
+			VAR pts = CONCATENATEX(d, FORMAT(DIVIDE([k] - k0, k1 - k0, 0.5) * 112 + 4, "0.0") & "," & FORMAT(44 - DIVIDE([v] - mn, mx - mn, 0.5) * 38, "0.0"), " ", [k], ASC)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'><polyline fill='none' stroke='%236C7AE0' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round' points='" & pts & "'/></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Monthly Orders Delivered as a small line (SVG) for the report cards (#172)
+	measure 'Spark Orders Delivered' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE('Date', 'Date'[Year], 'Date'[Month]), "v", [Orders Delivered], "k", 'Date'[Year] * 12 + 'Date'[Month])
+			VAR d = FILTER(t, NOT ISBLANK([v]))
+			VAR mn = MINX(d, [v])
+			VAR mx = MAXX(d, [v])
+			VAR k0 = MINX(d, [k])
+			VAR k1 = MAXX(d, [k])
+			VAR pts = CONCATENATEX(d, FORMAT(DIVIDE([k] - k0, k1 - k0, 0.5) * 112 + 4, "0.0") & "," & FORMAT(44 - DIVIDE([v] - mn, mx - mn, 0.5) * 38, "0.0"), " ", [k], ASC)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'><polyline fill='none' stroke='%236C7AE0' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round' points='" & pts & "'/></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Monthly Reviews as a small line (SVG) for the report cards (#172)
+	measure 'Spark Reviews' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE('Date', 'Date'[Year], 'Date'[Month]), "v", [Reviews], "k", 'Date'[Year] * 12 + 'Date'[Month])
+			VAR d = FILTER(t, NOT ISBLANK([v]))
+			VAR mn = MINX(d, [v])
+			VAR mx = MAXX(d, [v])
+			VAR k0 = MINX(d, [k])
+			VAR k1 = MAXX(d, [k])
+			VAR pts = CONCATENATEX(d, FORMAT(DIVIDE([k] - k0, k1 - k0, 0.5) * 112 + 4, "0.0") & "," & FORMAT(44 - DIVIDE([v] - mn, mx - mn, 0.5) * 38, "0.0"), " ", [k], ASC)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'><polyline fill='none' stroke='%236C7AE0' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round' points='" & pts & "'/></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Monthly Avg Review Score as a small line (SVG) for the report cards (#172)
+	measure 'Spark Avg Review Score' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE('Date', 'Date'[Year], 'Date'[Month]), "v", [Avg Review Score], "k", 'Date'[Year] * 12 + 'Date'[Month])
+			VAR d = FILTER(t, NOT ISBLANK([v]))
+			VAR mn = MINX(d, [v])
+			VAR mx = MAXX(d, [v])
+			VAR k0 = MINX(d, [k])
+			VAR k1 = MAXX(d, [k])
+			VAR pts = CONCATENATEX(d, FORMAT(DIVIDE([k] - k0, k1 - k0, 0.5) * 112 + 4, "0.0") & "," & FORMAT(44 - DIVIDE([v] - mn, mx - mn, 0.5) * 38, "0.0"), " ", [k], ASC)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'><polyline fill='none' stroke='%236C7AE0' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round' points='" & pts & "'/></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Monthly Avg Sentiment as a small line (SVG) for the report cards (#172)
+	measure 'Spark Avg Sentiment' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE('Date', 'Date'[Year], 'Date'[Month]), "v", [Avg Sentiment], "k", 'Date'[Year] * 12 + 'Date'[Month])
+			VAR d = FILTER(t, NOT ISBLANK([v]))
+			VAR mn = MINX(d, [v])
+			VAR mx = MAXX(d, [v])
+			VAR k0 = MINX(d, [k])
+			VAR k1 = MAXX(d, [k])
+			VAR pts = CONCATENATEX(d, FORMAT(DIVIDE([k] - k0, k1 - k0, 0.5) * 112 + 4, "0.0") & "," & FORMAT(44 - DIVIDE([v] - mn, mx - mn, 0.5) * 38, "0.0"), " ", [k], ASC)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'><polyline fill='none' stroke='%236C7AE0' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round' points='" & pts & "'/></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// In-Full share drawn as a ring (SVG) (#172)
+	measure 'In-Full Ring' = ```
+			VAR p = [In-Full %]
+			VAR arc = FORMAT(COALESCE(p, 0) * 251.3, "0.0")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='none' stroke='%23ECEBFA' stroke-width='11'/><circle cx='50' cy='50' r='40' fill='none' stroke='%23009E73' stroke-width='11' stroke-linecap='round' stroke-dasharray='" & arc & " 252' transform='rotate(-90 50 50)'/><text x='50' y='57' text-anchor='middle' font-family='Segoe UI' font-size='21' font-weight='700' fill='%232B2D6E'>" & IF(ISBLANK(p), "–", FORMAT(p * 100, "0") & "%25") & "</text></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// On-Time share drawn as a ring (SVG) (#172)
+	measure 'On-Time Ring' = ```
+			VAR p = [On-Time %]
+			VAR arc = FORMAT(COALESCE(p, 0) * 251.3, "0.0")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='none' stroke='%23ECEBFA' stroke-width='11'/><circle cx='50' cy='50' r='40' fill='none' stroke='%236C7AE0' stroke-width='11' stroke-linecap='round' stroke-dasharray='" & arc & " 252' transform='rotate(-90 50 50)'/><text x='50' y='57' text-anchor='middle' font-family='Segoe UI' font-size='21' font-weight='700' fill='%232B2D6E'>" & IF(ISBLANK(p), "–", FORMAT(p * 100, "0") & "%25") & "</text></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Negative Review share drawn as a ring (SVG) (#172)
+	measure 'Negative Review Ring' = ```
+			VAR p = [Negative Review %]
+			VAR arc = FORMAT(COALESCE(p, 0) * 251.3, "0.0")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='none' stroke='%23ECEBFA' stroke-width='11'/><circle cx='50' cy='50' r='40' fill='none' stroke='%23D55E00' stroke-width='11' stroke-linecap='round' stroke-dasharray='" & arc & " 252' transform='rotate(-90 50 50)'/><text x='50' y='57' text-anchor='middle' font-family='Segoe UI' font-size='21' font-weight='700' fill='%232B2D6E'>" & IF(ISBLANK(p), "–", FORMAT(p * 100, "0") & "%25") & "</text></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Late Probability share drawn as a ring (SVG) (#172)
+	measure 'Late Probability Ring' = ```
+			VAR p = [Avg Late Probability]
+			VAR arc = FORMAT(COALESCE(p, 0) * 251.3, "0.0")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='none' stroke='%23ECEBFA' stroke-width='11'/><circle cx='50' cy='50' r='40' fill='none' stroke='%23E69F00' stroke-width='11' stroke-linecap='round' stroke-dasharray='" & arc & " 252' transform='rotate(-90 50 50)'/><text x='50' y='57' text-anchor='middle' font-family='Segoe UI' font-size='21' font-weight='700' fill='%232B2D6E'>" & IF(ISBLANK(p), "–", FORMAT(p * 100, "0") & "%25") & "</text></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Positive Review share drawn as a ring (SVG) (#172)
+	measure 'Positive Review Ring' = ```
+			VAR p = DIVIDE(CALCULATE([Reviews], Review[Sentiment Label] = "positive"), CALCULATE([Reviews], NOT ISBLANK(Review[Sentiment Label])))
+			VAR arc = FORMAT(COALESCE(p, 0) * 251.3, "0.0")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='none' stroke='%23ECEBFA' stroke-width='11'/><circle cx='50' cy='50' r='40' fill='none' stroke='%23009E73' stroke-width='11' stroke-linecap='round' stroke-dasharray='" & arc & " 252' transform='rotate(-90 50 50)'/><text x='50' y='57' text-anchor='middle' font-family='Segoe UI' font-size='21' font-weight='700' fill='%232B2D6E'>" & IF(ISBLANK(p), "–", FORMAT(p * 100, "0") & "%25") & "</text></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Avg Pick-to-Ship Hours in the latest complete month against the month before (#172)
+	measure 'Avg Pick-to-Ship Hours vs Previous Month' = ```
+			VAR e = [Comparison Month End]
+			VAR cur = CALCULATE([Avg Pick-to-Ship Hours], DATESBETWEEN('Date'[Date], EOMONTH(e, -1) + 1, e))
+			VAR prev = CALCULATE([Avg Pick-to-Ship Hours], DATESBETWEEN('Date'[Date], EOMONTH(e, -2) + 1, EOMONTH(e, -1)))
+			RETURN
+			    IF(
+			        ISBLANK(e) || ISBLANK(cur) || ISBLANK(prev),
+			        "No previous month",
+			        FORMAT(e, "MMM") & " vs " & FORMAT(EOMONTH(e, -1), "MMM") & ": " & IF(cur >= prev, "▲ ", "▼ ") & FORMAT(ABS(DIVIDE(cur - prev, prev)), "0.0%")
+			    )
+			```
+		displayFolder: Comparison
+
+	/// Avg Days Late in the latest complete month against the month before (#172)
+	measure 'Avg Days Late vs Previous Month' = ```
+			VAR e = [Comparison Month End]
+			VAR cur = CALCULATE([Avg Days Late], DATESBETWEEN('Date'[Date], EOMONTH(e, -1) + 1, e))
+			VAR prev = CALCULATE([Avg Days Late], DATESBETWEEN('Date'[Date], EOMONTH(e, -2) + 1, EOMONTH(e, -1)))
+			RETURN
+			    IF(
+			        ISBLANK(e) || ISBLANK(cur) || ISBLANK(prev),
+			        "No previous month",
+			        FORMAT(e, "MMM") & " vs " & FORMAT(EOMONTH(e, -1), "MMM") & ": " & IF(cur >= prev, "▲ ", "▼ ") & FORMAT(ABS(DIVIDE(cur - prev, prev)), "0.0%")
+			    )
+			```
+		displayFolder: Comparison
+
+	/// Orders Delivered in the latest complete month against the month before (#172)
+	measure 'Orders Delivered vs Previous Month' = ```
+			VAR e = [Comparison Month End]
+			VAR cur = CALCULATE([Orders Delivered], DATESBETWEEN('Date'[Date], EOMONTH(e, -1) + 1, e))
+			VAR prev = CALCULATE([Orders Delivered], DATESBETWEEN('Date'[Date], EOMONTH(e, -2) + 1, EOMONTH(e, -1)))
+			RETURN
+			    IF(
+			        ISBLANK(e) || ISBLANK(cur) || ISBLANK(prev),
+			        "No previous month",
+			        FORMAT(e, "MMM") & " vs " & FORMAT(EOMONTH(e, -1), "MMM") & ": " & IF(cur >= prev, "▲ ", "▼ ") & FORMAT(ABS(DIVIDE(cur - prev, prev)), "0.0%")
+			    )
+			```
+		displayFolder: Comparison
+
+	/// Reviews in the latest complete month against the month before (#172)
+	measure 'Reviews vs Previous Month' = ```
+			VAR e = [Comparison Month End]
+			VAR cur = CALCULATE([Reviews], DATESBETWEEN('Date'[Date], EOMONTH(e, -1) + 1, e))
+			VAR prev = CALCULATE([Reviews], DATESBETWEEN('Date'[Date], EOMONTH(e, -2) + 1, EOMONTH(e, -1)))
+			RETURN
+			    IF(
+			        ISBLANK(e) || ISBLANK(cur) || ISBLANK(prev),
+			        "No previous month",
+			        FORMAT(e, "MMM") & " vs " & FORMAT(EOMONTH(e, -1), "MMM") & ": " & IF(cur >= prev, "▲ ", "▼ ") & FORMAT(ABS(DIVIDE(cur - prev, prev)), "0.0%")
+			    )
+			```
+		displayFolder: Comparison
+
+	/// Avg Review Score in the latest complete month against the month before (#172)
+	measure 'Avg Review Score vs Previous Month' = ```
+			VAR e = [Comparison Month End]
+			VAR cur = CALCULATE([Avg Review Score], DATESBETWEEN('Date'[Date], EOMONTH(e, -1) + 1, e))
+			VAR prev = CALCULATE([Avg Review Score], DATESBETWEEN('Date'[Date], EOMONTH(e, -2) + 1, EOMONTH(e, -1)))
+			RETURN
+			    IF(
+			        ISBLANK(e) || ISBLANK(cur) || ISBLANK(prev),
+			        "No previous month",
+			        FORMAT(e, "MMM") & " vs " & FORMAT(EOMONTH(e, -1), "MMM") & ": " & IF(cur >= prev, "▲ ", "▼ ") & FORMAT(ABS(DIVIDE(cur - prev, prev)), "0.0%")
+			    )
+			```
+		displayFolder: Comparison
+
+	/// Avg Sentiment in the latest complete month against the month before (#172)
+	measure 'Avg Sentiment vs Previous Month' = ```
+			VAR e = [Comparison Month End]
+			VAR cur = CALCULATE([Avg Sentiment], DATESBETWEEN('Date'[Date], EOMONTH(e, -1) + 1, e))
+			VAR prev = CALCULATE([Avg Sentiment], DATESBETWEEN('Date'[Date], EOMONTH(e, -2) + 1, EOMONTH(e, -1)))
+			RETURN
+			    IF(
+			        ISBLANK(e) || ISBLANK(cur) || ISBLANK(prev),
+			        "No previous month",
+			        FORMAT(e, "MMM") & " vs " & FORMAT(EOMONTH(e, -1), "MMM") & ": " & IF(cur >= prev, "▲ ", "▼ ") & FORMAT(ABS(DIVIDE(cur - prev, prev)), "0.0%")
+			    )
+			```
+		displayFolder: Comparison
+
+	/// Green when Avg Pick-to-Ship Hours moved the good way against the month before, orange otherwise (#172)
+	measure 'Avg Pick-to-Ship Hours Change Colour' = ```
+			IF(CONTAINSSTRING([Avg Pick-to-Ship Hours vs Previous Month], "▲"), "#B34A00", "#00785A")
+			```
+		isHidden
+		displayFolder: Comparison
+
+	/// Green when Avg Days Late moved the good way against the month before, orange otherwise (#172)
+	measure 'Avg Days Late Change Colour' = ```
+			IF(CONTAINSSTRING([Avg Days Late vs Previous Month], "▲"), "#B34A00", "#00785A")
+			```
+		isHidden
+		displayFolder: Comparison
+
+	/// Green when Orders Delivered moved the good way against the month before, orange otherwise (#172)
+	measure 'Orders Delivered Change Colour' = ```
+			IF(CONTAINSSTRING([Orders Delivered vs Previous Month], "▼"), "#B34A00", "#00785A")
+			```
+		isHidden
+		displayFolder: Comparison
+
+	/// Green when Reviews moved the good way against the month before, orange otherwise (#172)
+	measure 'Reviews Change Colour' = ```
+			IF(CONTAINSSTRING([Reviews vs Previous Month], "▼"), "#B34A00", "#00785A")
+			```
+		isHidden
+		displayFolder: Comparison
+
+	/// Green when Avg Review Score moved the good way against the month before, orange otherwise (#172)
+	measure 'Avg Review Score Change Colour' = ```
+			IF(CONTAINSSTRING([Avg Review Score vs Previous Month], "▼"), "#B34A00", "#00785A")
+			```
+		isHidden
+		displayFolder: Comparison
+
+	/// Green when Avg Sentiment moved the good way against the month before, orange otherwise (#172)
+	measure 'Avg Sentiment Change Colour' = ```
+			IF(CONTAINSSTRING([Avg Sentiment vs Previous Month], "▼"), "#B34A00", "#00785A")
+			```
+		isHidden
+		displayFolder: Comparison
+
+	/// Delivery orders with status open, for the status strip (#172)
+	measure 'Status Open' = ```
+			CALCULATE(COUNTA(Delivery[Order ID]), KEEPFILTERS(Delivery[Delivery Status] IN {"open"})) + 0
+			```
+		formatString: #,0
+		displayFolder: Report graphics
+
+	/// Delivery orders with status picked, for the status strip (#172)
+	measure 'Status Picked' = ```
+			CALCULATE(COUNTA(Delivery[Order ID]), KEEPFILTERS(Delivery[Delivery Status] IN {"picked"})) + 0
+			```
+		formatString: #,0
+		displayFolder: Report graphics
+
+	/// Delivery orders with status packed, for the status strip (#172)
+	measure 'Status Packed' = ```
+			CALCULATE(COUNTA(Delivery[Order ID]), KEEPFILTERS(Delivery[Delivery Status] IN {"packed"})) + 0
+			```
+		formatString: #,0
+		displayFolder: Report graphics
+
+	/// Delivery orders with status shipped, for the status strip (#172)
+	measure 'Status Shipped' = ```
+			CALCULATE(COUNTA(Delivery[Order ID]), KEEPFILTERS(Delivery[Delivery Status] IN {"shipped"})) + 0
+			```
+		formatString: #,0
+		displayFolder: Report graphics
+
+	/// Delivery orders with status delivered, for the status strip (#172)
+	measure 'Status Delivered' = ```
+			CALCULATE(COUNTA(Delivery[Order ID]), KEEPFILTERS(Delivery[Delivery Status] IN {"delivered"})) + 0
+			```
+		formatString: #,0
+		displayFolder: Report graphics
+
+	/// Delivery orders with status failed, returned, canceled, for the status strip (#172)
+	measure 'Status Failed, returned or canceled' = ```
+			CALCULATE(COUNTA(Delivery[Order ID]), KEEPFILTERS(Delivery[Delivery Status] IN {"failed", "returned", "canceled"})) + 0
+			```
+		formatString: #,0
+		displayFolder: Report graphics
 
 	column Dummy
 		dataType: string
