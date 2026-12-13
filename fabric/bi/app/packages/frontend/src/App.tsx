@@ -43,7 +43,7 @@ export function App({ data, source, session }: { data: AppData; source: string; 
         </nav>
         <span className="source">{source} · orders up to {data.meta[0].lastOrderDate}</span>
         {session && (user
-          ? <span className="who">Saving as {user}</span>
+          ? <span className="who">Signed in: saves go to Dev</span>
           : <button className="who" onClick={signIn}>Sign in to save</button>)}
         {signInError && <span className="toast" role="alert">Sign-in failed: {signInError}</span>}
       </header>

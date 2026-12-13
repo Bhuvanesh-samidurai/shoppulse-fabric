@@ -9,7 +9,8 @@ The browser calls `udf_writeback` (`shoppulse-data-dev`) with the signed-in user
 
 1. An Entra app registration, platform **single-page application**, redirect URIs `http://localhost:5173` and the
    hosted app URL; delegated permission **Power BI Service > UserDataFunction.Execute.All**.
-2. Copy `packages/frontend/.env.example` to `.env.local` and fill it in; redeploy.
+2. Copy `packages/frontend/.env.example` to `.env.development.local`, fill it in and test with `npm run dev`.
+   Copy the same to `.env.production.local` and redeploy. (`.env.local` is rewritten by `rayfin env`.)
 3. The user needs Execute on the function and the `wb_writer` role in `sqldb_shop` (PR #168).
 
 Not yet proven: the invoke call and the sign-in popup from the hosted app. Saved rows reach Gold after

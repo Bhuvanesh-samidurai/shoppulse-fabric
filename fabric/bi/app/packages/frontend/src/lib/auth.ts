@@ -1,4 +1,4 @@
-/** Entra sign-in for write-back. Configured by packages/frontend/.env.local (see .env.example); without it the app is demo only. */
+/** Entra sign-in for write-back. Configured by packages/frontend/.env.*.local (see .env.example); without it the app is demo only. */
 import { PublicClientApplication } from '@azure/msal-browser';
 import type { UdfTarget } from '../data/udf';
 
