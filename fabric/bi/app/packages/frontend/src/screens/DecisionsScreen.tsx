@@ -1,4 +1,5 @@
-import { Kpi, Panel } from '../components/charts';
+import { Panel } from '../components/charts';
+import { Tile } from '../components/hero';
 import { flagLabel, type Flag } from '../components/FlagDialog';
 import { num } from '../components/ui';
 import { toCsv } from '../data/metrics';
@@ -24,19 +25,23 @@ export function DecisionsScreen({ data, flags, overrides, policies }: {
   const stored = data.savedDecisions;
   return (
     <div className="screen">
-      <div className="kpis">
-        <Kpi label="Delay flags this session" value={num(Object.keys(flags).length)} />
-        <Kpi label="Forecast overrides" value={num(Object.keys(overrides).length)} />
-        <Kpi label="Reorder policies" value={num(Object.keys(policies).length)} />
-        <Kpi label="Stored in Gold at export" value={num(stored.length)} />
+      <div className="tiles">
+        <Tile icon="clock" label="Delay flags" value={num(Object.keys(flags).length)} note="this session" />
+        <Tile icon="box" label="Forecast overrides" value={num(Object.keys(overrides).length)} note="this session" />
+        <Tile icon="tag" label="Reorder policies" value={num(Object.keys(policies).length)} note="this session" />
+        <Tile icon="star" label="Stored decisions" value={num(stored.length)} note="in Gold at export" />
       </div>
-      <Panel title="Actions this session" action={<button disabled={!mine.length} onClick={() => download('decisions.csv', mine)}>Export CSV</button>}>
+      <Panel title="Action log" action={<button disabled={!mine.length} onClick={() => download('decisions.csv', mine)}>Export CSV</button>}>
         {mine.length ? (
-          <table>
-            <thead><tr><th>Type</th><th>Item</th><th>Value</th><th>Note</th><th>State</th></tr></thead>
-            <tbody>{mine.map((m) => <tr key={m.kind + m.target}><td>{m.kind}</td><td>{m.target}</td><td>{m.value}</td><td>{m.note}</td><td>{m.state}</td></tr>)}</tbody>
-          </table>
-        ) : <p className="muted">Nothing yet. Flag a delay on Delivery Tracking, or set a forecast or reorder rule on Products & Inventory.</p>}
+          <ol className="timeline">
+            {mine.map((m) => (
+              <li key={m.kind + m.target}>
+                <strong>{m.kind}</strong> <code>{m.target}</code> <span className="chip">{m.value}</span>
+                <span className="muted">{m.note ? `${m.note} · ` : ''}{m.state}</span>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="muted">Nothing yet. Flag an order below or on Delivery Tracking, or set a rule on Products & Inventory.</p>}
       </Panel>
       {stored.length > 0 && (
         <Panel title="Stored decisions (Gold, at export)">

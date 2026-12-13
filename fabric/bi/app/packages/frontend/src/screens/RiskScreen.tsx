@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FlagChip, FlagDialog, type Flag } from '../components/FlagDialog';
-import { Agent, num, pct, Stat } from '../components/ui';
+import { BarList, Panel } from '../components/charts';
+import { Agent, num, pct } from '../components/ui';
 import { isoDate } from '../data/shape';
 import type { AppData, RiskOrder } from '../data/types';
 import type { WriteBack } from '../data/writeback';
@@ -26,15 +27,17 @@ export function RiskScreen({ data, writeBack, flags, onFlag }: {
   return (
     <div className="screen">
       <div className="row">
-        <section className="card stats">
-          <Stat label="Open orders scored" value={num(rows.length)} />
-          <Stat label="High risk" value={num(rows.filter((r) => r.riskBand === 'high').length)} />
-          <Stat label="Medium risk" value={num(rows.filter((r) => r.riskBand === 'medium').length)} />
-          <Stat label="Flagged now" value={num(rows.filter((r) => flags[r.orderId]).length)} />
-        </section>
+        <Panel title="Late risk of open orders" note={`${num(rows.length)} scored in your filters, batch of ${scored}.`}>
+          <BarList rows={(['high', 'medium', 'low'] as const).map((band) => ({ label: BAND[band], value: rows.filter((r) => r.riskBand === band).length }))} format={(v) => num(v)} />
+        </Panel>
+        <Panel title="Main reason for the risk" note="The model's top factor per order.">
+          <BarList rows={[...new Set(rows.map((r) => factor(r.topFactor)))].filter(Boolean)
+            .map((label) => ({ label, value: rows.filter((r) => factor(r.topFactor) === label).length }))
+            .sort((a, b) => b.value - a.value)} format={(v) => num(v)} limit={5} />
+        </Panel>
         <Agent name="Risk helper">
-          Scores come from the last batch run on {scored}, not from anything you type. About 7 weeks of orders: treat
-          the bands as a rough first look.
+          Scores come from the last batch run, not from anything you type. About 7 weeks of orders: treat the bands as a
+          rough first look.
         </Agent>
       </div>
       <section className="card">

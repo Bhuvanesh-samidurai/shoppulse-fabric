@@ -127,7 +127,7 @@ export function RevenueHero({ current, previous, days, lastDate, from }: {
   );
 }
 
-const ICONS: Record<string, string> = {
+export const ICONS: Record<string, string> = {
   cart: 'M3 4h2l2.4 11h10l2.6-8H6.2 M9 20h.1 M17 20h.1',
   tag: 'M12 3v18 M16 7.5c0-1.7-1.8-2.5-4-2.5s-4 1-4 3 2 2.8 4 3.5 4 1.5 4 3.7-1.800 3.300-4 3.300-4-1-4-2.800',
   clock: 'M12 3a9 9 0 1 0 .1 0z M12 7v5l3.5 2',
@@ -136,6 +136,22 @@ const ICONS: Record<string, string> = {
   star: 'M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.800 1.1-6.100-4.500-4.300 6.100-.800z',
   truck: 'M3 6h11v10H3z M14 10h4l3 3v3h-7 M7 18.500h.1 M17 18.500h.1',
 };
+
+/** A headline number with an icon, for pages without a period comparison. */
+export function Tile({ label, value, note, icon }: { label: string; value: string; note?: string; icon: keyof typeof ICONS }) {
+  return (
+    <div className="card tile">
+      <span className="trend-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d={ICONS[icon]} /></svg>
+      </span>
+      <div className="trend-text">
+        <span className="stat-label">{label}</span>
+        <span className="stat-value">{value}</span>
+        {note && <span className="muted">{note}</span>}
+      </div>
+    </div>
+  );
+}
 
 /** A KPI with its change to the period before and its trend inside the period. */
 export function TrendCard({ label, icon, measure, current, previous, days, lastDate, from, format, goodWhenUp = true }: {

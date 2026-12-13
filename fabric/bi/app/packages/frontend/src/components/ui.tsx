@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Robot } from './Robot';
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -19,15 +20,7 @@ export function Stat({ label, value }: { label: string; value: string }) {
 export function Agent({ name, children }: { name: string; children: ReactNode }) {
   return (
     <aside className="agent">
-      <svg viewBox="0 0 48 56" width="44" height="52" role="img" aria-label={`${name}, a helper character`}>
-        <line x1="24" y1="4" x2="24" y2="12" stroke="var(--indigo)" strokeWidth="2" />
-        <circle cx="24" cy="4" r="3" fill="var(--peri)" className="blink" />
-        <rect x="6" y="12" width="36" height="28" rx="10" fill="var(--indigo)" />
-        <circle cx="17" cy="25" r="4" fill="var(--cream)" className="eye" />
-        <circle cx="31" cy="25" r="4" fill="var(--cream)" className="eye" />
-        <path d="M17 33 q7 5 14 0" stroke="var(--cream)" strokeWidth="2" fill="none" />
-        <rect x="14" y="42" width="20" height="12" rx="4" fill="var(--peri)" />
-      </svg>
+      <Robot size={72} label={`${name}, a helper character`} />
       <div className="bubble">
         <strong>{name}</strong> <span className="muted">explainer, not live AI</span>
         <div>{children}</div>

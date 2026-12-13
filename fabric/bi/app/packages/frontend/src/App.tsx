@@ -16,11 +16,11 @@ import { RiskScreen } from './screens/RiskScreen';
 import { TrackingScreen } from './screens/TrackingScreen';
 
 const PAGES = {
-  overview: { title: 'Executive Overview', sub: 'Company-wide performance and business health', icon: '▦' },
-  tracking: { title: 'Delivery Tracking', sub: 'Trucks, order progress and delay flags', icon: '⛟' },
-  products: { title: 'Products & Inventory', sub: 'Forecast, stock and reorder rules', icon: '⬡' },
-  operations: { title: 'Business Operations', sub: 'Warehouses, fulfilment, carriers and returns', icon: '⚙' },
-  decisions: { title: 'Decision Workspace', sub: 'Late-risk orders and the actions taken', icon: '✎' },
+  overview: { title: 'Executive Overview', sub: 'Company-wide performance and business health', icon: 'M4 4h7v7H4z M13 4h7v4h-7z M13 11h7v9h-7z M4 14h7v6H4z' },
+  tracking: { title: 'Delivery Tracking', sub: 'Trucks, order progress and delay flags', icon: 'M3 6h11v10H3z M14 10h4l3 3v3h-7 M7 18.5h.1 M17 18.5h.1' },
+  products: { title: 'Products & Inventory', sub: 'Forecast, stock and reorder rules', icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9' },
+  operations: { title: 'Business Operations', sub: 'Warehouses, fulfilment, carriers and returns', icon: 'M3 20V9l5 3V9l5 3V5h8v15z M7 16h2 M12 16h2 M17 16h1' },
+  decisions: { title: 'Decision Workspace', sub: 'Late-risk orders and the actions taken', icon: 'M5 4h14v16H5z M9 9l2 2 4-4 M9 16h6' },
 } as const;
 type Page = keyof typeof PAGES;
 /** A period is chosen from the start, so every card has something to compare with. */
@@ -73,15 +73,16 @@ export function App({ data, source, session }: { data: AppData; source: string; 
             <rect width="40" height="40" rx="10" fill="var(--peri)" />
             <path d="M5 22 h8 l4 -11 l6 19 l4 -8 h8" fill="none" stroke="var(--cream)" strokeWidth="3" strokeLinejoin="round" />
           </svg>
-          <h1>ShopPulse</h1>
+          <div><h1>ShopPulse</h1><span className="brand-sub">Commerce operations</span></div>
         </div>
-        {(Object.keys(PAGES) as Page[]).map((p, i) => (
+        <span className="nav-section">Workspace</span>
+        {(Object.keys(PAGES) as Page[]).map((p) => (
           <button key={p} className="nav-item" aria-current={page === p ? 'page' : undefined} onClick={() => setPage(p)}>
-            <span className="nav-icon" aria-hidden="true">{PAGES[p].icon}</span>
-            <span>0{i + 1}. {PAGES[p].title}</span>
+            <span className="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19"><path d={PAGES[p].icon} /></svg></span>
+            <span>{PAGES[p].title}</span>
           </button>
         ))}
-        <p className="nav-note">{source}<br />Orders up to {lastDate}</p>
+        <p className="nav-note"><span className="status-dot" />{source}<br />Orders up to {lastDate}</p>
       </nav>
 
       <div className="content">
