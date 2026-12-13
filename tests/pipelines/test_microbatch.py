@@ -19,8 +19,13 @@ def _const(name):
 def test_steps_run_in_dependency_order():
     steps = _const("INGEST") + _const("STEPS")
     order = ["nb_ingest_events", "nb_silver_ref", "nb_silver_master", "nb_silver_orders", "nb_silver_events",
-             "nb_silver_review", "nb_gold_load_dims", "nb_gold_load_facts"]
+             "nb_silver_review", "nb_gold_load_dims", "nb_gold_load_facts", "nb_gold_load_wb"]
     assert steps == order
+
+
+def test_write_back_changes_trigger_a_batch():
+    """A write-back alone (no new shop or event rows) must still reach Gold: wb_* tables are in change detection."""
+    assert {"wb_reorder_policy", "wb_forecast_override", "wb_delivery_flag"} <= set(_const("BRONZE_TABLES"))
 
 
 def test_every_step_is_a_notebook_in_the_repo():
