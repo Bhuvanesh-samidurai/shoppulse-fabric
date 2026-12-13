@@ -12,7 +12,7 @@ export function OverviewScreen({ all, warehouses, current, previous, lastDate, f
   const period = { current, previous, days: filters.days, lastDate, from: periodStart(all, filters.days, lastDate) };
   return (
     <div className="screen">
-      <div className="hero-grid">
+      <div className="hero-grid compact">
         <RevenueHero {...period} />
         <div className="side">
           <TrendCard {...period} label="Orders" icon="cart" measure="orders" format={(v) => num(v)} />
@@ -20,7 +20,7 @@ export function OverviewScreen({ all, warehouses, current, previous, lastDate, f
           <TrendCard {...period} label="On-time delivery" icon="clock" measure="onTime" format={(v) => pct(v)} />
         </div>
       </div>
-      <div className="hero-grid">
+      <div className="hero-grid compact">
         <div className="pair">
         <Panel title="Revenue breakdown" note="By warehouse. Click one to filter every page.">
           <RevenueDonut current={without('warehouse')} warehouses={warehouses} picked={filters.warehouse} onPick={(warehouse) => setFilters({ ...filters, warehouse })} />

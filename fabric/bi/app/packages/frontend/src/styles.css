@@ -21,6 +21,10 @@ h2 { font-size: 17px; letter-spacing: -.01em; margin: 0 0 8px; color: var(--head
 .nav-note { margin-top: auto; font-size: 11px; opacity: .8; padding: 0 8px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 24px 6px; }
 .topbar h2 { font-size: 22px; margin: 0; }
+/* Overview: narrow card column, wider charts */
+@media (min-width: 1001px) {
+  .hero-grid.compact { grid-template-columns: minmax(0, 1fr) 260px; }
+}
 .top-actions { display: flex; gap: 12px; align-items: center; }
 .filters { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 6px 24px; }
 main { padding: 10px 24px 16px; max-width: 1360px; margin: 0 auto; }
@@ -333,3 +337,5 @@ tr.detail td { background: var(--soft); padding: 6px 10px 14px; }
 .override .pick { align-items: center; text-align: left; }
 .override .pick strong { white-space: nowrap; }
 .kpis.six .stat-label { white-space: nowrap; }
+/* Narrow card column: leave room for the bars */
+.stack .barlist button { grid-template-columns: 60px 1fr 40px; }

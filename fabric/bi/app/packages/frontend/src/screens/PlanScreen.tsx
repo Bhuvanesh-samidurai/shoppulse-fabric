@@ -45,6 +45,12 @@ function ForecastChart({ rows, overrides }: { rows: ForecastRow[]; overrides: (n
       <path d={`${line} L${x(rows.length - 1)} ${H - B} L${L} ${H - B} Z`} fill="url(#forecast-glow)" />
       <path key={line} d={line} className="forecast-line draw" pathLength="1" />
       {overrides.map((v, i) => v !== null && <line key={i} x1={x(i) - 8} x2={x(i) + 8} y1={y(v)} y2={y(v)} stroke="#D55E00" strokeWidth="3" />)}
+      <g className="mark">
+        <circle cx={x(rows.length - 1)} cy={y(rows[rows.length - 1].finalQty)} r="5" style={{ fill: 'var(--spark)' }} />
+        <text x={x(rows.length - 1)} y={y(rows[rows.length - 1].finalQty) - 12} textAnchor="end">
+          Last {num(rows[rows.length - 1].finalQty, 2)} units
+        </text>
+      </g>
       {hover !== null && rows[hover] && (
         <g>
           <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} className="grid-line" strokeDasharray="3 3" />
