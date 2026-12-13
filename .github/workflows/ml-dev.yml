@@ -45,7 +45,7 @@ jobs:
         if: inputs.load
         run: >
           python infra/ci/run_notebooks.py --workspace "$WS" --timeout-min 60
-          --names "nb_silver_ref,nb_silver_master,nb_silver_orders,nb_silver_events,nb_silver_review,nb_gold_load_dims,nb_gold_load_facts"
+          --names "nb_silver_ref,nb_silver_master,nb_silver_orders,nb_silver_events,nb_silver_review,nb_gold_load_dims,nb_gold_load_facts,nb_gold_load_wb"
       - name: Layer integration tests (evidence; does not block training)
         if: inputs.load
         continue-on-error: true
