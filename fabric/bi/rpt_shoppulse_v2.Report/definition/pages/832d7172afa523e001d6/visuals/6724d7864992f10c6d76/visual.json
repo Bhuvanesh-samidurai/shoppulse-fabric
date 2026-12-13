@@ -3,10 +3,10 @@
   "name": "6724d7864992f10c6d76",
   "position": {
     "x": 16,
-    "y": 284,
+    "y": 292,
     "z": 5000,
     "width": 620,
-    "height": 208,
+    "height": 204,
     "tabOrder": 5000
   },
   "visual": {
@@ -216,6 +216,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Line chart of monthly net merchandise value in EUR'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

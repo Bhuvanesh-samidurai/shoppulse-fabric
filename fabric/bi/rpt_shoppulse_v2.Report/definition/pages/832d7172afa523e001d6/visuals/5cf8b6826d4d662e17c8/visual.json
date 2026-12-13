@@ -3,10 +3,10 @@
   "name": "5cf8b6826d4d662e17c8",
   "position": {
     "x": 648,
-    "y": 284,
+    "y": 292,
     "z": 7000,
     "width": 616,
-    "height": 428,
+    "height": 420,
     "tabOrder": 7000
   },
   "visual": {
@@ -97,6 +97,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Bar chart of product categories ranked by net merchandise value'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

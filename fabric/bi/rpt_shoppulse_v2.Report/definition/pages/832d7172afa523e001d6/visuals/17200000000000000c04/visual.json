@@ -3,10 +3,10 @@
   "name": "17200000000000000c04",
   "position": {
     "x": 1024,
-    "y": 92,
+    "y": 88,
     "z": 4004,
     "width": 240,
-    "height": 120,
+    "height": 104,
     "tabOrder": 4004
   },
   "visual": {
@@ -73,6 +73,13 @@
               "expr": {
                 "Literal": {
                   "Value": "26D"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             }

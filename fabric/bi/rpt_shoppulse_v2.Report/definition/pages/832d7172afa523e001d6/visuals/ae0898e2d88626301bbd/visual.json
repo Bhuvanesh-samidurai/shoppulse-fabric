@@ -3,10 +3,10 @@
   "name": "ae0898e2d88626301bbd",
   "position": {
     "x": 16,
-    "y": 504,
+    "y": 508,
     "z": 6000,
     "width": 620,
-    "height": 208,
+    "height": 204,
     "tabOrder": 6000
   },
   "visual": {
@@ -216,6 +216,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Line chart of returned items per order line by month'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }
