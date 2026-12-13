@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { AppData } from './data/types';
+import { createUdfWriteBack } from './data/udf';
 import { demoWriteBack } from './data/writeback';
+import type { WriteBackSession } from './lib/auth';
 import { MapScene } from './scenes/MapScene';
 import { WarehouseScene } from './scenes/WarehouseScene';
 import { PlanScreen, type Override, type Policy } from './screens/PlanScreen';
@@ -9,13 +11,20 @@ import { RiskScreen, type Flag } from './screens/RiskScreen';
 const TABS = { live: 'Live floor', risk: 'Risk orders', plan: 'Forecast and reorder' } as const;
 type Tab = keyof typeof TABS;
 
-export function App({ data, source }: { data: AppData; source: string }) {
+export function App({ data, source, session }: { data: AppData; source: string; session: WriteBackSession | null }) {
+  const [user, setUser] = useState('');
+  const [signInError, setSignInError] = useState('');
   const [tab, setTab] = useState<Tab>('live');
   const [warehouse, setWarehouse] = useState<string | null>(null);
   const [flags, setFlags] = useState<Record<string, Flag>>({});
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const [policies, setPolicies] = useState<Record<string, Policy>>({});
-  const writeBack = demoWriteBack;
+  const writeBack = useMemo(
+    () => (session && user ? createUdfWriteBack(session.target, session.getToken) : demoWriteBack), [session, user]);
+  const signIn = () => {
+    setSignInError('');
+    session!.signIn().then(setUser, (e: Error) => setSignInError(e.message));
+  };
 
   return (
     <>
@@ -33,6 +42,10 @@ export function App({ data, source }: { data: AppData; source: string }) {
           ))}
         </nav>
         <span className="source">{source} · orders up to {data.meta[0].lastOrderDate}</span>
+        {session && (user
+          ? <span className="who">Saving as {user}</span>
+          : <button className="who" onClick={signIn}>Sign in to save</button>)}
+        {signInError && <span className="toast" role="alert">Sign-in failed: {signInError}</span>}
       </header>
       <main>
         {tab === 'live' && (warehouse
@@ -45,8 +58,8 @@ export function App({ data, source }: { data: AppData; source: string }) {
         )}
       </main>
       <footer>
-        Real marketplace data (Olist) relocated to Germany; warehouse and carrier events are simulated. Write-back is in demo mode:
-        nothing is saved.
+        Real marketplace data (Olist) relocated to Germany; warehouse and carrier events are simulated.
+        {user ? ' Entries are saved to the Dev database.' : ' Write-back is in demo mode: nothing is saved.'}
       </footer>
     </>
   );

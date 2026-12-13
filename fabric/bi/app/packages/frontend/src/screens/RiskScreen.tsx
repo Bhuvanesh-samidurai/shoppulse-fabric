@@ -32,7 +32,7 @@ export function RiskScreen({ data, writeBack, flags, onFlag }: {
   const submit = (order: RiskOrder) => {
     setMessage('');
     run(
-      ['Checking the input', `Reading the batch score of ${scored}`, 'Adding the flag to the table'],
+      ['Checking the input', `Reading the batch score of ${scored}`, 'Saving the flag'],
       () => writeBack.deliveryFlag({ order_id: order.orderId, flag_type: type, comment: comment.trim() || null }),
       (result) => {
         onFlag(order.orderId, { type, comment: comment.trim(), saved: result.saved });
@@ -113,6 +113,7 @@ export function RiskScreen({ data, writeBack, flags, onFlag }: {
               <button type="submit" className="primary" disabled={busy}>Add flag</button>
               <button type="button" onClick={() => setEditing(null)} disabled={busy}>Cancel</button>
             </div>
+            {message && <p className="toast" role="alert">{message}</p>}
             {overlay}
           </form>
         </div>

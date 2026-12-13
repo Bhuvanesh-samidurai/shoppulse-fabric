@@ -1,7 +1,19 @@
 # ShopPulse Fabric App (#161)
 
 Animated operations app (Rayfin): live floor with trucks and warehouses, risk orders, forecast and reorder.
-Today it shows **sample data exported from Dev Gold** and write-back is in **demo mode** (nothing is saved).
+It shows **sample data exported from Dev Gold**. Write-back is **demo only** until the settings below are filled in.
+
+## Real saves (write-back)
+
+The browser calls `udf_writeback` (`shoppulse-data-dev`) with the signed-in user's token. Needed once:
+
+1. An Entra app registration, platform **single-page application**, redirect URIs `http://localhost:5173` and the
+   hosted app URL; delegated permission **Power BI Service > UserDataFunction.Execute.All**.
+2. Copy `packages/frontend/.env.example` to `.env.local` and fill it in; redeploy.
+3. The user needs Execute on the function and the `wb_writer` role in `sqldb_shop` (PR #168).
+
+Not yet proven: the invoke call and the sign-in popup from the hosted app. Saved rows reach Gold after
+`nb_gold_load_wb`; the figures in the app are a sample and do not change.
 
 ## Run locally
 
@@ -41,5 +53,4 @@ Submitting runs rule checks in the browser; no model is scored or trained.
 - Live data: the app has no sign-in or Rayfin client code yet. Add the template's auth and client, run
   `npx rayfin connector add --type fabric-semanticmodel` for `sm_shoppulse` (signed-in user), and map DAX results
   to `src/data/types.ts`. The counts shown today come from SQL on Gold, not from the model.
-- Write-back: replace `demoWriteBack` in `packages/frontend/src/data/writeback.ts` with a client of the User Data
-  Function (DE1). It needs database permissions for the function's identity (DE2).
+- Write-back (DE1 follow-up): `changed_by` uses `PreferredUsername`, which is mutable; `Oid` is the verified id.

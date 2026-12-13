@@ -140,4 +140,4 @@ Check (2026-12-05, Dev): Events in range 1,855 = `generator.e2e` KQL counts for 
 `fabric/bi/app` (Rayfin), deployed by hand; see its README. Three screens: **Live floor** (map with the three
 warehouses, parcel trucks per warehouse, carrier and week; a warehouse view with its KPIs), **Risk orders** (open
 orders with the last batch score; flag) and **Forecast and reorder** (28-day forecast, weekly override, reorder
-policy). It shows sample data exported from Dev Gold, not the live model yet, and write-back is demo mode only.
+policy). It shows sample data exported from Dev Gold, not the live model yet. Write-back calls `udf_writeback` once the app registration settings are filled in (app README); until then it is demo only.

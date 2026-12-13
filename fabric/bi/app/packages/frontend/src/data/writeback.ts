@@ -44,7 +44,7 @@ export const validate = {
 
 const demo = async (error: string | null): Promise<SaveResult> => {
   if (error) throw new Error(error);
-  return { saved: false, message: 'Demo, not saved: the write-back backend is not built yet.' };
+  return { saved: false, message: 'Demo, not saved: you are not signed in to save.' };
 };
 
 export const demoWriteBack: WriteBack = {

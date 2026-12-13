@@ -9,6 +9,8 @@ nav { display: flex; gap: 6px; }
 nav button { background: transparent; color: var(--cream); border-color: transparent; }
 nav button[aria-current] { background: var(--cream); color: var(--indigo); font-weight: 700; }
 .source { margin-left: auto; font-size: 12px; opacity: .85; }
+header .who { font-size: 12px; }
+header .toast { color: var(--ink); font-size: 12px; }
 main { padding: 16px 24px; max-width: 1360px; margin: 0 auto; }
 footer { padding: 8px 24px 20px; font-size: 12px; color: var(--muted); text-align: center; }
 button, select, input { font: inherit; border-radius: 8px; border: 1px solid var(--peri); padding: 6px 12px; background: #fff; color: var(--ink); }

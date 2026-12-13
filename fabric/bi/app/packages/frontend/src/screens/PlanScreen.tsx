@@ -79,7 +79,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
     setMessage('');
     const value = qty === '' ? NaN : Number(qty);
     run(
-      ['Checking the input', `Comparing with the forecast of ${scored}`, 'Updating the chart'],
+      ['Checking the input', `Comparing with the forecast of ${scored}`, 'Saving the override'],
       () => writeBack.forecastOverride({ category_code: category, warehouse_code: warehouse, week_start: week.start, override_qty: value, reason }),
       (result) => {
         onOverride(overrideKey(warehouse, category, week.start), { qty: value, saved: result.saved });
@@ -95,7 +95,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
   const savePolicy = (row: ReorderRow) => {
     setMessage('');
     run(
-      ['Checking the levels', 'Applying the reorder rule to current stock', 'Updating the table'],
+      ['Checking the levels', 'Applying the reorder rule to current stock', 'Saving the policy'],
       () => writeBack.reorderPolicy({ warehouse_code: row.warehouse, material_id: row.productId, reorder_point: levels.reorderPoint, safety_stock: levels.safetyStock, max_stock: levels.maxStock, note: note.trim() || null }),
       (result) => {
         onPolicy(`${row.warehouse}|${row.productId}`, { ...levels, saved: result.saved });

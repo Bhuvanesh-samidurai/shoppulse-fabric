@@ -11,6 +11,9 @@ services:
       enabled: false
     allowedRedirectUris:
       - http://localhost:5173
+      - http://localhost:5174
+      - http://127.0.0.1:5174
+      - https://valid-fern-cb26498ee0-swedencentral.webapp.fabricapps.net
   data:
     enabled: false
   staticHosting:
@@ -22,3 +25,7 @@ services:
     assetAccess: protected
     embedded:
       only: false
+  storage:
+    enabled: false
+  functions:
+    enabled: false
