@@ -70,7 +70,7 @@ export function MapScene({ data, onOpen }: { data: AppData; onOpen: (code: strin
         <svg viewBox="-10 -5 560 725" className="map" role="group"
           aria-label={`Map of Germany with ${data.warehouses.length} warehouses and ${runs.length} trucks`}>
           <g style={{ transform: focus ? `translate(${270 - focus.x * 5}px, ${355 - focus.y * 5}px) scale(5)` : 'none' }} className="zoomer">
-            <polygon points={outline} fill="#fff" stroke="var(--peri)" strokeWidth="2" strokeLinejoin="round" />
+            <polygon points={outline} className="country" stroke="var(--peri)" strokeWidth="2" strokeLinejoin="round" />
             {data.mapDots.map((d, i) => { const p = project(d.lat, d.lon); return <circle key={i} cx={p.x} cy={p.y} r="2" fill="var(--peri)" opacity=".35" />; })}
             {trucks.map(({ run }) => (
               <polyline key={run.id} points={[run.home, ...run.stops, run.home].map((p) => `${p.x},${p.y}`).join(' ')}
@@ -86,7 +86,7 @@ export function MapScene({ data, onOpen }: { data: AppData; onOpen: (code: strin
                 <path d="M4 -5 h6 l4 5 v4 h-10 z" fill="var(--indigo)" />
                 <circle cx="-7" cy="6" r="3" fill="#222" /><circle cx="8" cy="6" r="3" fill="#222" />
                 <g transform="translate(-4 -17)">
-                  <rect x="-11" y="-8" width="22" height="14" rx="7" fill="#fff" stroke="var(--indigo)" />
+                  <rect x="-11" y="-8" width="22" height="14" rx="7" className="pill" stroke="var(--peri)" />
                   <text y="3" textAnchor="middle" className="count">{state.onBoard}</text>
                 </g>
                 {state.dropped && (

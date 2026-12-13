@@ -97,6 +97,39 @@ QUERIES = {
         JOIN dbo.dim_warehouse w ON w.warehouse_key = r.warehouse_key
         JOIN dbo.dim_product d ON d.product_key = r.product_key
         ORDER BY r.recommended_qty DESC, r.avg_daily_demand DESC, w.warehouse_code, r.product_id""",
+    # One row per order: the grain behind every filter in the app. No customer columns.
+    "orders": """
+        WITH line AS (
+            SELECT l.order_id, SUM(l.gross_amount) gross, SUM(l.net_amount) net, SUM(l.freight_amount) freight,
+                   COUNT(*) items, MAX(p.category_en) category
+            FROM dbo.fact_order_line l JOIN dbo.dim_product p ON p.product_key = l.product_key
+            GROUP BY l.order_id),
+        ret AS (SELECT order_id, SUM(quantity) returned, SUM(refund_amount) refund FROM dbo.fact_return GROUP BY order_id),
+        rev AS (SELECT order_id, MIN(score) score, MIN(sentiment_label) sentiment, MIN(topic) topic
+                FROM dbo.fact_review GROUP BY order_id)
+        SELECT f.order_id id, CAST(f.purchase_ts AS date) date, w.warehouse_code warehouse, c.carrier_name carrier,
+               g.region_name region, f.delivery_status status, line.category, line.items, line.gross, line.net, line.freight,
+               f.picked_ts pickedTs, f.packed_ts packedTs, f.shipped_ts shippedTs, f.delivered_ts deliveredTs,
+               NULLIF(f.promised_date_key, -1) promisedDateKey, CAST(f.is_on_time AS int) onTime,
+               CAST(f.is_in_full AS int) inFull, f.pick_to_ship_hours pickToShipHours,
+               COALESCE(ret.returned, 0) returned, COALESCE(ret.refund, 0) refund, rev.score, rev.sentiment, rev.topic
+        FROM dbo.fact_delivery f
+        JOIN dbo.dim_warehouse w ON w.warehouse_key = f.warehouse_key
+        JOIN dbo.dim_carrier c ON c.carrier_key = f.carrier_key
+        JOIN dbo.dim_geography g ON g.geography_key = f.ship_to_geography_key
+        LEFT JOIN line ON line.order_id = f.order_id
+        LEFT JOIN ret ON ret.order_id = f.order_id
+        LEFT JOIN rev ON rev.order_id = f.order_id
+        ORDER BY f.purchase_ts, f.order_id""",
+    # Rows already written back (current state, no user names). Empty until nb_gold_load_wb has loaded any.
+    "savedDecisions": """
+        SELECT 'flag' kind, order_id target, flag_type value, comment note, changed_at changedAt FROM dbo.wb_delivery_flag
+        UNION ALL
+        SELECT 'override', CONCAT(warehouse_code, ' ', category_code, ' ', week_start), CAST(override_qty AS varchar(20)),
+               reason, changed_at FROM dbo.wb_forecast_override
+        UNION ALL
+        SELECT 'policy', CONCAT(warehouse_code, ' ', material_id), CONCAT(safety_stock, ' / ', reorder_point, ' / ', max_stock),
+               note, changed_at FROM dbo.wb_reorder_policy""",
     "meta": """
         SELECT CAST(MAX(purchase_ts) AS date) lastOrderDate, COUNT(*) orders FROM dbo.fact_delivery""",
 }
@@ -135,7 +168,14 @@ def main(secrets_file: str) -> None:
         attrs_before={1256: struct.pack(f"<I{len(tok)}s", len(tok), tok)}, timeout=120)
     data = {}
     for name, query in QUERIES.items():
-        cur = conn.cursor().execute(query)
+        try:
+            cur = conn.cursor().execute(query)
+        except pyodbc.ProgrammingError as e:  # the wb tables don't exist until the write-back load has run
+            if name != "savedDecisions":
+                raise
+            print(f"{name}: not available ({e.args[0]})")
+            data[name] = []
+            continue
         cols = [c[0] for c in cur.description]
         data[name] = [dict(zip(cols, map(plain, row))) for row in cur.fetchall()]
         print(f"{name}: {len(data[name])} rows")

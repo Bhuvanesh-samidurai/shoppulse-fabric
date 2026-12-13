@@ -1,66 +1,143 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Chat } from './components/Chat';
+import type { Flag } from './components/FlagDialog';
+import { NO_FILTERS, select, type Filters } from './data/metrics';
 import type { AppData } from './data/types';
 import { createUdfWriteBack } from './data/udf';
 import { demoWriteBack } from './data/writeback';
 import type { WriteBackSession } from './lib/auth';
-import { MapScene } from './scenes/MapScene';
-import { WarehouseScene } from './scenes/WarehouseScene';
+import { DecisionsScreen, download } from './screens/DecisionsScreen';
+import { OperationsScreen } from './screens/OperationsScreen';
+import { OverviewScreen } from './screens/OverviewScreen';
 import { PlanScreen, type Override, type Policy } from './screens/PlanScreen';
-import { RiskScreen, type Flag } from './screens/RiskScreen';
+import { RiskScreen } from './screens/RiskScreen';
+import { TrackingScreen } from './screens/TrackingScreen';
 
-const TABS = { live: 'Live floor', risk: 'Risk orders', plan: 'Forecast and reorder' } as const;
-type Tab = keyof typeof TABS;
+const PAGES = {
+  overview: { title: 'Executive Overview', sub: 'Company-wide performance and business health', icon: '▦' },
+  tracking: { title: 'Delivery Tracking', sub: 'Trucks, order progress and delay flags', icon: '⛟' },
+  products: { title: 'Products & Inventory', sub: 'Forecast, stock and reorder rules', icon: '⬡' },
+  operations: { title: 'Business Operations', sub: 'Warehouses, fulfilment, carriers and returns', icon: '⚙' },
+  decisions: { title: 'Decision Workspace', sub: 'Late-risk orders and the actions taken', icon: '✎' },
+} as const;
+type Page = keyof typeof PAGES;
 
 export function App({ data, source, session }: { data: AppData; source: string; session: WriteBackSession | null }) {
+  const [page, setPage] = useState<Page>('overview');
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') ?? 'light');
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [warehouse, setWarehouse] = useState(data.warehouses[0].code);
   const [user, setUser] = useState('');
   const [signInError, setSignInError] = useState('');
-  const [tab, setTab] = useState<Tab>('live');
-  const [warehouse, setWarehouse] = useState<string | null>(null);
   const [flags, setFlags] = useState<Record<string, Flag>>({});
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const [policies, setPolicies] = useState<Record<string, Policy>>({});
   const writeBack = useMemo(
     () => (session && user ? createUdfWriteBack(session.target, session.getToken) : demoWriteBack), [session, user]);
+  const lastDate = data.meta[0].lastOrderDate.slice(0, 10);
+  const { current, previous } = useMemo(() => select(data.orders, filters, lastDate), [data, filters, lastDate]);
+  const flag = (id: string, f: Flag) => setFlags((s) => ({ ...s, [id]: f }));
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
   const signIn = () => {
     setSignInError('');
     session!.signIn().then(setUser, (e: Error) => setSignInError(e.message));
   };
+  const openWarehouse = (code: string) => { setWarehouse(code); setPage('operations'); };
+  const regions = data.regions.map((r) => r.name).sort();
 
   return (
-    <>
-      <header>
+    <div className="shell">
+      <nav className="sidebar" aria-label="Pages">
         <div className="brand">
           <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
             <rect width="40" height="40" rx="10" fill="var(--peri)" />
             <path d="M5 22 h8 l4 -11 l6 19 l4 -8 h8" fill="none" stroke="var(--cream)" strokeWidth="3" strokeLinejoin="round" />
           </svg>
-          <h1>ShopPulse <span>operations</span></h1>
+          <h1>ShopPulse</h1>
         </div>
-        <nav aria-label="Screens">
-          {(Object.keys(TABS) as Tab[]).map((t) => (
-            <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setWarehouse(null); }}>{TABS[t]}</button>
-          ))}
-        </nav>
-        <span className="source">{source} · orders up to {data.meta[0].lastOrderDate}</span>
-        {session && (user
-          ? <span className="who">Signed in: saves go to Dev</span>
-          : <button className="who" onClick={signIn}>Sign in to save</button>)}
-        {signInError && <span className="toast" role="alert">Sign-in failed: {signInError}</span>}
-      </header>
-      <main>
-        {tab === 'live' && (warehouse
-          ? <WarehouseScene data={data} code={warehouse} onBack={() => setWarehouse(null)} />
-          : <MapScene data={data} onOpen={setWarehouse} />)}
-        {tab === 'risk' && <RiskScreen data={data} writeBack={writeBack} flags={flags} onFlag={(id, f) => setFlags((s) => ({ ...s, [id]: f }))} />}
-        {tab === 'plan' && (
-          <PlanScreen data={data} writeBack={writeBack} overrides={overrides} policies={policies}
-            onOverride={(k, v) => setOverrides((s) => ({ ...s, [k]: v }))} onPolicy={(k, v) => setPolicies((s) => ({ ...s, [k]: v }))} />
+        {(Object.keys(PAGES) as Page[]).map((p, i) => (
+          <button key={p} className="nav-item" aria-current={page === p ? 'page' : undefined} onClick={() => setPage(p)}>
+            <span className="nav-icon" aria-hidden="true">{PAGES[p].icon}</span>
+            <span>0{i + 1}. {PAGES[p].title}</span>
+          </button>
+        ))}
+        <p className="nav-note">{source}<br />Orders up to {lastDate}</p>
+      </nav>
+
+      <div className="content">
+        <header className="topbar">
+          <div>
+            <h2>{PAGES[page].title}</h2>
+            <span className="muted">{PAGES[page].sub}</span>
+          </div>
+          <div className="top-actions">
+            {session && (user
+              ? <span className="muted">Signed in: saves go to Dev</span>
+              : <button onClick={signIn}>Sign in to save</button>)}
+            {signInError && <span className="toast" role="alert">Sign-in failed: {signInError}</span>}
+            <button role="switch" aria-checked={theme === 'dark'} aria-label="Dark mode" className="theme"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+              <span className="knob">{theme === 'dark' ? '☾' : '☀'}</span>
+            </button>
+          </div>
+        </header>
+
+        {page !== 'products' && page !== 'decisions' && (
+          <div className="filters">
+            <label>Period
+              <select value={filters.days} onChange={(e) => setFilters({ ...filters, days: Number(e.target.value) })}>
+                <option value={0}>All data</option>
+                <option value={7}>Last 7 days</option>
+                <option value={14}>Last 14 days</option>
+                <option value={30}>Last 30 days</option>
+              </select>
+            </label>
+            <label>Warehouse
+              <select value={filters.warehouse} onChange={(e) => setFilters({ ...filters, warehouse: e.target.value })}>
+                <option value="">All warehouses</option>
+                {data.warehouses.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}
+              </select>
+            </label>
+            <label>State
+              <select value={filters.region} onChange={(e) => setFilters({ ...filters, region: e.target.value })}>
+                <option value="">All states</option>
+                {regions.map((r) => <option key={r}>{r}</option>)}
+              </select>
+            </label>
+            {filters.category && <button className="chip" onClick={() => setFilters({ ...filters, category: '' })}>{filters.category} ✕</button>}
+            <button onClick={() => setFilters(NO_FILTERS)}>Reset</button>
+            <button onClick={() => download('orders.csv', current)}>Export CSV</button>
+          </div>
         )}
-      </main>
-      <footer>
-        Real marketplace data (Olist) relocated to Germany; warehouse and carrier events are simulated.
-        {user ? ' Entries are saved to the Dev database.' : ' Write-back is in demo mode: nothing is saved.'}
-      </footer>
-    </>
+
+        <main key={page} className="page">
+          {page === 'overview' && <OverviewScreen current={current} previous={previous} filters={filters} setFilters={setFilters} />}
+          {page === 'tracking' && (
+            <TrackingScreen data={data} orders={current} lastDate={lastDate} writeBack={writeBack} flags={flags} onFlag={flag} onOpenWarehouse={openWarehouse} />
+          )}
+          {page === 'products' && (
+            <PlanScreen data={data} writeBack={writeBack} overrides={overrides} policies={policies}
+              onOverride={(k, v) => setOverrides((s) => ({ ...s, [k]: v }))} onPolicy={(k, v) => setPolicies((s) => ({ ...s, [k]: v }))} />
+          )}
+          {page === 'operations' && <OperationsScreen data={data} orders={current} warehouse={warehouse} onWarehouse={setWarehouse} />}
+          {page === 'decisions' && (
+            <div className="screen">
+              <DecisionsScreen data={data} flags={flags} overrides={overrides} policies={policies} />
+              <RiskScreen data={data} writeBack={writeBack} flags={flags} onFlag={flag} />
+            </div>
+          )}
+        </main>
+        <footer>
+          Real marketplace data (Olist) relocated to Germany; warehouse and carrier events are simulated.
+          {user ? ' Entries are saved to the Dev database.' : ' Write-back is in demo mode: nothing is saved.'}
+        </footer>
+      </div>
+      <Chat orders={current} data={data} lastDate={lastDate} />
+    </div>
   );
 }

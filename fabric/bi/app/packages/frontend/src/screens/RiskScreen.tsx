@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Agent, num, pct, Stat, useProcessing } from '../components/ui';
+import { FlagChip, FlagDialog, type Flag } from '../components/FlagDialog';
+import { Agent, num, pct, Stat } from '../components/ui';
 import { isoDate } from '../data/shape';
 import type { AppData, RiskOrder } from '../data/types';
-import { FLAG_TYPES, type FlagType, type WriteBack } from '../data/writeback';
+import type { WriteBack } from '../data/writeback';
 
 const BAND = { high: '▲ High', medium: '◆ Medium', low: '● Low' } as const;
 /** Plain words for the model's top factor, the same as the measure `Main Risk Factor` in sm_shoppulse. */
@@ -13,36 +14,15 @@ const FACTORS: Record<string, string> = {
   dist_wh_km: 'Distance from warehouse', dist_seller_km: 'Distance from seller', volume_cm3: 'Parcel size',
 };
 export const factor = (f: string | null) => (f ? FACTORS[f] ?? f.replaceAll('_', ' ') : '');
-export const flagLabel = (f: string) => f.replace('_', ' ').toLowerCase();
-
-export interface Flag { type: FlagType; comment: string; saved: boolean }
 
 export function RiskScreen({ data, writeBack, flags, onFlag }: {
   data: AppData; writeBack: WriteBack; flags: Record<string, Flag>; onFlag: (id: string, flag: Flag) => void;
 }) {
   const [warehouse, setWarehouse] = useState('all');
   const [editing, setEditing] = useState<RiskOrder | null>(null);
-  const [type, setType] = useState<FlagType>('INVESTIGATE');
-  const [comment, setComment] = useState('');
   const [message, setMessage] = useState('');
-  const { run, overlay, busy } = useProcessing();
   const rows = data.riskOrders.filter((r) => warehouse === 'all' || r.warehouse === warehouse);
   const scored = data.riskOrders[0]?.scoredAt.slice(0, 10) ?? 'n/a';
-
-  const submit = (order: RiskOrder) => {
-    setMessage('');
-    run(
-      ['Checking the input', `Reading the batch score of ${scored}`, 'Saving the flag'],
-      () => writeBack.deliveryFlag({ order_id: order.orderId, flag_type: type, comment: comment.trim() || null }),
-      (result) => {
-        onFlag(order.orderId, { type, comment: comment.trim(), saved: result.saved });
-        setMessage(result.message);
-        setEditing(null);
-        setComment('');
-      },
-      (e) => setMessage(e.message),
-    );
-  };
 
   return (
     <div className="screen">
@@ -88,7 +68,7 @@ export function RiskScreen({ data, writeBack, flags, onFlag }: {
                 <td>{factor(r.topFactor)}</td>
                 <td>
                   {flags[r.orderId]
-                    ? <span className="chip" title={flags[r.orderId].comment}>⚑ {flagLabel(flags[r.orderId].type)}{flags[r.orderId].saved ? '' : ' (demo)'}</span>
+                    ? <FlagChip flag={flags[r.orderId]} />
                     : <button onClick={() => { setEditing(r); setMessage(''); }}>Flag</button>}
                 </td>
               </tr>
@@ -97,26 +77,9 @@ export function RiskScreen({ data, writeBack, flags, onFlag }: {
         </table>
       </section>
       {editing && (
-        <div className="modal" role="dialog" aria-modal="true" aria-label={`Flag order ${editing.orderId.slice(0, 8)}`}>
-          <form className="card" onSubmit={(e) => { e.preventDefault(); submit(editing); }}>
-            <h2>Flag order <code>{editing.orderId.slice(0, 8)}</code></h2>
-            <p className="muted">{editing.region}, late chance {pct(editing.lateProbability)}</p>
-            <label>Flag type
-              <select value={type} onChange={(e) => setType(e.target.value as FlagType)}>
-                {FLAG_TYPES.map((f) => <option key={f} value={f}>{flagLabel(f)}</option>)}
-              </select>
-            </label>
-            <label>Comment
-              <input value={comment} maxLength={400} onChange={(e) => setComment(e.target.value)} />
-            </label>
-            <div className="toolbar">
-              <button type="submit" className="primary" disabled={busy}>Add flag</button>
-              <button type="button" onClick={() => setEditing(null)} disabled={busy}>Cancel</button>
-            </div>
-            {message && <p className="toast" role="alert">{message}</p>}
-            {overlay}
-          </form>
-        </div>
+        <FlagDialog orderId={editing.orderId} detail={`${editing.region}, late chance ${pct(editing.lateProbability)}`} writeBack={writeBack}
+          onClose={() => setEditing(null)}
+          onDone={(flag, text) => { onFlag(editing.orderId, flag); setMessage(text); setEditing(null); }} />
       )}
     </div>
   );

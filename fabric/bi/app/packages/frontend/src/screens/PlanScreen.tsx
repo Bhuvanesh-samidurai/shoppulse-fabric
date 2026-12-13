@@ -26,17 +26,17 @@ function ForecastChart({ rows, overrides }: { rows: ForecastRow[]; overrides: (n
       }}>
       {[0, 0.5, 1].map((f) => (
         <g key={f}>
-          <line x1={L} x2={W - 12} y1={y(max * f)} y2={y(max * f)} stroke="#e4e4ee" />
+          <line x1={L} x2={W - 12} y1={y(max * f)} y2={y(max * f)} className="grid-line" />
           <text x={L - 6} y={y(max * f) + 4} textAnchor="end" className="axis">{num(max * f, max < 10 ? 1 : 0)}</text>
         </g>
       ))}
       {rows.map((r, i) => i % 7 === 0 && <text key={r.dateKey} x={x(i)} y={H - 8} textAnchor="middle" className="axis">{isoDate(r.dateKey).slice(5)}</text>)}
-      <path key={line} d={line} fill="none" stroke="#0072B2" strokeWidth="2" className="draw" pathLength="1" />
+      <path key={line} d={line} fill="none" stroke="var(--series)" strokeWidth="2" className="draw" pathLength="1" />
       {overrides.map((v, i) => v !== null && <line key={i} x1={x(i) - 8} x2={x(i) + 8} y1={y(v)} y2={y(v)} stroke="#D55E00" strokeWidth="3" />)}
       {hover !== null && rows[hover] && (
         <g>
           <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="#888" strokeDasharray="3 3" />
-          <circle cx={x(hover)} cy={y(rows[hover].finalQty)} r="5" fill="#0072B2" stroke="#fff" strokeWidth="2" />
+          <circle cx={x(hover)} cy={y(rows[hover].finalQty)} r="5" fill="var(--series)" stroke="var(--card)" strokeWidth="2" />
           <text x={Math.min(x(hover) + 8, W - 170)} y={T + 10} className="tip">
             {isoDate(rows[hover].dateKey)}: {num(rows[hover].finalQty, 1)} units{overrides[hover] !== null ? `, yours ${num(overrides[hover], 1)}` : ''}
           </text>

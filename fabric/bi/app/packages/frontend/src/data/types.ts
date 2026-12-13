@@ -18,7 +18,17 @@ export interface ReorderRow {
   warehouse: string; productId: string; category: string; onHand: number; reorderPoint: number;
   safetyStock: number; maxStock: number | null; recommendedQty: number; avgDailyDemand: number; asOfDateKey: number;
 }
+export interface Order {
+  id: string; date: string; warehouse: string; carrier: string; region: string; status: string;
+  category: string | null; items: number | null; gross: number | null; net: number | null; freight: number | null;
+  pickedTs: string | null; packedTs: string | null; shippedTs: string | null; deliveredTs: string | null;
+  promisedDateKey: number | null; onTime: number | null; inFull: number | null; pickToShipHours: number | null;
+  returned: number; refund: number; score: number | null; sentiment: string | null; topic: string | null;
+}
+export interface Decision { kind: 'flag' | 'override' | 'policy'; target: string; value: string; note: string | null; changedAt: string }
 export interface AppData {
+  orders: Order[];
+  savedDecisions: Decision[];
   warehouses: Warehouse[];
   regions: Region[];
   mapDots: { lat: number; lon: number }[];

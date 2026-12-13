@@ -26,7 +26,7 @@ const Box = ({ x, y }: { x: number; y: number }) => (
   </g>
 );
 
-export function WarehouseScene({ data, code, onBack }: { data: AppData; code: string; onBack: () => void }) {
+export function WarehouseScene({ data, code }: { data: AppData; code: string }) {
   const w = data.warehouses.find((x) => x.code === code)!;
   const risk = data.riskOrders.filter((r) => r.warehouse === code);
   const highRisk = risk.filter((r) => r.riskBand === 'high').length;
@@ -37,15 +37,14 @@ export function WarehouseScene({ data, code, onBack }: { data: AppData; code: st
   return (
     <div className="warehouse">
       <div className="toolbar">
-        <button onClick={onBack}>← Back to the map</button>
         <h2>{w.name}</h2>
         <span className="muted">{w.city}</span>
       </div>
       <section className="card">
         <svg viewBox="0 0 960 470" className="floor enter" role="img"
           aria-label={`Inside ${w.name}: workers picking, packing and loading. ${w.in_warehouse} orders waiting, ${w.on_the_road} on the road.`}>
-          <rect width="960" height="470" rx="14" fill="var(--cream)" />
-          <rect y="300" width="960" height="170" fill="#e9dccf" />
+          <rect width="960" height="470" rx="14" className="wall" />
+          <rect y="300" width="960" height="170" className="ground" />
 
           {/* display board */}
           <rect x="250" y="14" width="460" height="96" rx="10" fill="var(--indigo)" />
@@ -84,7 +83,7 @@ export function WarehouseScene({ data, code, onBack }: { data: AppData; code: st
           <text x="565" y="258" textAnchor="middle" className="station">Packing line</text>
 
           {/* dock and truck */}
-          <rect x="730" y="130" width="200" height="190" fill="#cfd2ee" stroke="var(--indigo)" strokeWidth="4" />
+          <rect x="730" y="130" width="200" height="190" className="dock" stroke="var(--peri)" strokeWidth="4" />
           <g className="dock-truck">
             <rect x="760" y="230" width="110" height="70" rx="6" fill="#fff" stroke="var(--indigo)" strokeWidth="3" />
             <path d="M870 250 h30 l20 26 v24 h-50 z" fill="var(--indigo)" />
@@ -113,7 +112,7 @@ export function WarehouseScene({ data, code, onBack }: { data: AppData; code: st
         </section>
         <Agent name="Floor helper">
           {highRisk > 0
-            ? `${highRisk} open order${highRisk > 1 ? 's are' : ' is'} high risk here. Check the Risk orders tab.`
+            ? `${highRisk} open order${highRisk > 1 ? 's are' : ' is'} high risk here. See the Decision Workspace.`
             : 'No open order is high risk here in the last batch score.'}{' '}
           {reorder.length} product{reorder.length === 1 ? '' : 's'} at or below the reorder point.
         </Agent>
