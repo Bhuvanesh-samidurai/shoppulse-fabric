@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
+import { words } from '../components/charts';
 import { Agent, num, useProcessing } from '../components/ui';
+import type { Filters } from '../data/metrics';
 import { categories, isoDate, mondayOf, orderQty, series, weeklyTotals } from '../data/shape';
 import type { AppData, ForecastRow, ReorderRow } from '../data/types';
 import type { WriteBack } from '../data/writeback';
@@ -46,15 +48,14 @@ function ForecastChart({ rows, overrides }: { rows: ForecastRow[]; overrides: (n
   );
 }
 
-export function PlanScreen({ data, writeBack, overrides, policies, onOverride, onPolicy }: {
-  data: AppData; writeBack: WriteBack;
+export function PlanScreen({ data, writeBack, overrides, policies, onOverride, onPolicy, filters, setFilters }: {
+  data: AppData; writeBack: WriteBack; filters: Filters; setFilters: (f: Filters) => void;
   overrides: Record<string, Override>; policies: Record<string, Policy>;
   onOverride: (key: string, v: Override) => void; onPolicy: (key: string, v: Policy) => void;
 }) {
-  const [warehouse, setWarehouse] = useState(data.warehouses[0].code);
+  const warehouse = filters.warehouse || data.warehouses[0].code;
   const cats = useMemo(() => categories(data.forecast, warehouse), [data, warehouse]);
-  const [picked, setPicked] = useState('');
-  const category = cats.includes(picked) ? picked : cats[0];
+  const category = cats.includes(filters.category) ? filters.category : cats[0];
   const rows = series(data.forecast, warehouse, category);
   const totals = weeklyTotals(rows);
   const [weekPick, setWeek] = useState('');
@@ -72,7 +73,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
     const t = totals.find((w) => w.start === monday);
     return o && t ? o.qty / t.days : null;
   });
-  const reorder = data.reorder.filter((r) => r.warehouse === warehouse).slice(0, 12);
+  const reorder = data.reorder.filter((r) => r.warehouse === warehouse && (!filters.category || r.category === filters.category)).slice(0, 12);
   const scored = rows[0]?.scoredAt.slice(0, 10) ?? 'n/a';
 
   const saveOverride = () => {
@@ -116,20 +117,20 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
       <section className="card">
         <div className="toolbar">
           <label>Warehouse
-            <select value={warehouse} onChange={(e) => { setWarehouse(e.target.value); setMessage(''); }}>
+            <select value={warehouse} onChange={(e) => { setFilters({ ...filters, warehouse: e.target.value }); setMessage(''); }}>
               {data.warehouses.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}
             </select>
           </label>
           <label>Category
-            <select value={category} onChange={(e) => { setPicked(e.target.value); setMessage(''); }}>
-              {cats.map((c) => <option key={c}>{c}</option>)}
+            <select value={category} onChange={(e) => { setFilters({ ...filters, category: e.target.value }); setMessage(''); }}>
+              {cats.map((c) => <option key={c} value={c}>{words(c)}</option>)}
             </select>
           </label>
           {message && <span className="toast" role="status">{message}</span>}
         </div>
         <h2>Units forecast per day</h2>
         <ForecastChart rows={rows} overrides={perDay} />
-        <p className="muted"><span className="swatch" style={{ background: '#0072B2' }} />Forecast <span className="swatch" style={{ background: '#D55E00' }} />Your override</p>
+        <p className="muted"><span className="swatch" style={{ background: 'var(--series)' }} />Forecast <span className="swatch" style={{ background: '#D55E00' }} />Your override</p>
         <div className="row">
           <table>
             <thead><tr><th>Week of</th><th className="n">Days</th><th className="n">Forecast</th><th className="n">Override</th></tr></thead>
@@ -161,6 +162,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
       </section>
       <section className="card">
         <h2>Reorder list</h2>
+        {!reorder.length && <p className="muted">No reorder suggestion for this warehouse and category.</p>}
         <table>
           <thead><tr><th>Product</th><th>Category</th><th className="n">On hand</th><th className="n">Reorder point</th><th className="n">Safety</th><th className="n">Max</th><th className="n">To order</th><th>Policy</th></tr></thead>
           <tbody>
@@ -169,7 +171,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
               const max = p?.maxStock ?? r.maxStock ?? r.reorderPoint;
               return (
                 <tr key={r.productId} className={p ? 'flagged' : ''}>
-                  <td><code>{r.productId.slice(0, 8)}</code></td><td>{r.category}</td><td className="n">{r.onHand}</td>
+                  <td><code>{r.productId.slice(0, 8)}</code></td><td>{words(r.category)}</td><td className="n">{r.onHand}</td>
                   <td className="n">{p?.reorderPoint ?? r.reorderPoint}</td><td className="n">{p?.safetyStock ?? r.safetyStock}</td><td className="n">{max}</td>
                   <td className="n">{p ? orderQty(r, p.reorderPoint, p.maxStock) : r.recommendedQty}</td>
                   <td>

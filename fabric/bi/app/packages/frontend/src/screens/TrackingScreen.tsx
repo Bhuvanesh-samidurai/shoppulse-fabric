@@ -28,7 +28,7 @@ export function TrackingScreen({ data, orders, lastDate, writeBack, flags, onFla
 
   return (
     <div className="screen">
-      <MapScene data={data} onOpen={onOpenWarehouse} />
+      <MapScene data={data} orders={orders} onOpen={onOpenWarehouse} />
       <Panel title="Order tracking">
         <div className="toolbar">
           {(Object.keys(VIEWS) as View[]).map((v) => (

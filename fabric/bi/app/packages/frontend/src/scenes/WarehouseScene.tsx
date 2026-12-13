@@ -1,5 +1,5 @@
 import { Agent, num, pct, Stat } from '../components/ui';
-import type { AppData } from '../data/types';
+import type { AppData, Warehouse } from '../data/types';
 
 /** A small worker. `path` is the CSS animation that walks them between stations. */
 function Worker({ x, y, path, delay, carry }: { x: number; y: number; path: string; delay: number; carry?: boolean }) {
@@ -26,8 +26,8 @@ const Box = ({ x, y }: { x: number; y: number }) => (
   </g>
 );
 
-export function WarehouseScene({ data, code }: { data: AppData; code: string }) {
-  const w = data.warehouses.find((x) => x.code === code)!;
+export function WarehouseScene({ data, board: w }: { data: AppData; board: Warehouse }) {
+  const code = w.code;
   const risk = data.riskOrders.filter((r) => r.warehouse === code);
   const highRisk = risk.filter((r) => r.riskBand === 'high').length;
   const reorder = data.reorder.filter((r) => r.warehouse === code && r.recommendedQty > 0);
@@ -99,7 +99,7 @@ export function WarehouseScene({ data, code }: { data: AppData; code: string }) 
           <Worker x={690} y={400} path="walk-load" delay={-2} carry />
         </svg>
         <p className="muted note">
-          Figures on the board and counts are from the data up to {data.meta[0].lastOrderDate}. Workers and parcel movement are
+          The board counts the orders in your filters; stock units are the latest snapshot. Workers and parcel movement are
           illustrative: there is no staff data. Warehouse events are simulated.
         </p>
       </section>

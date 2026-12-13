@@ -2,6 +2,7 @@ import { BarList, Panel } from '../components/charts';
 import { TrendCard } from '../components/hero';
 import { num, pct } from '../components/ui';
 import { groupSum, kpis } from '../data/metrics';
+import { warehouseBoard } from '../data/trend';
 import type { AppData, Order } from '../data/types';
 import { WarehouseScene } from '../scenes/WarehouseScene';
 
@@ -12,6 +13,7 @@ export function OperationsScreen({ data, orders, period, warehouse, onWarehouse 
   const known = orders.filter((o) => o.carrier !== 'unknown' && o.onTime !== null);
   const carriers = [...new Set(known.map((o) => o.carrier))].sort()
     .map((label) => ({ label, value: kpis(known.filter((o) => o.carrier === label)).onTime ?? 0 }));
+  const scene = data.warehouses.find((w) => w.code === warehouse) ?? data.warehouses[0];
   return (
     <div className="screen">
       <div className="kpis wide">
@@ -24,10 +26,10 @@ export function OperationsScreen({ data, orders, period, warehouse, onWarehouse 
       </div>
       <div className="toolbar">
         {data.warehouses.map((w) => (
-          <button key={w.code} aria-pressed={warehouse === w.code} onClick={() => onWarehouse(w.code)}>{w.name}</button>
+          <button key={w.code} aria-pressed={warehouse === w.code} onClick={() => onWarehouse(warehouse === w.code ? '' : w.code)}>{w.name}</button>
         ))}
       </div>
-      <WarehouseScene key={warehouse} data={data} code={warehouse} />
+      <WarehouseScene key={scene.code} data={data} board={warehouseBoard(scene, orders)} />
       <div className="row">
         <Panel title="Orders by status">
           <BarList rows={groupSum(orders, (o) => o.status, () => 1)} format={(v) => num(v)} />

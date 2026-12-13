@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Agent, num, reducedMotion } from '../components/ui';
 import { busiestWeek, project, truckAt, truckRuns, weeks } from '../data/shape';
-import type { AppData } from '../data/types';
+import { shipmentsOf } from '../data/trend';
+import type { AppData, Order } from '../data/types';
 
 /** Simplified outline of Germany (lon, lat), for orientation only. */
 const OUTLINE: [number, number][] = [
@@ -33,14 +34,16 @@ function useClock(running: boolean) {
   return t;
 }
 
-export function MapScene({ data, onOpen }: { data: AppData; onOpen: (code: string) => void }) {
-  const allWeeks = useMemo(() => weeks(data.shipments), [data]);
-  const [week, setWeek] = useState(() => busiestWeek(data.shipments));
+export function MapScene({ data, orders, onOpen }: { data: AppData; orders: Order[]; onOpen: (code: string) => void }) {
+  const shipments = useMemo(() => shipmentsOf(orders), [orders]);
+  const allWeeks = useMemo(() => weeks(shipments), [shipments]);
+  const [chosen, setWeek] = useState('');
+  const week = allWeeks.includes(chosen) ? chosen : shipments.length ? busiestWeek(shipments) : '';
   const [playing, setPlaying] = useState(() => !reducedMotion());
   const [picked, setPicked] = useState<string | null>(null);
   const [zoom, setZoom] = useState<string | null>(null);
   const clock = useClock(playing && !zoom);
-  const runs = useMemo(() => truckRuns(data.shipments, week, data.warehouses, data.regions), [data, week]);
+  const runs = useMemo(() => truckRuns(shipments, week, data.warehouses, data.regions), [shipments, data, week]);
   const trucks = runs.map((run, i) => ({ run, state: truckAt(run, clock * SPEED + i * 70) }));
   const outline = OUTLINE.map(([lon, lat]) => { const p = project(lat, lon); return `${p.x},${p.y}`; }).join(' ');
   const target = data.warehouses.find((w) => w.code === zoom);
@@ -117,8 +120,9 @@ export function MapScene({ data, onOpen }: { data: AppData; onOpen: (code: strin
 
       <div className="side">
         <Agent name="Dispatch helper">
-          {num(runs.reduce((n, r) => n + r.parcels, 0))} parcels on {runs.length} trucks in the week of {week}.
-          Tap a truck to follow its route.
+          {week
+            ? `${num(runs.reduce((n, r) => n + r.parcels, 0))} parcels on ${runs.length} trucks in the week of ${week}. Tap a truck to follow its route.`
+            : 'No parcels with a carrier for these filters.'}
         </Agent>
         <section className="card">
           <h2>Trucks</h2>

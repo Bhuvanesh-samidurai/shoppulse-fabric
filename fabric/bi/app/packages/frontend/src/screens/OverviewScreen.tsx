@@ -1,12 +1,13 @@
 import { BarList, Panel } from '../components/charts';
 import { euro, periodStart, RevenueDonut, RevenueHero, TrendCard } from '../components/hero';
 import { num, pct } from '../components/ui';
-import { groupSum, type Filters } from '../data/metrics';
+import { groupSum, select, type Filters } from '../data/metrics';
 import type { Order } from '../data/types';
 
 export function OverviewScreen({ all, warehouses, current, previous, lastDate, filters, setFilters }: {
   all: Order[]; warehouses: { code: string; name: string }[]; current: Order[]; previous: Order[] | null; lastDate: string; filters: Filters; setFilters: (f: Filters) => void;
 }) {
+  const without = (key: 'warehouse' | 'region' | 'category') => select(all, { ...filters, [key]: '' }, lastDate).current;
   const reviews = current.filter((o) => o.score !== null);
   const period = { current, previous, days: filters.days, lastDate, from: periodStart(all, filters.days, lastDate) };
   return (
@@ -21,11 +22,11 @@ export function OverviewScreen({ all, warehouses, current, previous, lastDate, f
       </div>
       <div className="row">
         <Panel title="Revenue breakdown" note="By warehouse. Click one to filter every page.">
-          <RevenueDonut current={current} warehouses={warehouses} picked={filters.warehouse} onPick={(warehouse) => setFilters({ ...filters, warehouse })} />
+          <RevenueDonut current={without('warehouse')} warehouses={warehouses} picked={filters.warehouse} onPick={(warehouse) => setFilters({ ...filters, warehouse })} />
         </Panel>
         <Panel title="Top states" note="Click a bar to filter every page.">
-          <BarList rows={groupSum(current, (o) => o.region, (o) => o.gross ?? 0)} format={euro}
-            picked={filters.region} onPick={(region) => setFilters({ ...filters, region })} limit={7} />
+          <BarList rows={groupSum(without('region'), (o) => o.region, (o) => o.gross ?? 0)} format={euro}
+            picked={filters.region} onPick={(region) => setFilters({ ...filters, region })} limit={16} />
         </Panel>
         <div className="side">
           <TrendCard {...period} label="Return rate" icon="back" measure="returnRate" format={(v) => pct(v)} goodWhenUp={false} />
@@ -34,7 +35,7 @@ export function OverviewScreen({ all, warehouses, current, previous, lastDate, f
       </div>
       <div className="row">
         <Panel title="Top categories" note="Click a bar to filter every page.">
-          <BarList rows={groupSum(current, (o) => o.category, (o) => o.gross ?? 0)} format={euro}
+          <BarList rows={groupSum(without('category'), (o) => o.category, (o) => o.gross ?? 0)} format={euro}
             picked={filters.category} onPick={(category) => setFilters({ ...filters, category })} limit={6} />
         </Panel>
         <Panel title="Customer voice" note={`${num(reviews.length)} reviewed orders.`}>

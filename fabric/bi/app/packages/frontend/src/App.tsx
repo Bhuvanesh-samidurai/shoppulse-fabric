@@ -34,7 +34,6 @@ export function App({ data, source, session }: { data: AppData; source: string; 
   const [page, setPage] = useState<Page>('overview');
   const [theme, setTheme] = useState(savedTheme);
   const [filters, setFilters] = useState<Filters>(START);
-  const [warehouse, setWarehouse] = useState(data.warehouses[0].code);
   const [user, setUser] = useState('');
   const [signInError, setSignInError] = useState('');
   const [flags, setFlags] = useState<Record<string, Flag>>({});
@@ -55,7 +54,15 @@ export function App({ data, source, session }: { data: AppData; source: string; 
     setSignInError('');
     session!.signIn().then(setUser, (e: Error) => setSignInError(e.message));
   };
-  const openWarehouse = (code: string) => { setWarehouse(code); setPage('operations'); };
+  const openWarehouse = (code: string) => { setFilters((f) => ({ ...f, warehouse: code })); setPage('operations'); };
+  const categories = [...new Set(data.orders.map((o) => o.category).filter((c): c is string => c !== null))].sort();
+  /** Model outputs narrowed by the same filters: risk by the orders in view, reorder by warehouse and category. */
+  const inView = new Set(current.map((o) => o.id));
+  const scoped: AppData = {
+    ...data,
+    riskOrders: data.riskOrders.filter((r) => inView.has(r.orderId)),
+    reorder: data.reorder.filter((r) => (!filters.warehouse || r.warehouse === filters.warehouse) && (!filters.category || r.category === filters.category)),
+  };
   const regions = data.regions.map((r) => r.name).sort();
 
   return (
@@ -95,7 +102,7 @@ export function App({ data, source, session }: { data: AppData; source: string; 
           </div>
         </header>
 
-        {page !== 'products' && page !== 'decisions' && (
+        {page !== 'products' && (
           <div className="filters">
             <label>Period
               <select value={filters.days} onChange={(e) => setFilters({ ...filters, days: Number(e.target.value) })}>
@@ -118,7 +125,12 @@ export function App({ data, source, session }: { data: AppData; source: string; 
                 {regions.map((r) => <option key={r}>{r}</option>)}
               </select>
             </label>
-            {filters.category && <button className="chip" onClick={() => setFilters({ ...filters, category: '' })}>{words(filters.category)} ✕</button>}
+            <label>Category
+              <select value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
+                <option value="">All categories</option>
+                {categories.map((c) => <option key={c} value={c}>{words(c)}</option>)}
+              </select>
+            </label>
             <button onClick={() => setFilters(START)}>Reset</button>
             <button onClick={() => download('orders.csv', current)}>Export CSV</button>
           </div>
@@ -130,15 +142,16 @@ export function App({ data, source, session }: { data: AppData; source: string; 
             <TrackingScreen data={data} orders={current} lastDate={lastDate} writeBack={writeBack} flags={flags} onFlag={flag} onOpenWarehouse={openWarehouse} />
           )}
           {page === 'products' && (
-            <PlanScreen data={data} writeBack={writeBack} overrides={overrides} policies={policies}
+            <PlanScreen data={data} filters={filters} setFilters={setFilters} writeBack={writeBack} overrides={overrides} policies={policies}
               onOverride={(k, v) => setOverrides((s) => ({ ...s, [k]: v }))} onPolicy={(k, v) => setPolicies((s) => ({ ...s, [k]: v }))} />
           )}
-          {page === 'operations' && <OperationsScreen data={data} orders={current} warehouse={warehouse} onWarehouse={setWarehouse}
+          {page === 'operations' && <OperationsScreen data={scoped} orders={current} warehouse={filters.warehouse}
+            onWarehouse={(code) => setFilters({ ...filters, warehouse: code })}
             period={{ current, previous, days: filters.days, lastDate, from: periodStart(data.orders, filters.days, lastDate) }} />}
           {page === 'decisions' && (
             <div className="screen">
               <DecisionsScreen data={data} flags={flags} overrides={overrides} policies={policies} />
-              <RiskScreen data={data} writeBack={writeBack} flags={flags} onFlag={flag} />
+              <RiskScreen data={scoped} writeBack={writeBack} flags={flags} onFlag={flag} />
             </div>
           )}
         </main>
@@ -147,7 +160,7 @@ export function App({ data, source, session }: { data: AppData; source: string; 
           {user ? ' Entries are saved to the Dev database.' : ' Write-back is in demo mode: nothing is saved.'}
         </footer>
       </div>
-      <Chat orders={current} data={data} lastDate={lastDate} />
+      <Chat orders={current} data={scoped} lastDate={lastDate} />
     </div>
   );
 }

@@ -18,10 +18,9 @@ export const factor = (f: string | null) => (f ? FACTORS[f] ?? f.replaceAll('_',
 export function RiskScreen({ data, writeBack, flags, onFlag }: {
   data: AppData; writeBack: WriteBack; flags: Record<string, Flag>; onFlag: (id: string, flag: Flag) => void;
 }) {
-  const [warehouse, setWarehouse] = useState('all');
   const [editing, setEditing] = useState<RiskOrder | null>(null);
   const [message, setMessage] = useState('');
-  const rows = data.riskOrders.filter((r) => warehouse === 'all' || r.warehouse === warehouse);
+  const rows = data.riskOrders;
   const scored = data.riskOrders[0]?.scoredAt.slice(0, 10) ?? 'n/a';
 
   return (
@@ -40,12 +39,7 @@ export function RiskScreen({ data, writeBack, flags, onFlag }: {
       </div>
       <section className="card">
         <div className="toolbar">
-          <label>Warehouse
-            <select value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
-              <option value="all">All warehouses</option>
-              {data.warehouses.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}
-            </select>
-          </label>
+          <span className="muted">{num(rows.length)} open orders in your filters</span>
           {message && <span className="toast" role="status">{message}</span>}
         </div>
         <table>
