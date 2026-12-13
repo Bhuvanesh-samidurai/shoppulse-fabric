@@ -170,7 +170,7 @@ export function TrendCard({ label, icon, measure, current, previous, format, goo
       <span className="stat-value">{c.value === null ? 'n/a' : format(c.value)}</span>
       <div className={`trend-delta ${tone(c.delta, goodWhenUp)}`}>
         <Delta delta={c.delta} points={c.points} />
-        <span className="muted">{c.before === null ? 'no earlier period' : `was ${format(c.before)}`}</span>
+        <span className="muted">{c.before === null ? 'no data in the period before' : `was ${format(c.before)}`}</span>
       </div>
     </div>
   );

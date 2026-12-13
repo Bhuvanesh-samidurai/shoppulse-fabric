@@ -223,7 +223,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
             <h2>When to reorder <code>{editing.productId.slice(0, 8)}</code></h2>
             <p className="explain">{words(editing.category)}: <strong>{editing.onHand} on the shelf</strong> now. Set the rule that decides when to order more, and how much.</p>
             {([
-              ['safetyStock', 'Safety stock', 'Spare units kept for surprises'],
+              ['safetyStock', 'Safety stock', 'Buffer for surprises. The reorder point cannot be lower than this'],
               ['reorderPoint', 'Reorder point', 'Order when the shelf falls to this number'],
               ['maxStock', 'Max stock', 'Fill the shelf back up to this number'],
             ] as const).map(([key, label, hint]) => (

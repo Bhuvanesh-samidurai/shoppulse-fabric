@@ -301,3 +301,4 @@ table.compare td, table.compare th { padding-left: 4px; padding-right: 4px; }
 .result { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--soft); font-weight: 700; }
 .modal form { max-height: 94vh; overflow-y: auto; }
 .card.forecast { display: flex; flex-direction: column; justify-content: space-between; }
+@media (max-width: 1150px) { .live { grid-template-columns: minmax(0, 1fr); } }
