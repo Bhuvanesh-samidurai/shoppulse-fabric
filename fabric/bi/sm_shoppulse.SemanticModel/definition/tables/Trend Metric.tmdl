@@ -1,0 +1,18 @@
+/// Choices of the metric switch on the report's trend chart (#172). Not related to any table.
+table 'Trend Metric'
+
+	column Metric
+		dataType: string
+		summarizeBy: none
+		sortByColumn: Order
+		sourceColumn: [Metric]
+
+	column Order
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Order]
+
+	partition 'Trend Metric' = calculated
+		mode: import
+		source = DATATABLE("Metric", STRING, "Order", INTEGER, {{"GMV net", 1}, {"Orders", 2}, {"Avg order", 3}})

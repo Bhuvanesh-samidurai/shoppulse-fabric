@@ -353,6 +353,104 @@ table _Measures
 			```
 		displayFolder: Comparison
 
+	/// Monthly GMV net as a small line (SVG) for the report cards (#172)
+	measure 'Spark GMV Net' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE('Date', 'Date'[Year], 'Date'[Month]), "v", [GMV Net], "k", 'Date'[Year] * 12 + 'Date'[Month])
+			VAR d = FILTER(t, NOT ISBLANK([v]))
+			VAR mn = MINX(d, [v])
+			VAR mx = MAXX(d, [v])
+			VAR k0 = MINX(d, [k])
+			VAR k1 = MAXX(d, [k])
+			VAR pts = CONCATENATEX(d, FORMAT(DIVIDE([k] - k0, k1 - k0, 0.5) * 112 + 4, "0.0") & "," & FORMAT(44 - DIVIDE([v] - mn, mx - mn, 0.5) * 38, "0.0"), " ", [k], ASC)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'><polyline fill='none' stroke='%236C7AE0' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round' points='" & pts & "'/></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Monthly GMV gross as a small line (SVG) for the report cards (#172)
+	measure 'Spark GMV Gross' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE('Date', 'Date'[Year], 'Date'[Month]), "v", [GMV Gross], "k", 'Date'[Year] * 12 + 'Date'[Month])
+			VAR d = FILTER(t, NOT ISBLANK([v]))
+			VAR mn = MINX(d, [v])
+			VAR mx = MAXX(d, [v])
+			VAR k0 = MINX(d, [k])
+			VAR k1 = MAXX(d, [k])
+			VAR pts = CONCATENATEX(d, FORMAT(DIVIDE([k] - k0, k1 - k0, 0.5) * 112 + 4, "0.0") & "," & FORMAT(44 - DIVIDE([v] - mn, mx - mn, 0.5) * 38, "0.0"), " ", [k], ASC)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'><polyline fill='none' stroke='%236C7AE0' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round' points='" & pts & "'/></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Monthly orders as a small line (SVG) for the report cards (#172)
+	measure 'Spark Orders' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE('Date', 'Date'[Year], 'Date'[Month]), "v", [Orders], "k", 'Date'[Year] * 12 + 'Date'[Month])
+			VAR d = FILTER(t, NOT ISBLANK([v]))
+			VAR mn = MINX(d, [v])
+			VAR mx = MAXX(d, [v])
+			VAR k0 = MINX(d, [k])
+			VAR k1 = MAXX(d, [k])
+			VAR pts = CONCATENATEX(d, FORMAT(DIVIDE([k] - k0, k1 - k0, 0.5) * 112 + 4, "0.0") & "," & FORMAT(44 - DIVIDE([v] - mn, mx - mn, 0.5) * 38, "0.0"), " ", [k], ASC)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'><polyline fill='none' stroke='%236C7AE0' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round' points='" & pts & "'/></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// Monthly orders as a white line (SVG) for the filter drawer (#172)
+	measure 'Spark Orders Light' = ```
+			VAR t = ADDCOLUMNS(SUMMARIZE('Date', 'Date'[Year], 'Date'[Month]), "v", [Orders], "k", 'Date'[Year] * 12 + 'Date'[Month])
+			VAR d = FILTER(t, NOT ISBLANK([v]))
+			VAR mn = MINX(d, [v])
+			VAR mx = MAXX(d, [v])
+			VAR k0 = MINX(d, [k])
+			VAR k1 = MAXX(d, [k])
+			VAR pts = CONCATENATEX(d, FORMAT(DIVIDE([k] - k0, k1 - k0, 0.5) * 112 + 4, "0.0") & "," & FORMAT(44 - DIVIDE([v] - mn, mx - mn, 0.5) * 38, "0.0"), " ", [k], ASC)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'><polyline fill='none' stroke='%23FFFFFF' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round' points='" & pts & "'/></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// OTIF % drawn as a ring (SVG) (#172)
+	measure 'OTIF Ring' = ```
+			VAR p = [OTIF %]
+			VAR arc = FORMAT(COALESCE(p, 0) * 251.3, "0.0")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='none' stroke='%23ECEBFA' stroke-width='11'/><circle cx='50' cy='50' r='40' fill='none' stroke='%236C7AE0' stroke-width='11' stroke-linecap='round' stroke-dasharray='" & arc & " 252' transform='rotate(-90 50 50)'/><text x='50' y='57' text-anchor='middle' font-family='Segoe UI' font-size='21' font-weight='700' fill='%232B2D6E'>" & IF(ISBLANK(p), "–", FORMAT(p * 100, "0") & "%25") & "</text></svg>"
+			```
+		displayFolder: Report graphics
+		dataCategory: ImageUrl
+
+	/// The measure picked in the metric switch of the trend chart (#172)
+	measure 'Trend Value' = ```
+			SWITCH(SELECTEDVALUE('Trend Metric'[Metric], "GMV net"), "Orders", [Orders], "Avg order", [Avg Order Value], [GMV Net])
+			```
+		displayFolder: Report graphics
+		formatStringDefinition = SWITCH(SELECTEDVALUE('Trend Metric'[Metric], "GMV net"), "Orders", "#,0", "Avg order", "€#,0.00", "€#,0")
+
+	/// Green when GMV Net rose against the month before, orange when it fell (#172)
+	measure 'GMV Net Change Colour' = ```
+			IF(CONTAINSSTRING([GMV Net vs Previous Month], "▼"), "#B34A00", "#00785A")
+			```
+		isHidden
+		displayFolder: Comparison
+
+	/// Green when GMV Gross rose against the month before, orange when it fell (#172)
+	measure 'GMV Gross Change Colour' = ```
+			IF(CONTAINSSTRING([GMV Gross vs Previous Month], "▼"), "#B34A00", "#00785A")
+			```
+		isHidden
+		displayFolder: Comparison
+
+	/// Green when Orders rose against the month before, orange when it fell (#172)
+	measure 'Orders Change Colour' = ```
+			IF(CONTAINSSTRING([Orders vs Previous Month], "▼"), "#B34A00", "#00785A")
+			```
+		isHidden
+		displayFolder: Comparison
+
 	column Dummy
 		dataType: string
 		isHidden

@@ -40,6 +40,16 @@
           "name": "ShopPulseApp.json",
           "path": "ShopPulseApp.json",
           "type": "CustomTheme"
+        },
+        {
+          "name": "bg_overview_17200001.png",
+          "path": "bg_overview_17200001.png",
+          "type": "Image"
+        },
+        {
+          "name": "drawer_17200002.png",
+          "path": "drawer_17200002.png",
+          "type": "Image"
         }
       ]
     }
