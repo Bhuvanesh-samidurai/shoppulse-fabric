@@ -67,31 +67,33 @@ def _save(connection, procedure: str, params: dict, ctx) -> dict:
     return {"saved": True, "message": "Saved."}
 
 
-@udf.connection(ALIAS)
+# Fabric rejects underscores in UDF parameter names, so the parameters are camelCase (orderId = order_id, ...).
+# The procedure parameters keep the column names.
+@udf.connection(ALIAS, "sqldbshop")
 @udf.context(argName="ctx")
 @udf.function()
 def delivery_flag(sqldbshop: fn.FabricSqlConnection, ctx: fn.UserDataFunctionContext,
-                  order_id: str, flag_type: str, comment: str) -> dict:
+                  orderId: str, flagType: str, comment: str) -> dict:
     return _save(sqldbshop, "wb.usp_set_delivery_flag",
-                 {"order_id": order_id, "flag_type": flag_type, "comment": comment or None}, ctx)
+                 {"order_id": orderId, "flag_type": flagType, "comment": comment or None}, ctx)
 
 
-@udf.connection(ALIAS)
+@udf.connection(ALIAS, "sqldbshop")
 @udf.context(argName="ctx")
 @udf.function()
 def forecast_override(sqldbshop: fn.FabricSqlConnection, ctx: fn.UserDataFunctionContext,
-                      category_code: str, warehouse_code: str, week_start: str, override_qty: int, reason: str) -> dict:
+                      categoryCode: str, warehouseCode: str, weekStart: str, overrideQty: int, reason: str) -> dict:
     return _save(sqldbshop, "wb.usp_set_forecast_override",
-                 {"category_code": category_code, "warehouse_code": warehouse_code, "week_start": week_start,
-                  "override_qty": override_qty, "reason": reason}, ctx)
+                 {"category_code": categoryCode, "warehouse_code": warehouseCode, "week_start": weekStart,
+                  "override_qty": overrideQty, "reason": reason}, ctx)
 
 
-@udf.connection(ALIAS)
+@udf.connection(ALIAS, "sqldbshop")
 @udf.context(argName="ctx")
 @udf.function()
 def reorder_policy(sqldbshop: fn.FabricSqlConnection, ctx: fn.UserDataFunctionContext,
-                   warehouse_code: str, material_id: str, reorder_point: int, safety_stock: int, max_stock: int,
+                   warehouseCode: str, materialId: str, reorderPoint: int, safetyStock: int, maxStock: int,
                    note: str) -> dict:
     return _save(sqldbshop, "wb.usp_set_reorder_policy",
-                 {"warehouse_code": warehouse_code, "material_id": material_id, "reorder_point": reorder_point,
-                  "safety_stock": safety_stock, "max_stock": max_stock, "note": note or None}, ctx)
+                 {"warehouse_code": warehouseCode, "material_id": materialId, "reorder_point": reorderPoint,
+                  "safety_stock": safetyStock, "max_stock": maxStock, "note": note or None}, ctx)

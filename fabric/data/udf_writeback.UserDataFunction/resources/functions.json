@@ -11,8 +11,8 @@
       "fabricProperties": {
         "fabricMetadataSchemaVersion": "1.1.0",
         "fabricFunctionParameters": [
-          {"dataType": "str", "name": "order_id"},
-          {"dataType": "str", "name": "flag_type"},
+          {"dataType": "str", "name": "orderId"},
+          {"dataType": "str", "name": "flagType"},
           {"dataType": "str", "name": "comment"}
         ],
         "fabricFunctionReturnType": "dict"
@@ -28,10 +28,10 @@
       "fabricProperties": {
         "fabricMetadataSchemaVersion": "1.1.0",
         "fabricFunctionParameters": [
-          {"dataType": "str", "name": "category_code"},
-          {"dataType": "str", "name": "warehouse_code"},
-          {"dataType": "str", "name": "week_start"},
-          {"dataType": "int", "name": "override_qty"},
+          {"dataType": "str", "name": "categoryCode"},
+          {"dataType": "str", "name": "warehouseCode"},
+          {"dataType": "str", "name": "weekStart"},
+          {"dataType": "int", "name": "overrideQty"},
           {"dataType": "str", "name": "reason"}
         ],
         "fabricFunctionReturnType": "dict"
@@ -47,11 +47,11 @@
       "fabricProperties": {
         "fabricMetadataSchemaVersion": "1.1.0",
         "fabricFunctionParameters": [
-          {"dataType": "str", "name": "warehouse_code"},
-          {"dataType": "str", "name": "material_id"},
-          {"dataType": "int", "name": "reorder_point"},
-          {"dataType": "int", "name": "safety_stock"},
-          {"dataType": "int", "name": "max_stock"},
+          {"dataType": "str", "name": "warehouseCode"},
+          {"dataType": "str", "name": "materialId"},
+          {"dataType": "int", "name": "reorderPoint"},
+          {"dataType": "int", "name": "safetyStock"},
+          {"dataType": "int", "name": "maxStock"},
           {"dataType": "str", "name": "note"}
         ],
         "fabricFunctionReturnType": "dict"

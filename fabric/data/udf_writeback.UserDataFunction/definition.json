@@ -5,7 +5,7 @@
     {
       "alias": "sqldbshop",
       "artifactId": "6d8506a2-22c2-5348-b01e-6f1d30b7c804",
-      "artifactType": "SQLDatabase",
+      "artifactType": "SqlDbNative",
       "workspaceId": "00000000-0000-0000-0000-000000000000"
     }
   ],
