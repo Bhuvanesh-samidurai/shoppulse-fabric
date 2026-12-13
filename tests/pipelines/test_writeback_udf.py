@@ -139,7 +139,7 @@ def test_function_signatures_match_the_app_adapter():
                "forecast_override": ["category_code", "warehouse_code", "week_start", "override_qty", "reason"],
                "reorder_policy": ["warehouse_code", "material_id", "reorder_point", "safety_stock", "max_stock", "note"]}
     # Fabric rejects underscores in UDF parameter names: camelCase of the adapter's names.
-    camel = lambda s: re.sub(r"_(\w)", lambda m: m.group(1).upper(), s)  # noqa: E731
+    camel = lambda s: re.sub(r"_(\w)", lambda m: m.group(1).upper(), s)
     expected = {f: [camel(p) for p in ps] for f, ps in adapter.items()}
     tree = ast.parse((UDF / "function_app.py").read_text(encoding="utf-8"))
     got = {f.name: [a.arg for a in f.args.args][2:] for f in tree.body if isinstance(f, ast.FunctionDef) and f.name in expected}
