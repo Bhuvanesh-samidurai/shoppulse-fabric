@@ -1,0 +1,90 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "b8101aa58c94cfedb049",
+  "position": {
+    "x": 648,
+    "y": 480,
+    "z": 8000,
+    "height": 228,
+    "width": 616,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Warehouse"
+                    }
+                  },
+                  "Property": "Warehouse Name"
+                }
+              },
+              "queryRef": "Warehouse.Warehouse Name",
+              "nativeQueryRef": "Warehouse Name"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Avg Pick-to-Ship Hours"
+                }
+              },
+              "queryRef": "_Measures.Avg Pick-to-Ship Hours",
+              "nativeQueryRef": "Avg Pick-to-Ship Hours"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Pick-to-ship hours by warehouse'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Bar chart of average hours from first pick to carrier handover, per warehouse'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

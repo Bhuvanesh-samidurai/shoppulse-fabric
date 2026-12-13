@@ -1,0 +1,132 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "c15109c8e68e4c709c7c",
+  "position": {
+    "x": 938,
+    "y": 792,
+    "z": 12000,
+    "height": 272,
+    "width": 326,
+    "tabOrder": 12000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Geography"
+                    }
+                  },
+                  "Property": "Region Name"
+                }
+              },
+              "queryRef": "Geography.Region Name",
+              "nativeQueryRef": "Region Name"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Recommended Carrier"
+                }
+              },
+              "queryRef": "_Measures.Recommended Carrier",
+              "nativeQueryRef": "Recommended Carrier"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Expected Late % Recommended"
+                }
+              },
+              "queryRef": "_Measures.Expected Late % Recommended",
+              "nativeQueryRef": "Expected Late % Recommended"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Expected Late % Current Mix"
+                }
+              },
+              "queryRef": "_Measures.Expected Late % Current Mix",
+              "nativeQueryRef": "Expected Late % Current Mix"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Parcels Observed"
+                }
+              },
+              "queryRef": "_Measures.Parcels Observed",
+              "nativeQueryRef": "Parcels Observed"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Recommended carrier by Bundesland'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Table by Bundesland: recommended carrier, expected late share with it and with today''s mix, and parcels behind the ranking'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

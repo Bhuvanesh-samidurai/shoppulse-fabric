@@ -273,6 +273,86 @@ table _Measures
 		formatString: #,0
 		displayFolder: Recommendations
 
+	/// Last day of the latest complete month with orders, within the selected dates (#172)
+	measure 'Comparison Month End' = ```
+			VAR k = CALCULATE(MAX('Order Line'[Order Date Key]), REMOVEFILTERS(), VALUES('Date'[Date]))
+			VAR d = DATE(QUOTIENT(k, 10000), MOD(QUOTIENT(k, 100), 100), MOD(k, 100))
+			RETURN IF(NOT ISBLANK(k), IF(d = EOMONTH(d, 0), d, EOMONTH(d, -1)))
+			```
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Comparison
+
+	/// GMV Net: latest complete month against the month before (#172)
+	measure 'GMV Net vs Previous Month' = ```
+			VAR e = [Comparison Month End]
+			VAR cur = CALCULATE([GMV Net], DATESBETWEEN('Date'[Date], EOMONTH(e, -1) + 1, e))
+			VAR prev = CALCULATE([GMV Net], DATESBETWEEN('Date'[Date], EOMONTH(e, -2) + 1, EOMONTH(e, -1)))
+			RETURN
+			    IF(
+			        ISBLANK(e) || ISBLANK(cur) || ISBLANK(prev),
+			        "No previous month",
+			        FORMAT(e, "MMM") & " vs " & FORMAT(EOMONTH(e, -1), "MMM") & ": " & IF(cur >= prev, "▲ ", "▼ ") & FORMAT(ABS(DIVIDE(cur - prev, prev)), "0.0%")
+			    )
+			```
+		displayFolder: Comparison
+
+	/// GMV Gross: latest complete month against the month before (#172)
+	measure 'GMV Gross vs Previous Month' = ```
+			VAR e = [Comparison Month End]
+			VAR cur = CALCULATE([GMV Gross], DATESBETWEEN('Date'[Date], EOMONTH(e, -1) + 1, e))
+			VAR prev = CALCULATE([GMV Gross], DATESBETWEEN('Date'[Date], EOMONTH(e, -2) + 1, EOMONTH(e, -1)))
+			RETURN
+			    IF(
+			        ISBLANK(e) || ISBLANK(cur) || ISBLANK(prev),
+			        "No previous month",
+			        FORMAT(e, "MMM") & " vs " & FORMAT(EOMONTH(e, -1), "MMM") & ": " & IF(cur >= prev, "▲ ", "▼ ") & FORMAT(ABS(DIVIDE(cur - prev, prev)), "0.0%")
+			    )
+			```
+		displayFolder: Comparison
+
+	/// Orders: latest complete month against the month before (#172)
+	measure 'Orders vs Previous Month' = ```
+			VAR e = [Comparison Month End]
+			VAR cur = CALCULATE([Orders], DATESBETWEEN('Date'[Date], EOMONTH(e, -1) + 1, e))
+			VAR prev = CALCULATE([Orders], DATESBETWEEN('Date'[Date], EOMONTH(e, -2) + 1, EOMONTH(e, -1)))
+			RETURN
+			    IF(
+			        ISBLANK(e) || ISBLANK(cur) || ISBLANK(prev),
+			        "No previous month",
+			        FORMAT(e, "MMM") & " vs " & FORMAT(EOMONTH(e, -1), "MMM") & ": " & IF(cur >= prev, "▲ ", "▼ ") & FORMAT(ABS(DIVIDE(cur - prev, prev)), "0.0%")
+			    )
+			```
+		displayFolder: Comparison
+
+	/// OTIF %: latest complete month against the month before (#172)
+	measure 'OTIF % vs Previous Month' = ```
+			VAR e = [Comparison Month End]
+			VAR cur = CALCULATE([OTIF %], DATESBETWEEN('Date'[Date], EOMONTH(e, -1) + 1, e))
+			VAR prev = CALCULATE([OTIF %], DATESBETWEEN('Date'[Date], EOMONTH(e, -2) + 1, EOMONTH(e, -1)))
+			RETURN
+			    IF(
+			        ISBLANK(e) || ISBLANK(cur) || ISBLANK(prev),
+			        "No previous month",
+			        FORMAT(e, "MMM") & " vs " & FORMAT(EOMONTH(e, -1), "MMM") & ": " & IF(cur >= prev, "▲ ", "▼ ") & FORMAT(ABS(cur - prev) * 100, "0.0") & " pts"
+			    )
+			```
+		displayFolder: Comparison
+
+	/// Return Rate: latest complete month against the month before (#172)
+	measure 'Return Rate vs Previous Month' = ```
+			VAR e = [Comparison Month End]
+			VAR cur = CALCULATE([Return Rate] + 0, DATESBETWEEN('Date'[Date], EOMONTH(e, -1) + 1, e))
+			VAR prev = CALCULATE([Return Rate] + 0, DATESBETWEEN('Date'[Date], EOMONTH(e, -2) + 1, EOMONTH(e, -1)))
+			RETURN
+			    IF(
+			        ISBLANK(e) || ISBLANK(cur) || ISBLANK(prev),
+			        "No previous month",
+			        FORMAT(e, "MMM") & " vs " & FORMAT(EOMONTH(e, -1), "MMM") & ": " & IF(cur >= prev, "▲ ", "▼ ") & FORMAT(ABS(cur - prev) * 100, "0.0") & " pts"
+			    )
+			```
+		displayFolder: Comparison
+
 	column Dummy
 		dataType: string
 		isHidden
