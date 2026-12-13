@@ -1,25 +1,26 @@
-import { BarList, Kpi, Panel } from '../components/charts';
+import { BarList, Panel } from '../components/charts';
+import { TrendCard } from '../components/hero';
 import { num, pct } from '../components/ui';
 import { groupSum, kpis } from '../data/metrics';
 import type { AppData, Order } from '../data/types';
 import { WarehouseScene } from '../scenes/WarehouseScene';
 
-export function OperationsScreen({ data, orders, warehouse, onWarehouse }: {
+export function OperationsScreen({ data, orders, period, warehouse, onWarehouse }: {
   data: AppData; orders: Order[]; warehouse: string; onWarehouse: (code: string) => void;
+  period: { current: Order[]; previous: Order[] | null; days: number; lastDate: string; from: string };
 }) {
-  const now = kpis(orders);
   const known = orders.filter((o) => o.carrier !== 'unknown' && o.onTime !== null);
   const carriers = [...new Set(known.map((o) => o.carrier))].sort()
     .map((label) => ({ label, value: kpis(known.filter((o) => o.carrier === label)).onTime ?? 0 }));
   return (
     <div className="screen">
-      <div className="kpis">
-        <Kpi label="On-time delivery" value={pct(now.onTime)} />
-        <Kpi label="Shipped in full" value={pct(now.inFull)} />
-        <Kpi label="Pick to ship" value={now.pickToShip === null ? 'n/a' : `${num(now.pickToShip, 1)} h`} />
-        <Kpi label="Return rate" value={pct(now.returnRate)} />
-        <Kpi label="Refunds" value={`€${num(now.refunds)}`} />
-        <Kpi label="Freight charged" value={`€${num(now.freight)}`} />
+      <div className="kpis wide">
+        <TrendCard {...period} label="On-time delivery" icon="clock" measure="onTime" format={(v) => pct(v)} />
+        <TrendCard {...period} label="Shipped in full" icon="box" measure="inFull" format={(v) => pct(v)} />
+        <TrendCard {...period} label="Pick to ship" icon="truck" measure="pickToShip" format={(v) => `${num(v, 1)} h`} goodWhenUp={false} />
+        <TrendCard {...period} label="Return rate" icon="back" measure="returnRate" format={(v) => pct(v)} goodWhenUp={false} />
+        <TrendCard {...period} label="Refunds" icon="tag" measure="refunds" format={(v) => `€${num(v)}`} goodWhenUp={false} />
+        <TrendCard {...period} label="Freight charged" icon="cart" measure="freight" format={(v) => `€${num(v)}`} />
       </div>
       <div className="toolbar">
         {data.warehouses.map((w) => (

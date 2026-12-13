@@ -1,9 +1,11 @@
 :root { --indigo: #2B2D6E; --peri: #6C7AE0; --cream: #FFF3EB; --ink: #1c1d33; --muted: #5d5f7a; --bg: #FFF3EB; --card: #fff;
   --heading: #2B2D6E; --line: #ececf5; --soft: #eef0fc; --series: #0072B2; --ground: #e9dccf; --wall: #FFF3EB; --dock: #cfd2ee;
-  --up: #00664a; --down: #a52a00; --warn: #8a5a00; color-scheme: light; }
-:root[data-theme='dark'] { --ink: #ececfb; --muted: #aeb1d6; --bg: #12132b; --card: #1d1f45; --heading: #e4e6ff; --line: #31346a;
-  --soft: #282b5c; --series: #3d93d6; --ground: #2a2c55; --wall: #171935; --dock: #31346a;
-  --up: #5fd3a8; --down: #ff9a7a; --warn: #f0b64a; color-scheme: dark; }
+  --up: #00664a; --down: #a52a00; --warn: #8a5a00; --green: #00875a; --spark: #6d4ae0; color-scheme: light; }
+:root[data-theme='dark'] { --ink: #eef0ff; --muted: #9ca3cf; --bg: #0a0e27; --card: #121842; --heading: #eef0ff; --line: #262d63;
+  --soft: #1b2255; --series: #3d93d6; --ground: #232a5a; --wall: #0e1333; --dock: #2a316a;
+  --up: #4ade80; --down: #ff9a7a; --warn: #f0b64a; --green: #34e58f; --spark: #9d7bff; color-scheme: dark; }
+:root[data-theme='dark'] .sidebar { background: #0d1233; border-right: 1px solid var(--line); }
+:root[data-theme='dark'] .card { border: 1px solid var(--line); box-shadow: none; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; }
 h1 { font-size: 18px; margin: 0; }
@@ -158,3 +160,38 @@ tr.flagged { background: var(--soft); animation: flash 1.2s ease-out; }
 .wall { fill: var(--wall); }
 .ground { fill: var(--ground); }
 .dock { fill: var(--dock); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(240px, 1fr); gap: 14px; }
+@media (max-width: 1000px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } }
+.hero { border-color: #7c5cff !important; border: 1px solid #7c5cff; }
+.hero h2 { font-size: 16px; }
+.hero-value { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hero-value strong { font-size: 46px; line-height: 1.1; color: var(--heading); }
+.hero > .muted { margin: 2px 0 6px; }
+.pill-delta { font-weight: 700; border-radius: 8px; padding: 3px 10px; background: var(--soft); }
+.pill-delta:empty { display: none; }
+.good { color: var(--up); } .bad { color: var(--down); }
+.hero-line { fill: none; stroke: var(--green); stroke-width: 2.5; filter: drop-shadow(0 0 6px var(--green)); }
+.mark circle { fill: var(--green); stroke: var(--card); stroke-width: 2; }
+.mark text { font-size: 11px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
+.mark.low circle { fill: var(--down); }
+.end-dot { fill: #d9ffe9; stroke: var(--green); stroke-width: 3; }
+.halo { fill: var(--green); opacity: .28; }
+.last-box rect { fill: var(--soft); stroke: var(--line); }
+.last-value { font-size: 15px; font-weight: 700; fill: var(--green); }
+.kpis.wide { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+.trend { display: grid; grid-template-columns: 44px 1fr auto; gap: 2px 12px; align-items: center; flex: 1; }
+.trend-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); }
+.trend-icon path { fill: none; stroke: var(--spark); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.trend-text { display: flex; flex-direction: column; }
+.trend-delta { display: flex; flex-direction: column; align-items: flex-end; font-weight: 700; }
+.spark { grid-column: 1 / -1; width: 100%; height: 36px; }
+.spark path { fill: none; stroke: var(--spark); stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px var(--spark)); }
+.donut { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.donut > svg { width: 170px; flex: none; }
+.donut-total { font-size: 17px; font-weight: 700; fill: var(--heading); }
+.donut ul { list-style: none; margin: 0; padding: 0; flex: 1 1 150px; }
+.donut button { display: flex; gap: 8px; align-items: baseline; width: 100%; text-align: left; background: transparent; border-color: transparent; padding: 3px 6px; }
+.donut button:disabled { opacity: 1; }
+.donut button[aria-pressed='true'] { background: var(--soft); border-color: var(--peri); }
+.donut i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.donut button > span { display: flex; flex-direction: column; }

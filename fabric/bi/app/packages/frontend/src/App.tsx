@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { words } from './components/charts';
 import { Chat } from './components/Chat';
 import type { Flag } from './components/FlagDialog';
+import { periodStart } from './components/hero';
 import { NO_FILTERS, select, type Filters } from './data/metrics';
 import type { AppData } from './data/types';
 import { createUdfWriteBack } from './data/udf';
@@ -22,15 +23,17 @@ const PAGES = {
   decisions: { title: 'Decision Workspace', sub: 'Late-risk orders and the actions taken', icon: '✎' },
 } as const;
 type Page = keyof typeof PAGES;
+/** A period is chosen from the start, so every card has something to compare with. */
+const START: Filters = { ...NO_FILTERS, days: 90 };
 
 function savedTheme(): string {
-  try { return localStorage.getItem('theme') ?? 'light'; } catch { return 'light'; }
+  try { return localStorage.getItem('theme') ?? 'dark'; } catch { return 'dark'; }
 }
 
 export function App({ data, source, session }: { data: AppData; source: string; session: WriteBackSession | null }) {
   const [page, setPage] = useState<Page>('overview');
   const [theme, setTheme] = useState(savedTheme);
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [filters, setFilters] = useState<Filters>(START);
   const [warehouse, setWarehouse] = useState(data.warehouses[0].code);
   const [user, setUser] = useState('');
   const [signInError, setSignInError] = useState('');
@@ -100,6 +103,7 @@ export function App({ data, source, session }: { data: AppData; source: string; 
                 <option value={7}>Last 7 days</option>
                 <option value={14}>Last 14 days</option>
                 <option value={30}>Last 30 days</option>
+                <option value={90}>Last 90 days</option>
               </select>
             </label>
             <label>Warehouse
@@ -115,13 +119,13 @@ export function App({ data, source, session }: { data: AppData; source: string; 
               </select>
             </label>
             {filters.category && <button className="chip" onClick={() => setFilters({ ...filters, category: '' })}>{words(filters.category)} ✕</button>}
-            <button onClick={() => setFilters(NO_FILTERS)}>Reset</button>
+            <button onClick={() => setFilters(START)}>Reset</button>
             <button onClick={() => download('orders.csv', current)}>Export CSV</button>
           </div>
         )}
 
         <main key={page} className="page">
-          {page === 'overview' && <OverviewScreen current={current} previous={previous} filters={filters} setFilters={setFilters} />}
+          {page === 'overview' && <OverviewScreen all={data.orders} warehouses={data.warehouses} current={current} previous={previous} lastDate={lastDate} filters={filters} setFilters={setFilters} />}
           {page === 'tracking' && (
             <TrackingScreen data={data} orders={current} lastDate={lastDate} writeBack={writeBack} flags={flags} onFlag={flag} onOpenWarehouse={openWarehouse} />
           )}
@@ -129,7 +133,8 @@ export function App({ data, source, session }: { data: AppData; source: string; 
             <PlanScreen data={data} writeBack={writeBack} overrides={overrides} policies={policies}
               onOverride={(k, v) => setOverrides((s) => ({ ...s, [k]: v }))} onPolicy={(k, v) => setPolicies((s) => ({ ...s, [k]: v }))} />
           )}
-          {page === 'operations' && <OperationsScreen data={data} orders={current} warehouse={warehouse} onWarehouse={setWarehouse} />}
+          {page === 'operations' && <OperationsScreen data={data} orders={current} warehouse={warehouse} onWarehouse={setWarehouse}
+            period={{ current, previous, days: filters.days, lastDate, from: periodStart(data.orders, filters.days, lastDate) }} />}
           {page === 'decisions' && (
             <div className="screen">
               <DecisionsScreen data={data} flags={flags} overrides={overrides} policies={policies} />
