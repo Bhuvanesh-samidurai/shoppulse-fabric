@@ -1,0 +1,27 @@
+# Data contract gold.wb_reorder_policy (owner: DE2). Change = PR + version bump + Manager approval.
+table: gold.wb_reorder_policy
+version: 1.0.0
+owner: de2
+layer: gold
+lakehouse: lh_gold
+description: Current reorder policy set by managers in the Fabric App (write-back). No changed_by, it is personal data. Full history stays in SQL DB wb.reorder_policy FOR SYSTEM_TIME ALL.
+grain: one row per warehouse_code, material_id (current row)
+load: overwrite
+source: bronze.wb_reorder_policy
+scd: none
+primary_key: [warehouse_code, material_id]
+business_key: [warehouse_code, material_id]
+columns:
+- {name: warehouse_code, type: string, nullable: false, description: 'HAM, DOR or MUC; joins dim_warehouse.warehouse_code'}
+- {name: material_id, type: string, nullable: false, description: Joins dim_product.product_id}
+- {name: reorder_point, type: int, nullable: false}
+- {name: safety_stock, type: int, nullable: false}
+- {name: max_stock, type: int, nullable: false}
+- {name: note, type: string, nullable: true}
+- {name: changed_at, type: timestamp, nullable: false, description: 'bronze.wb_reorder_policy.valid_from (UTC)'}
+- {name: _updated_at, type: timestamp, nullable: false}
+- {name: _run_id, type: string, nullable: false}
+partition_by: []
+delta_properties: {delta.enableChangeDataFeed: true, delta.logRetentionDuration: interval 7 days, delta.deletedFileRetentionDuration: interval 2 days}
+constraints:
+- {name: levels_ordered, check: 'safety_stock >= 0 AND reorder_point >= safety_stock AND max_stock >= reorder_point'}

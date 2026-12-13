@@ -1,0 +1,24 @@
+# Data contract gold.wb_delivery_flag (owner: DE2). Change = PR + version bump + Manager approval.
+table: gold.wb_delivery_flag
+version: 1.0.0
+owner: de2
+layer: gold
+lakehouse: lh_gold
+description: Current delivery flag per order set by managers in the Fabric App (write-back). No changed_by, it is personal data. Full history stays in SQL DB wb.delivery_flag FOR SYSTEM_TIME ALL.
+grain: one row per order_id (current row)
+load: overwrite
+source: bronze.wb_delivery_flag
+scd: none
+primary_key: [order_id]
+business_key: [order_id]
+columns:
+- {name: order_id, type: string, nullable: false, description: Joins fact_delivery.order_id}
+- {name: flag_type, type: string, nullable: false, description: 'INVESTIGATE, CUSTOMER_CONTACTED, CARRIER_CLAIM or RESOLVED'}
+- {name: comment, type: string, nullable: true}
+- {name: changed_at, type: timestamp, nullable: false, description: 'bronze.wb_delivery_flag.valid_from (UTC)'}
+- {name: _updated_at, type: timestamp, nullable: false}
+- {name: _run_id, type: string, nullable: false}
+partition_by: []
+delta_properties: {delta.enableChangeDataFeed: true, delta.logRetentionDuration: interval 7 days, delta.deletedFileRetentionDuration: interval 2 days}
+constraints:
+- {name: flag_type_values, check: "flag_type IN ('INVESTIGATE', 'CUSTOMER_CONTACTED', 'CARRIER_CLAIM', 'RESOLVED')"}

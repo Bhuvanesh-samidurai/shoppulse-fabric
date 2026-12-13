@@ -1,0 +1,26 @@
+# Data contract gold.wb_forecast_override (owner: DE2). Change = PR + version bump + Manager approval.
+table: gold.wb_forecast_override
+version: 1.0.0
+owner: de2
+layer: gold
+lakehouse: lh_gold
+description: Current demand forecast overrides set by managers in the Fabric App (write-back). No changed_by, it is personal data. Full history stays in SQL DB wb.forecast_override FOR SYSTEM_TIME ALL.
+grain: one row per category_code, warehouse_code, week_start (current row)
+load: overwrite
+source: bronze.wb_forecast_override
+scd: none
+primary_key: [category_code, warehouse_code, week_start]
+business_key: [category_code, warehouse_code, week_start]
+columns:
+- {name: category_code, type: string, nullable: false, description: 'English category: the same values as dim_product.category_en and pred_demand_forecast.category_en'}
+- {name: warehouse_code, type: string, nullable: false, description: 'HAM, DOR or MUC; joins dim_warehouse.warehouse_code'}
+- {name: week_start, type: date, nullable: false, description: ISO week Monday}
+- {name: override_qty, type: int, nullable: false}
+- {name: reason, type: string, nullable: false}
+- {name: changed_at, type: timestamp, nullable: false, description: 'bronze.wb_forecast_override.valid_from (UTC)'}
+- {name: _updated_at, type: timestamp, nullable: false}
+- {name: _run_id, type: string, nullable: false}
+partition_by: []
+delta_properties: {delta.enableChangeDataFeed: true, delta.logRetentionDuration: interval 7 days, delta.deletedFileRetentionDuration: interval 2 days}
+constraints:
+- {name: override_qty_not_negative, check: 'override_qty >= 0'}
