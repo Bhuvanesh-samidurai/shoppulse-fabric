@@ -35,10 +35,11 @@ const tone = (delta: number | null, goodWhenUp: boolean) => (delta === null ? ''
 export function RevenueHero({ current, previous, days, lastDate, from }: {
   current: Order[]; previous: Order[] | null; days: number; lastDate: string; from: string;
 }) {
-  const [grain, setGrain] = useState<'Daily' | 'Weekly'>('Weekly');
+  const [grain, setGrain] = useState<'Daily' | 'Weekly' | ''>('');
   const [hover, setHover] = useState<number | null>(null);
   const sales = compare(current, previous, 'sales');
-  const size = grain === 'Daily' || days === 7 || days === 14 ? 1 : 7;
+  const short30 = days > 0 && days < 30;
+  const size = short30 || (grain ? grain === 'Daily' : days === 30) ? 1 : 7;
   const points = buckets(current, from, lastDate, size).map((b) => ({
     end: b.end, label: size === 1 ? day(b.end) : `${day(b.start)} – ${day(b.end)}`, value: b.rows.reduce((n, o) => n + (o.gross ?? 0), 0),
   }));
@@ -59,7 +60,7 @@ export function RevenueHero({ current, previous, days, lastDate, from }: {
     <section className="card hero">
       <div className="panel-head">
         <h2>Total revenue <span className="muted">gross sales</span></h2>
-        <select aria-label="Chart detail" value={size === 1 ? 'Daily' : grain} disabled={days === 7 || days === 14}
+        <select aria-label="Chart detail" value={size === 1 ? 'Daily' : 'Weekly'} disabled={short30}
           onChange={(e) => { setGrain(e.target.value as 'Daily' | 'Weekly'); setHover(null); }}>
           <option>Daily</option>
           <option>Weekly</option>
@@ -73,7 +74,7 @@ export function RevenueHero({ current, previous, days, lastDate, from }: {
         {days ? `vs ${day(addDays(lastDate, 1 - 2 * days))} – ${day(addDays(lastDate, -days))} (${euro(sales.before ?? 0)})` : 'Pick a period to compare with the one before.'}
       </p>
       {points.length > 1 && (
-        <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`Gross sales, ${grain.toLowerCase()}`} onMouseLeave={() => setHover(null)}
+        <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`Gross sales, ${size === 1 ? 'daily' : 'weekly'}`} onMouseLeave={() => setHover(null)}
           onMouseMove={(e) => {
             const box = e.currentTarget.getBoundingClientRect();
             const px = ((e.clientX - box.left) / box.width) * W;
