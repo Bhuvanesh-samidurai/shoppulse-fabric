@@ -14,7 +14,7 @@ export const overrideKey = (warehouse: string, category: string, week: string) =
 /** Daily forecast (one series) with hover; a dashed line shows a weekly override spread over its days. */
 function ForecastChart({ rows, overrides }: { rows: ForecastRow[]; overrides: (number | null)[] }) {
   const [hover, setHover] = useState<number | null>(null);
-  const W = 760, H = 240, L = 40, B = 26, T = 10;
+  const W = 760, H = 340, L = 40, B = 26, T = 10;
   const max = Math.max(0.3, ...rows.map((r) => r.finalQty), ...overrides.map((v) => v ?? 0)) * 1.15;
   const x = (i: number) => L + (i * (W - L - 12)) / Math.max(1, rows.length - 1);
   const y = (v: number) => H - B - (v / max) * (H - B - T);
@@ -142,7 +142,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
       </div>
 
       <div className="hero-grid">
-        <section className="card hero">
+        <section className="card hero forecast">
           <div className="panel-head">
             <h2>Units forecast per day</h2>
             <span className="muted"><span className="swatch" style={{ background: 'var(--spark)' }} />Forecast <span className="swatch" style={{ background: '#D55E00' }} />Your override</span>
@@ -162,16 +162,25 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
           </div>
         </section>
         <form className="card override" onSubmit={(e) => { e.preventDefault(); saveOverride(); }}>
-          <h2>Override a week</h2>
+          <h2>Know better than the forecast?</h2>
+          <p className="explain">
+            The forecast expects <strong>{num(week?.qty ?? 0, 1)} units</strong> of {words(category)} in the week of {week?.start}.
+            Expecting more or less, say a promotion? Enter your number; it shows as orange dashes.
+          </p>
           <label>Week
             <select value={week?.start} onChange={(e) => setWeek(e.target.value)}>
               {totals.map((w) => <option key={w.start}>{w.start}</option>)}
             </select>
           </label>
-          <label>Units for the week<input type="number" min="0" step="1" required value={qty} onChange={(e) => setQty(e.target.value)} /></label>
-          <label>Reason<input required maxLength={400} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-          <button type="submit" className="primary" disabled={busy}>Apply override</button>
-          <p className="muted">Average of the last 28 days, batch run {scored}. Your entry is checked by simple rules; no model is re-run.</p>
+          <label>Units you expect to sell that week<input type="number" min="0" step="1" required value={qty} onChange={(e) => setQty(e.target.value)} /></label>
+          <label>Why?<input required maxLength={400} placeholder="for example: weekend promotion" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+          <div className="versus">
+            <span><span className="muted">Forecast</span><strong>{num(week?.qty ?? 0, 1)}</strong></span>
+            <span><span className="muted">Your number</span><strong>{qty === '' ? '–' : num(Number(qty))}</strong></span>
+            <span><span className="muted">Difference</span><strong>{qty === '' || !week?.qty ? '–' : `${Number(qty) >= week.qty ? '+' : ''}${num((Number(qty) / week.qty - 1) * 100)}%`}</strong></span>
+          </div>
+          <button type="submit" className="primary" disabled={busy}>Apply my number</button>
+          <p className="muted">Recorded next to the forecast; stock suggestions do not change. Batch of {scored}.</p>
           {!editing && overlay}
         </form>
       </div>
@@ -192,7 +201,7 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
                   <td><code>{r.productId.slice(0, 8)}</code></td><td>{words(r.category)}</td>
                   <td>
                     <span className="meter" aria-hidden="true"><i className={state} style={{ width: `${Math.min(100, (r.onHand / Math.max(1, max)) * 100)}%` }} /></span>
-                    <span className={`pill-state ${state}`}>{state === 'low' ? '▲ below' : state === 'at' ? '◆ at point' : '● enough'}</span>
+                    <span className={`pill-state ${state}`}>{state === 'low' ? '▼ below' : state === 'at' ? '◆ at point' : '● enough'}</span>
                     {' '}{r.onHand} / {point}
                   </td>
                   <td className="n">{p?.safetyStock ?? r.safetyStock}</td><td className="n">{max}</td>
@@ -211,13 +220,22 @@ export function PlanScreen({ data, writeBack, overrides, policies, onOverride, o
       {editing && (
         <div className="modal" role="dialog" aria-modal="true" aria-label="Set reorder policy">
           <form className="card" onSubmit={(e) => { e.preventDefault(); savePolicy(editing); }}>
-            <h2>Reorder policy <code>{editing.productId.slice(0, 8)}</code></h2>
-            <p className="muted">{editing.category}, {editing.onHand} on hand</p>
-            {([['safetyStock', 'Safety stock'], ['reorderPoint', 'Reorder point'], ['maxStock', 'Max stock']] as const).map(([key, label]) => (
-              <label key={key}>{label}
+            <h2>When to reorder <code>{editing.productId.slice(0, 8)}</code></h2>
+            <p className="explain">{words(editing.category)}: <strong>{editing.onHand} on the shelf</strong> now. Set the rule that decides when to order more, and how much.</p>
+            {([
+              ['safetyStock', 'Safety stock', 'Spare units kept for surprises'],
+              ['reorderPoint', 'Reorder point', 'Order when the shelf falls to this number'],
+              ['maxStock', 'Max stock', 'Fill the shelf back up to this number'],
+            ] as const).map(([key, label, hint]) => (
+              <label key={key}>{label}<span className="hint">{hint}</span>
                 <input type="number" min="0" step="1" required value={levels[key]} onChange={(e) => setLevels({ ...levels, [key]: Number(e.target.value) })} />
               </label>
             ))}
+            <p className="result" aria-live="polite">
+              {orderQty(editing, levels.reorderPoint, levels.maxStock) > 0
+                ? `Result: order ${num(orderQty(editing, levels.reorderPoint, levels.maxStock))} ${orderQty(editing, levels.reorderPoint, levels.maxStock) === 1 ? 'unit' : 'units'} now.`
+                : 'Result: nothing to order now.'}
+            </p>
             <label>Note<input maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} /></label>
             <div className="toolbar">
               <button type="submit" className="primary" disabled={busy}>Apply policy</button>

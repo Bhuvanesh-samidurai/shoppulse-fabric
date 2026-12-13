@@ -16,7 +16,7 @@ export function OperationsScreen({ data, orders, period, warehouse, onWarehouse 
   const scene = data.warehouses.find((w) => w.code === warehouse) ?? data.warehouses[0];
   return (
     <div className="screen">
-      <div className="kpis wide">
+      <div className="kpis six">
         <TrendCard {...period} label="On-time delivery" icon="clock" measure="onTime" format={(v) => pct(v)} />
         <TrendCard {...period} label="Shipped in full" icon="box" measure="inFull" format={(v) => pct(v)} />
         <TrendCard {...period} label="Pick to ship" icon="truck" measure="pickToShip" format={(v) => `${num(v, 1)} h`} goodWhenUp={false} />

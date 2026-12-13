@@ -154,32 +154,24 @@ export function Tile({ label, value, note, icon }: { label: string; value: strin
 }
 
 /** A KPI with its change to the period before and its trend inside the period. */
-export function TrendCard({ label, icon, measure, current, previous, days, lastDate, from, format, goodWhenUp = true }: {
+export function TrendCard({ label, icon, measure, current, previous, format, goodWhenUp = true }: {
   label: string; icon: keyof typeof ICONS; measure: Measure; current: Order[]; previous: Order[] | null;
   days: number; lastDate: string; from: string; format: (v: number) => string; goodWhenUp?: boolean;
 }) {
   const c = compare(current, previous, measure);
-  const spark = buckets(current, from, lastDate, days && days <= 30 ? 1 : 7)
-    .map((b) => (b.rows.length ? compare(b.rows, null, measure).value : null))
-    .filter((v): v is number => v !== null);
-  const min = Math.min(...spark), max = Math.max(...spark);
-  const pts: [number, number][] = spark.map((v, i) => [(i * 200) / Math.max(1, spark.length - 1), max === min ? 18 : 33 - ((v - min) / (max - min)) * 30]);
   return (
     <div className="card trend">
-      <span className="trend-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20"><path d={ICONS[icon]} /></svg>
-      </span>
-      <div className="trend-text">
+      <div className="trend-head">
+        <span className="trend-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d={ICONS[icon]} /></svg>
+        </span>
         <span className="stat-label">{words(label)}</span>
-        <span className="stat-value">{c.value === null ? 'n/a' : format(c.value)}</span>
       </div>
+      <span className="stat-value">{c.value === null ? 'n/a' : format(c.value)}</span>
       <div className={`trend-delta ${tone(c.delta, goodWhenUp)}`}>
         <Delta delta={c.delta} points={c.points} />
-        {c.before !== null && <span className="muted">was {format(c.before)}</span>}
+        <span className="muted">{c.before === null ? 'no earlier period' : `was ${format(c.before)}`}</span>
       </div>
-      {pts.length > 1 && (
-        <svg viewBox="0 0 200 36" preserveAspectRatio="none" className="spark" aria-hidden="true"><path d={smooth(pts)} /></svg>
-      )}
     </div>
   );
 }

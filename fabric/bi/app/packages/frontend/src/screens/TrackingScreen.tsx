@@ -43,7 +43,7 @@ export function TrackingScreen({ data, orders, lastDate, writeBack, flags, onFla
             <div className="toolbar">
               <strong>Order <code>{picked.id.slice(0, 8)}</code></strong>
               <span className="muted">{picked.warehouse} → {picked.region} · {picked.carrier === 'unknown' ? 'carrier not in the data' : picked.carrier} · promised {picked.promisedDateKey ? isoDate(picked.promisedDateKey) : 'n/a'}</span>
-              {isDelayed(picked, lastDate) && <span className="band high">▲ Delayed</span>}
+              {isDelayed(picked, lastDate) && <span className="band high">▼ Delayed</span>}
               {flags[picked.id]
                 ? <FlagChip flag={flags[picked.id]} />
                 : <button className="primary" onClick={() => { setFlagging(picked); setMessage(''); }}>Flag delay</button>}
@@ -51,7 +51,7 @@ export function TrackingScreen({ data, orders, lastDate, writeBack, flags, onFla
             <ol className="steps" key={picked.id}>
               {progress(picked).map((time, i) => (
                 <li key={STEPS[i]} className={time ? 'reached' : ''} style={{ animationDelay: `${i * 0.18}s` }}>
-                  <span className="step-dot">{time ? '✓' : ''}</span>
+                  <span className="step-dot">{time && <svg viewBox="0 0 24 24" width="16" height="16" aria-label="done"><path d="M5 13l4 4 10-11" /></svg>}</span>
                   <strong>{STEPS[i]}</strong>
                   <span className="muted">{time ? time.slice(0, 16).replace('T', ' ') : 'no record'}</span>
                 </li>
@@ -67,7 +67,7 @@ export function TrackingScreen({ data, orders, lastDate, writeBack, flags, onFla
                 <tr key={o.id} className={picked?.id === o.id ? 'selected' : ''}>
                   <td><button className="link" onClick={() => setPicked(o.id)}><code>{o.id.slice(0, 8)}</code></button></td>
                   <td>{o.date}</td><td>{o.warehouse}</td><td>{o.region}</td><td>{o.status}</td>
-                  <td>{o.promisedDateKey ? isoDate(o.promisedDateKey) : ''}{isDelayed(o, lastDate) && <span className="band high"> ▲ late</span>}</td>
+                  <td>{o.promisedDateKey ? isoDate(o.promisedDateKey) : ''}{isDelayed(o, lastDate) && <span className="band high"> ▼ late</span>}</td>
                   <td>{flags[o.id] ? <FlagChip flag={flags[o.id]} /> : ''}</td>
                 </tr>
               ))}
