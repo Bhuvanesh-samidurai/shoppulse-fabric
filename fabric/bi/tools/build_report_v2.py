@@ -254,6 +254,7 @@ def pills(extra=None):
     return {
         'layout': props(orientation=lit("'1'"), columnCount=lit('3L'), cellPadding=lit('6L')),
         'shapeCustomRectangle': [{'properties': {'tileShape': word('pill')}, 'selector': {'id': 'default'}}],
+        'padding': per_state(default={'paddingSelection': word('Custom'), **{k: lit('0L') for k in ('topMargin', 'bottomMargin', 'leftMargin', 'rightMargin')}}),
         'outline': per_state(default={'show': yes(False)}, selected={'show': yes(False)}),
         'fillCustom': per_state(default={'show': yes(), 'fillColor': colour(WHITE), 'transparency': num(0)},
                                 hover={'show': yes(), 'fillColor': colour('#ECEBFA'), 'transparency': num(0)},
@@ -284,6 +285,7 @@ def report():
     for pack in register['resourcePackages']:
         if pack['name'] == 'RegisteredResources':
             pack['items'] = [i for i in pack['items'] if i['type'] != 'Image'] + [{'name': n, 'path': n, 'type': 'Image'} for n in (BG, DRAWER)]
+    register['objects'] = {**register.get('objects', {}), 'outspacePane': props(expanded=yes(False), visible=yes(False))}
     dump(REPORT / 'definition' / 'report.json', register)
 
     page = Page()
@@ -295,8 +297,15 @@ def report():
     dump(page.dir / 'page.json', meta)
 
     # header
-    page.add('advancedSlicerVisual', (724, 24, 404, 40), roles={'Values': [col('Warehouse', 'Warehouse Name', active=True)]},
+    warehouses = page.add('advancedSlicerVisual', (724, 20, 404, 48), roles={'Values': [col('Warehouse', 'Warehouse Name', active=True)]},
              objects=pills(), sync='s-wh', alt='Filter: warehouse. Nothing selected means all warehouses')
+    only_real = {'name': 'Filter172000000000000000001', 'type': 'Categorical', 'howCreated': 'User',
+                 'field': field('Warehouse', 'Warehouse Code'),
+                 'filter': {'Version': 2, 'From': [{'Name': 'w', 'Entity': 'Warehouse', 'Type': 0}], 'Where': [{'Condition': {'In': {
+                     'Expressions': [{'Column': {'Expression': {'SourceRef': {'Source': 'w'}}, 'Property': 'Warehouse Code'}}],
+                     'Values': [[{'Literal': {'Value': f"'{code}'"}}] for code in ('HAM', 'DOR', 'MUC')]}}}]}}
+    path = page.dir / 'visuals' / warehouses / 'visual.json'
+    dump(path, {**load(path), 'filterConfig': {'filters': [only_real]}})
     page.add('actionButton', (1144, 26, 112, 36), objects=button('☰  Filters', NAVY, WHITE),
              vco=to_bookmark('filtersOpen'), alt='Open the filters')
 
@@ -329,7 +338,7 @@ def report():
     by_month = {'sort': [{'field': p['field'], 'direction': 'Ascending'} for p in months], 'isDefaultSort': False}
     axes = {'categoryAxis': props(axisType=word('Categorical'), showAxisTitle=yes(False), fontSize=num(10), concatenateLabels=yes(False)),
             'valueAxis': props(showAxisTitle=yes(False), fontSize=num(10), gridlineShow=yes(False))}
-    page.add('advancedSlicerVisual', (552, 218, 280, 34), roles={'Values': [col('Trend Metric', 'Metric', active=True)]},
+    page.add('advancedSlicerVisual', (552, 214, 280, 44), roles={'Values': [col('Trend Metric', 'Metric', active=True)]},
              objects=pills({'selection': props(strictSingleSelect=yes())}), alt='Choose what the trend chart shows')
     page.add('lineChart', (38, 252, 794, 248), roles={'Category': months, 'Y': [meas('Trend Value')]}, sort=by_month,
              objects={**axes, 'lineStyles': props(strokeWidth=lit('3L'), lineChartType=word('smooth'), areaShow=yes(), showMarker=yes()),
@@ -353,7 +362,7 @@ def report():
              title='GMV net by warehouse', alt='Share of net merchandise value by warehouse',
              objects={'slices': props(innerRadiusRatio=lit('72L')),
                       'labels': props(show=yes(), labelStyle=word('Percent of total'), fontSize=num(10), color=colour(NAVY)),
-                      'legend': props(show=yes(), position=word('Right'), fontSize=num(10), showTitle=yes(False))})
+                      'legend': props(show=yes(), position=word('Right'), fontSize=num(9), showTitle=yes(False))})
 
     # filter drawer: hidden until the Filters button applies the bookmark
     hide_header = {'visualHeader': props(show=yes(False))}
