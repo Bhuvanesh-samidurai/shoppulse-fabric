@@ -297,7 +297,7 @@ def report():
     dump(page.dir / 'page.json', meta)
 
     # header
-    warehouses = page.add('advancedSlicerVisual', (724, 20, 404, 48), roles={'Values': [col('Warehouse', 'Warehouse Name', active=True)]},
+    warehouses = page.add('advancedSlicerVisual', (632, 20, 496, 48), roles={'Values': [col('Warehouse', 'Warehouse Name', active=True)]},
              objects=pills(), sync='s-wh', alt='Filter: warehouse. Nothing selected means all warehouses')
     only_real = {'name': 'Filter172000000000000000001', 'type': 'Categorical', 'howCreated': 'User',
                  'field': field('Warehouse', 'Warehouse Code'),
