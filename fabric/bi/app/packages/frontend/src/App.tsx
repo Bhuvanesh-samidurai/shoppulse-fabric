@@ -161,7 +161,7 @@ export function App({ data, source, session }: { data: AppData; source: string; 
           {user ? ' Entries are saved to the Dev database.' : ' Write-back is in demo mode: nothing is saved.'}
         </footer>
       </div>
-      <Chat orders={current} data={scoped} lastDate={lastDate} />
+      <Chat data={data} filters={filters} lastDate={lastDate} />
     </div>
   );
 }

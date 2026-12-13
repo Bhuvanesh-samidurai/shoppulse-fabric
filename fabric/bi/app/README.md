@@ -59,5 +59,5 @@ Submitting runs rule checks in the browser; no model is scored or trained.
 ## Pages (2026-12-13)
 
 Executive Overview, Delivery Tracking, Products & Inventory, Business Operations, Decision Workspace.
-Light and dark, filters, CSV export, and **Ask ShopPulse**: ready-made questions answered from the app data, not live AI.
+Light and dark, filters, CSV export, and **Ask ShopPulse**: typed or ready-made questions, matched by rules in the browser (`data/ask.ts`) and answered from the app data. No language model and no server.
 How the platform around it is connected: [ARCHITECTURE.md](ARCHITECTURE.md).

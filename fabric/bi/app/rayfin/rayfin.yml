@@ -14,6 +14,7 @@ services:
       - http://localhost:5174
       - http://127.0.0.1:5174
       - https://valid-fern-cb26498ee0-swedencentral.webapp.fabricapps.net
+      - https://teal-dawn-5a7100bf82-swedencentral.webapp.fabricapps.net
   data:
     enabled: false
   staticHosting:

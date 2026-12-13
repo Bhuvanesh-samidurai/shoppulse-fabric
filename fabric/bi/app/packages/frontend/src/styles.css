@@ -337,3 +337,5 @@ tr.detail td { background: var(--soft); padding: 6px 10px 14px; }
 .trio { display: flex; flex-wrap: wrap; gap: 14px; }
 .trio > .card { flex: 1 1 300px; display: flex; flex-direction: column; }
 .trio .barlist button { grid-template-columns: minmax(60px, 130px) 1fr 56px; }
+.chat-input { display: flex; gap: 8px; }
+.chat-input input { flex: 1; min-width: 0; }

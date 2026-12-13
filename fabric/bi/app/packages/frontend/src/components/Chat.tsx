@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { words } from './charts';
 import { Robot } from './Robot';
 import { num, pct, reducedMotion } from './ui';
-import { groupSum, isDelayed, kpis } from '../data/metrics';
+import { parse, type Topic } from '../data/ask';
+import { groupSum, isDelayed, kpis, productName, select, type Filters } from '../data/metrics';
 import { buckets, periodStart } from '../data/trend';
 import type { AppData, Order } from '../data/types';
 
@@ -85,6 +86,61 @@ export const QUESTIONS: { q: string; a: (orders: Order[], data: AppData, lastDat
   },
 ];
 
+const READY: Partial<Record<Topic, number>> = { sales: 0, category: 1, delayed: 2, slow: 3, reorder: 4, happy: 5 };
+const HELP = 'I can answer on sales, orders, categories, states, delays, late risk, on-time delivery, returns, reviews, stock, reorder and forecast. Add a warehouse, state, category or period, for example "late orders in Hamburg last month".';
+
+/** A typed question, read by rules; what it names overrides the page filters. */
+export function answer(question: string, data: AppData, page: Filters, lastDate: string): Answer {
+  const { topic, why, filters } = parse(question, data);
+  if (topic === 'unknown') return { text: `I did not understand that. ${HELP}` };
+  if (topic === 'missing') return { text: 'That is not in the data: there is no cost, profit, target or marketing information.' };
+  const f = { ...page, ...filters };
+  const orders = select(data.orders, f, lastDate).current;
+  const mine = <T extends { warehouse: string; category?: string }>(rows: T[]) =>
+    rows.filter((r) => (!f.warehouse || r.warehouse === f.warehouse) && (!f.category || r.category === undefined || r.category === f.category));
+  const scoped: AppData = { ...data, reorder: mine(data.reorder), forecast: mine(data.forecast) };
+  const city = data.warehouses.find((w) => w.code === f.warehouse)?.name.replace('Fulfilment ', '');
+  const scope = [city && `${city} warehouse`, f.region && `orders to ${f.region}`, f.category && productName(f.category),
+    f.days ? `last ${f.days} days` : 'all data'].filter(Boolean).join(', ');
+  const byWarehouse = (value: (code: string) => number) => data.warehouses
+    .filter((w) => !f.warehouse || w.code === f.warehouse).map((w) => ({ label: w.city, value: value(w.code) }));
+
+  const ready = READY[topic];
+  let result: Answer;
+  if (ready !== undefined) result = QUESTIONS[ready].a(orders, scoped, lastDate);
+  else if (topic === 'ontime') {
+    const rate = kpis(orders).onTime;
+    result = { text: rate === null ? 'No delivered orders for this.' : `${pct(rate)} of delivered orders arrived on time.`,
+      chart: rate === null ? undefined : bars('On time by warehouse', byWarehouse((c) => kpis(orders.filter((o) => o.warehouse === c)).onTime ?? 0), pct) };
+  } else if (topic === 'returns') {
+    const k = kpis(orders);
+    result = { text: `Return rate ${pct(k.returnRate)}, refunds ${eur(k.refunds)}.`,
+      chart: bars('Refunds by warehouse', byWarehouse((c) => kpis(orders.filter((o) => o.warehouse === c)).refunds), eur) };
+  } else if (topic === 'states') {
+    const top = groupSum(orders, (o) => o.region, (o) => o.gross ?? 0).slice(0, 5);
+    result = { text: top.length ? `${top[0].label} buys most: ${eur(top[0].value)}.` : 'No orders for this.', chart: bars('Sales by state', top, eur) };
+  } else if (topic === 'stock') {
+    const rows = byWarehouse((c) => data.warehouses.find((w) => w.code === c)?.stock_on_hand ?? 0);
+    result = { text: `${count(rows.reduce((n, r) => n + r.value, 0))} units in stock in the latest snapshot (whole warehouse, all categories).`,
+      chart: bars('Stock units', rows, count) };
+  } else if (topic === 'risk') {
+    const open = mine(data.riskOrders).filter((r) => !f.region || r.region === f.region);
+    const rows = (['high', 'medium', 'low'] as const).map((b) => ({ label: `${b} risk`, value: open.filter((r) => r.riskBand === b).length }));
+    result = { text: `${count(open.length)} open orders are scored for late risk, ${count(rows[0].value)} of them high.`,
+      chart: open.length ? bars('Open orders by risk', rows, count) : undefined };
+  } else {
+    const total = scoped.forecast.reduce((n, r) => n + r.finalQty, 0);
+    const top = groupSum(scoped.forecast as never, (r) => (r as unknown as { category: string }).category,
+      (r) => (r as unknown as { finalQty: number }).finalQty).slice(0, 5).map((g) => ({ label: productName(g.label), value: g.value }));
+    result = { text: `About ${num(total, 0)} units are expected in the next 28 days.`, chart: bars('Forecast units by category', top, (v) => num(v, 1)) };
+  }
+  // Forecast, stock, reorder and risk describe today or the future: the period does not narrow them.
+  const now = ['forecast', 'stock', 'reorder', 'risk'].includes(topic);
+  const prefix = why ? 'I can show the figures, not the reasons. ' : '';
+  const about = (now ? scope.replace(/(, )?(last \d+ days|all data)$/, '') : scope) || 'all warehouses';
+  return { ...result, text: `${prefix}${about.charAt(0).toUpperCase()}${about.slice(1)}: ${result.text}` };
+}
+
 function Chart({ chart }: { chart: NonNullable<Answer['chart']> }) {
   const max = Math.max(...chart.rows.map((r) => r.value), 1e-9);
   if (chart.kind === 'line') {
@@ -114,14 +170,19 @@ function Chart({ chart }: { chart: NonNullable<Answer['chart']> }) {
   );
 }
 
-export function Chat({ orders, data, lastDate }: { orders: Order[]; data: AppData; lastDate: string }) {
+export function Chat({ data, filters, lastDate }: { data: AppData; filters: Filters; lastDate: string }) {
   const [open, setOpen] = useState(false);
   const [log, setLog] = useState<{ q: string; a: Answer | null }[]>([]);
+  const [typed, setTyped] = useState('');
+  const show = (q: string, a: Answer) => {
+    setLog((l) => [...l, { q, a: null }]);
+    window.setTimeout(() => setLog((l) => l.map((m) => (m.a === null ? { ...m, a } : m))), reducedMotion() ? 0 : 700);
+  };
   const ask = (i: number) => {
     const { q, a } = QUESTIONS[i];
-    const answer = a(orders, data, lastDate);
-    setLog((l) => [...l, { q, a: null }]);
-    window.setTimeout(() => setLog((l) => l.map((m) => (m.a === null ? { ...m, a: answer } : m))), reducedMotion() ? 0 : 700);
+    const orders = select(data.orders, filters, lastDate).current;
+    const reorder = data.reorder.filter((r) => (!filters.warehouse || r.warehouse === filters.warehouse) && (!filters.category || r.category === filters.category));
+    show(q, a(orders, { ...data, reorder }, lastDate));
   };
   const thinking = log.some((m) => m.a === null);
   if (!open) {
@@ -135,11 +196,11 @@ export function Chat({ orders, data, lastDate }: { orders: Order[]; data: AppDat
     <aside className="chat card" aria-label="Guided questions">
       <div className="chat-head">
         <Robot size={48} thinking={thinking} />
-        <div><h2>Ask ShopPulse</h2><span className="muted">Guided questions, not live AI</span></div>
+        <div><h2>Ask ShopPulse</h2><span className="muted">Answers by rules from the app data, not a language model</span></div>
         <button aria-label="Close" onClick={() => setOpen(false)}>✕</button>
       </div>
       <div className="chat-log" aria-live="polite" ref={(el) => el?.scrollTo(0, el.scrollHeight)}>
-        <p className="bot">Pick a question. I answer from the app data, with your filters.</p>
+        <p className="bot">Type a question or pick one. I use your filters unless you name something else.</p>
         {log.map((m, i) => (
           <div key={i}>
             <p className="you">{m.q}</p>
@@ -152,6 +213,16 @@ export function Chat({ orders, data, lastDate }: { orders: Order[]; data: AppDat
       <div className="chat-questions">
         {QUESTIONS.map((x, i) => <button key={x.q} onClick={() => ask(i)}>{x.q}</button>)}
       </div>
+      <form className="chat-input" onSubmit={(e) => {
+        e.preventDefault();
+        const q = typed.trim();
+        if (!q || thinking) return;
+        show(q, answer(q, data, filters, lastDate));
+        setTyped('');
+      }}>
+        <input aria-label="Your question" placeholder="Ask, e.g. late orders in Hamburg" maxLength={200} value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <button type="submit" className="primary" disabled={!typed.trim() || thinking}>Ask</button>
+      </form>
     </aside>
   );
 }
