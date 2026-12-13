@@ -61,7 +61,8 @@ def test_gold_copy_has_no_changed_by_and_mirrors_bronze(table, gold):
 def test_app_categories_are_known_categories():
     """wb.forecast_override.category_code must be a category_en value of the model (Product, Demand Forecast)."""
     sys.path.insert(0, str(ROOT))
-    from generator.categories_de import CATEGORY_DE  # keys = category_en of ref_category_translation
+    # CATEGORY_DE keys = category_en of ref_category_translation
+    from generator.categories_de import CATEGORY_DE
 
     data = json.loads(FIXTURES.read_text(encoding="utf-8"))
     used = {r["category"] for r in data["forecast"]} | {r["category"] for r in data["reorder"]}
