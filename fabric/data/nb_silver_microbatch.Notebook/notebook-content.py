@@ -28,10 +28,10 @@ from pyspark.sql import functions as F
 
 INGEST = ["nb_ingest_events"]
 STEPS = ["nb_silver_ref", "nb_silver_master", "nb_silver_orders", "nb_silver_events", "nb_silver_review",
-         "nb_gold_load_dims", "nb_gold_load_facts"]
+         "nb_gold_load_dims", "nb_gold_load_facts", "nb_gold_load_wb"]
 BRONZE_TABLES = ["wms_event", "carrier_event", "shop_customer", "shop_material", "shop_vendor", "shop_sales_order_header",
                  "shop_sales_order_item", "shop_payment", "shop_review", "ref_geography_de", "ref_holiday_de",
-                 "ref_category_translation"]
+                 "ref_category_translation", "wb_reorder_policy", "wb_forecast_override", "wb_delivery_flag"]
 TIMEOUT_S = 1800
 
 RUN_ID = "mb-" + dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6]

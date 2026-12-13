@@ -1,0 +1,61 @@
+{
+  "runtime": "PYTHON",
+  "functionsMetadata": [
+    {
+      "name": "delivery_flag",
+      "scriptFile": "function_app.py",
+      "bindings": [
+        {"methods": ["POST"], "route": "", "authLevel": "Anonymous", "name": "req", "direction": "In", "type": "HttpTrigger"},
+        {"itemType": null, "subType": "FabricSqlConnection", "alias": "sqldbshop", "name": "sqldbshop", "direction": "In", "type": "FabricItem"}
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.1.0",
+        "fabricFunctionParameters": [
+          {"dataType": "str", "name": "orderId"},
+          {"dataType": "str", "name": "flagType"},
+          {"dataType": "str", "name": "comment"}
+        ],
+        "fabricFunctionReturnType": "dict"
+      }
+    },
+    {
+      "name": "forecast_override",
+      "scriptFile": "function_app.py",
+      "bindings": [
+        {"methods": ["POST"], "route": "", "authLevel": "Anonymous", "name": "req", "direction": "In", "type": "HttpTrigger"},
+        {"itemType": null, "subType": "FabricSqlConnection", "alias": "sqldbshop", "name": "sqldbshop", "direction": "In", "type": "FabricItem"}
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.1.0",
+        "fabricFunctionParameters": [
+          {"dataType": "str", "name": "categoryCode"},
+          {"dataType": "str", "name": "warehouseCode"},
+          {"dataType": "str", "name": "weekStart"},
+          {"dataType": "int", "name": "overrideQty"},
+          {"dataType": "str", "name": "reason"}
+        ],
+        "fabricFunctionReturnType": "dict"
+      }
+    },
+    {
+      "name": "reorder_policy",
+      "scriptFile": "function_app.py",
+      "bindings": [
+        {"methods": ["POST"], "route": "", "authLevel": "Anonymous", "name": "req", "direction": "In", "type": "HttpTrigger"},
+        {"itemType": null, "subType": "FabricSqlConnection", "alias": "sqldbshop", "name": "sqldbshop", "direction": "In", "type": "FabricItem"}
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.1.0",
+        "fabricFunctionParameters": [
+          {"dataType": "str", "name": "warehouseCode"},
+          {"dataType": "str", "name": "materialId"},
+          {"dataType": "int", "name": "reorderPoint"},
+          {"dataType": "int", "name": "safetyStock"},
+          {"dataType": "int", "name": "maxStock"},
+          {"dataType": "str", "name": "note"}
+        ],
+        "fabricFunctionReturnType": "dict"
+      }
+    }
+  ]
+}

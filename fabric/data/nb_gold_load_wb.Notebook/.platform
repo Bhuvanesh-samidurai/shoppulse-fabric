@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_gold_load_wb",
+    "description": "Bronze wb_* (mirrored write-back tables) -> Gold wb_*: current rows, no changed_by. Owner: DE1."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "3ab88387-fcba-42b1-9af3-60dd37e0c16d"
+  }
+}
