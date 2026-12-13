@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { num } from './ui';
 
 /** Category codes read as words; the value used for filtering stays unchanged. */
-export const words = (s: string) => s.replaceAll('_', ' ');
+const SPELLING: Record<string, string> = { fashio: 'fashion', costruction: 'construction' }; // typos in the source category codes
+export const words = (s: string) => s.replace(/fashio(?=_)|costruction/g, (t) => SPELLING[t]).replaceAll('_', ' ');
 
 export function Kpi({ label, value, delta, goodWhenUp = true, points = false }: {
   label: string; value: string; delta?: number | null; goodWhenUp?: boolean; points?: boolean;
