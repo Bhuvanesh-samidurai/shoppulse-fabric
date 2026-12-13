@@ -17,12 +17,12 @@ export function OperationsScreen({ data, orders, period, warehouse, onWarehouse 
   return (
     <div className="screen">
       <div className="kpis six">
-        <TrendCard {...period} label="On-time delivery" icon="clock" measure="onTime" format={(v) => pct(v)} />
+        <TrendCard {...period} label="On time" icon="clock" measure="onTime" format={(v) => pct(v)} />
         <TrendCard {...period} label="Shipped in full" icon="box" measure="inFull" format={(v) => pct(v)} />
         <TrendCard {...period} label="Pick to ship" icon="truck" measure="pickToShip" format={(v) => `${num(v, 1)} h`} goodWhenUp={false} />
         <TrendCard {...period} label="Return rate" icon="back" measure="returnRate" format={(v) => pct(v)} goodWhenUp={false} />
         <TrendCard {...period} label="Refunds" icon="tag" measure="refunds" format={(v) => `€${num(v)}`} goodWhenUp={false} />
-        <TrendCard {...period} label="Freight charged" icon="cart" measure="freight" format={(v) => `€${num(v)}`} />
+        <TrendCard {...period} label="Freight" icon="cart" measure="freight" format={(v) => `€${num(v)}`} />
       </div>
       <div className="toolbar">
         {data.warehouses.map((w) => (

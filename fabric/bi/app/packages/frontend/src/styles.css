@@ -332,3 +332,4 @@ tr.detail td { background: var(--soft); padding: 6px 10px 14px; }
 .orders td:not(:nth-child(2)):not(:nth-child(5)) { white-space: nowrap; }
 .override .pick { align-items: center; text-align: left; }
 .override .pick strong { white-space: nowrap; }
+.kpis.six .stat-label { white-space: nowrap; }
