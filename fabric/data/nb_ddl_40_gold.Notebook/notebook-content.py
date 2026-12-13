@@ -1696,6 +1696,193 @@ SPECS = json.loads(r'''[
   ],
   "scd": "none",
   "unknown_member": false
+ },
+ {
+  "table": "gold.wb_delivery_flag",
+  "lakehouse": "lh_gold",
+  "schema": "dbo",
+  "name": "wb_delivery_flag",
+  "version": "1.0.0",
+  "columns": [
+   [
+    "order_id",
+    "string",
+    false
+   ],
+   [
+    "flag_type",
+    "string",
+    false
+   ],
+   [
+    "comment",
+    "string",
+    true
+   ],
+   [
+    "changed_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_updated_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_run_id",
+    "string",
+    false
+   ]
+  ],
+  "partition_by": [],
+  "properties": {
+   "delta.enableChangeDataFeed": "true",
+   "delta.logRetentionDuration": "interval 7 days",
+   "delta.deletedFileRetentionDuration": "interval 2 days"
+  },
+  "constraints": {
+   "flag_type_values": "flag_type IN ('INVESTIGATE', 'CUSTOMER_CONTACTED', 'CARRIER_CLAIM', 'RESOLVED')"
+  },
+  "primary_key": [
+   "order_id"
+  ],
+  "scd": "none",
+  "unknown_member": false
+ },
+ {
+  "table": "gold.wb_forecast_override",
+  "lakehouse": "lh_gold",
+  "schema": "dbo",
+  "name": "wb_forecast_override",
+  "version": "1.0.0",
+  "columns": [
+   [
+    "category_code",
+    "string",
+    false
+   ],
+   [
+    "warehouse_code",
+    "string",
+    false
+   ],
+   [
+    "week_start",
+    "date",
+    false
+   ],
+   [
+    "override_qty",
+    "int",
+    false
+   ],
+   [
+    "reason",
+    "string",
+    false
+   ],
+   [
+    "changed_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_updated_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_run_id",
+    "string",
+    false
+   ]
+  ],
+  "partition_by": [],
+  "properties": {
+   "delta.enableChangeDataFeed": "true",
+   "delta.logRetentionDuration": "interval 7 days",
+   "delta.deletedFileRetentionDuration": "interval 2 days"
+  },
+  "constraints": {
+   "override_qty_not_negative": "override_qty >= 0"
+  },
+  "primary_key": [
+   "category_code",
+   "warehouse_code",
+   "week_start"
+  ],
+  "scd": "none",
+  "unknown_member": false
+ },
+ {
+  "table": "gold.wb_reorder_policy",
+  "lakehouse": "lh_gold",
+  "schema": "dbo",
+  "name": "wb_reorder_policy",
+  "version": "1.0.0",
+  "columns": [
+   [
+    "warehouse_code",
+    "string",
+    false
+   ],
+   [
+    "material_id",
+    "string",
+    false
+   ],
+   [
+    "reorder_point",
+    "int",
+    false
+   ],
+   [
+    "safety_stock",
+    "int",
+    false
+   ],
+   [
+    "max_stock",
+    "int",
+    false
+   ],
+   [
+    "note",
+    "string",
+    true
+   ],
+   [
+    "changed_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_updated_at",
+    "timestamp",
+    false
+   ],
+   [
+    "_run_id",
+    "string",
+    false
+   ]
+  ],
+  "partition_by": [],
+  "properties": {
+   "delta.enableChangeDataFeed": "true",
+   "delta.logRetentionDuration": "interval 7 days",
+   "delta.deletedFileRetentionDuration": "interval 2 days"
+  },
+  "constraints": {
+   "levels_ordered": "safety_stock >= 0 AND reorder_point >= safety_stock AND max_stock >= reorder_point"
+  },
+  "primary_key": [
+   "warehouse_code",
+   "material_id"
+  ],
+  "scd": "none",
+  "unknown_member": false
  }
 ]''')
 for s in SPECS:

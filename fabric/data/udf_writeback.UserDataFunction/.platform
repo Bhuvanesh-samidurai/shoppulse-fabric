@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "UserDataFunction",
+    "displayName": "udf_writeback",
+    "description": "Write-back for the Fabric App: three functions, each EXECUTEs a wb.usp_set_* procedure as the signed-in user. Owner: DE1."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "c1f0a2b6-5d3e-4f7a-9b18-2e6d4a7c9e31"
+  }
+}

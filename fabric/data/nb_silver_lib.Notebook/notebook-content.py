@@ -800,6 +800,20 @@ def build_fact_review(review, base):
                      F.coalesce("_wk", F.lit(-1).cast("bigint")).alias("warehouse_key"),
                      "score", "has_comment", "language", "sentiment_label", "sentiment_score", "topic"), {}
 
+
+# Write-back tables (#166): current rows of the mirrored bronze.wb_* -> gold.wb_*, WITHOUT changed_by (personal data).
+# changed_at = valid_from of the current row. A row whose valid_to is not the open end (9999-12-31) is history, not current.
+WB_COLUMNS = {
+    "wb_reorder_policy": ["warehouse_code", "material_id", "reorder_point", "safety_stock", "max_stock", "note"],
+    "wb_forecast_override": ["category_code", "warehouse_code", "week_start", "override_qty", "reason"],
+    "wb_delivery_flag": ["order_id", "flag_type", "comment"],
+}
+
+
+def build_wb(table, bronze):
+    current = bronze.filter(F.col("valid_to") >= F.lit("9999-01-01").cast("timestamp"))
+    return current.select(*WB_COLUMNS[table], F.col("valid_from").alias("changed_at")), {}
+
 # METADATA ********************
 
 # META {
