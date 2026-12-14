@@ -144,7 +144,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Avg pick-to-ship hours by month'"
+                  "Value": "'Pick-to-ship hours by month'"
                 }
               }
             }

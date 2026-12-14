@@ -454,14 +454,14 @@ def line(page, pos, values, alt, *, title=None, categories=MONTHS, area=True, co
     page.add('lineChart', pos, roles={'Category': categories, 'Y': values}, sort=order, title=title, alt=alt, objects=objects)
 
 
-def table_visual(page, pos, columns, title, alt, *, sort=None, filters=None, bars=()):
+def table_visual(page, pos, columns, title, alt, *, sort=None, filters=None, bars=(), totals=False):
     """columns: (projection, heading, width). Fixed widths that fit the card, so nothing scrolls sideways."""
     values = [{**p, 'displayName': heading} for p, heading, _ in columns]
     objects = {'columnWidth': [{'properties': {'value': num(w)}, 'selector': {'metadata': p['queryRef']}} for p, _, w in columns],
                'columnHeaders': props(autoSizeColumnWidth=yes(False), wordWrap=yes(), fontSize=num(10), fontColor=colour(MUTED), backColor=colour(WHITE)),
                'values': props(fontSize=num(10), wordWrap=yes(), fontColorPrimary=colour(NAVY), backColorPrimary=colour(WHITE), fontColorSecondary=colour(NAVY), backColorSecondary=colour('#F7F6FD')),
                'grid': props(gridVertical=yes(False), rowPadding=num(3)),
-               'total': props(totals=yes(False))}
+               'total': props(totals=yes(totals), fontSize=num(10), fontColor=colour(NAVY))}
     if bars:
         objects['columnFormatting'] = [{'properties': {'dataBars': {'positiveColor': colour(PERI), 'negativeColor': colour(ORANGE), 'axisColor': colour(WHITE), 'reverseDirection': yes(False), 'hideText': yes(False)}},
                                         'selector': {'metadata': ref}} for ref in bars]
@@ -520,7 +520,7 @@ def fulfilment(page):
     background('bg_fulfilment_17200003.png', 'Fulfilment and warehouse', 'Speed, completeness and stock by warehouse', cards,
                [(450, 108, 'OTIF', ['on time', 'and in full']), (692, 108, 'In full', ['all items', 'shipped'])])
     chrome(page, ['date', 'carrier'])
-    kpi(page, 24, 290, 'Avg Pick-to-Ship Hours', 'Avg pick-to-ship hours')
+    kpi(page, 24, 290, 'Avg Pick-to-Ship Hours', 'Pick-to-ship hours')
     ring(page, 326, 'OTIF Ring', 'OTIF rate drawn as a ring')
     ring(page, 568, 'In-Full Ring', 'In-full rate drawn as a ring')
     kpi(page, 810, 220, 'Stock On Hand', 'Stock on hand', change=False)
@@ -617,7 +617,7 @@ def demand(page):
         (col('Demand Forecast', 'Category EN'), 'Category', 112), (col('Warehouse', 'Warehouse Name'), 'Warehouse', 112),
         (meas('Actual Units Last 28 Days'), 'Last 28', 46), (meas('Forecast Units'), 'Next 28', 46), (meas('Forecast vs Last 28 Days %'), 'Change', 70)],
         'Last and next 28 days', 'Units sold and forecast by category and warehouse',
-        sort={'field': m('Forecast Units'), 'direction': 'Descending'}, filters=old_filters('1c98fe7f'))
+        sort={'field': m('Forecast Units'), 'direction': 'Descending'}, filters=old_filters('1c98fe7f'), totals=True)
     table_visual(page, (38, 472, 732, 188), [
         (col('Warehouse', 'Warehouse Name'), 'Warehouse', 132), (col('Reorder Recommendation', 'Product ID'), 'Product', 218),
         (col('Product', 'Category EN'), 'Category', 110), (col('Reorder Recommendation', 'On Hand Qty'), 'On hand', 55),

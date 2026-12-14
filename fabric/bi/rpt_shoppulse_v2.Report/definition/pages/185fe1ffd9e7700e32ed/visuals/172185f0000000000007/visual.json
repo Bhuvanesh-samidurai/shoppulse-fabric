@@ -204,7 +204,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Avg pick-to-ship hours'"
+                  "Value": "'Pick-to-ship hours'"
                 }
               }
             },
@@ -283,7 +283,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Avg pick-to-ship hours, with the latest complete month against the month before'"
+                  "Value": "'Pick-to-ship hours, with the latest complete month against the month before'"
                 }
               }
             }
