@@ -1,0 +1,29 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json",
+  "items": [
+    {
+      "name": "filtersOpen832d71"
+    },
+    {
+      "name": "filtersClosed832d71"
+    },
+    {
+      "name": "filtersOpen185fe1"
+    },
+    {
+      "name": "filtersClosed185fe1"
+    },
+    {
+      "name": "filtersOpen9c36da"
+    },
+    {
+      "name": "filtersClosed9c36da"
+    },
+    {
+      "name": "filtersOpen64fef9"
+    },
+    {
+      "name": "filtersClosed64fef9"
+    }
+  ]
+}

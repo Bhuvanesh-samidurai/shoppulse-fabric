@@ -1,0 +1,49 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/1.4.0/schema.json",
+  "displayName": "Filters open: Fulfilment and warehouse",
+  "name": "filtersOpen185fe1",
+  "options": {
+    "targetVisualNames": [
+      "172185f0000000000003",
+      "172185f0000000000004",
+      "172185f0000000000005",
+      "172185f0000000000006"
+    ],
+    "applyOnlyToTargetVisuals": true,
+    "suppressData": true
+  },
+  "explorationState": {
+    "version": "1.3",
+    "activeSection": "185fe1ffd9e7700e32ed",
+    "sections": {
+      "185fe1ffd9e7700e32ed": {
+        "visualContainers": {
+          "172185f0000000000003": {
+            "singleVisual": {
+              "visualType": "image",
+              "objects": {}
+            }
+          },
+          "172185f0000000000004": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "objects": {}
+            }
+          },
+          "172185f0000000000005": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {}
+            }
+          },
+          "172185f0000000000006": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {}
+            }
+          }
+        }
+      }
+    }
+  }
+}

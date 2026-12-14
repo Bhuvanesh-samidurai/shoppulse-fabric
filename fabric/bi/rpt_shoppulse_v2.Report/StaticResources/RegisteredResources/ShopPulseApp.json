@@ -1,0 +1,96 @@
+{
+  "name": "ShopPulseApp.json",
+  "dataColors": [
+    "#6C7AE0",
+    "#2B2D6E",
+    "#E69F00",
+    "#009E73",
+    "#CC79A7",
+    "#D55E00",
+    "#56B4E9",
+    "#000000"
+  ],
+  "good": "#009E73",
+  "neutral": "#E69F00",
+  "bad": "#D55E00",
+  "background": "#FFFFFF",
+  "foreground": "#2B2D6E",
+  "tableAccent": "#6C7AE0",
+  "textClasses": {
+    "title": {
+      "fontSize": 13,
+      "color": "#2B2D6E",
+      "fontFace": "Segoe UI Semibold"
+    },
+    "label": {
+      "fontSize": 11,
+      "color": "#5B5E86",
+      "fontFace": "Segoe UI"
+    },
+    "callout": {
+      "fontSize": 26,
+      "color": "#2B2D6E",
+      "fontFace": "Segoe UI Semibold"
+    },
+    "header": {
+      "fontSize": 12,
+      "color": "#2B2D6E",
+      "fontFace": "Segoe UI Semibold"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": false
+          }
+        ],
+        "border": [
+          {
+            "show": false,
+            "radius": 12
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "title": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#2B2D6E"
+              }
+            },
+            "fontSize": 13
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#FFF3EB"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#FFF3EB"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

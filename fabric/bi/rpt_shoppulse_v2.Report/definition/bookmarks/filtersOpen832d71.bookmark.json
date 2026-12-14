@@ -1,0 +1,63 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/1.4.0/schema.json",
+  "displayName": "Filters open: Executive overview",
+  "name": "filtersOpen832d71",
+  "options": {
+    "targetVisualNames": [
+      "172832d0000000000003",
+      "172832d0000000000004",
+      "172832d0000000000005",
+      "172832d0000000000006",
+      "172832d0000000000007",
+      "172832d0000000000008"
+    ],
+    "applyOnlyToTargetVisuals": true,
+    "suppressData": true
+  },
+  "explorationState": {
+    "version": "1.3",
+    "activeSection": "832d7172afa523e001d6",
+    "sections": {
+      "832d7172afa523e001d6": {
+        "visualContainers": {
+          "172832d0000000000003": {
+            "singleVisual": {
+              "visualType": "image",
+              "objects": {}
+            }
+          },
+          "172832d0000000000004": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "objects": {}
+            }
+          },
+          "172832d0000000000005": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {}
+            }
+          },
+          "172832d0000000000006": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {}
+            }
+          },
+          "172832d0000000000007": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {}
+            }
+          },
+          "172832d0000000000008": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {}
+            }
+          }
+        }
+      }
+    }
+  }
+}

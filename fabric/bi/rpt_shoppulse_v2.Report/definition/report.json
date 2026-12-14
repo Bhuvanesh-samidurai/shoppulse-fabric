@@ -1,0 +1,127 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+  "themeCollection": {
+    "baseTheme": {
+      "name": "Fluent2-CY26SU10",
+      "reportVersionAtImport": {
+        "visual": "2.11.0",
+        "report": "3.4.0",
+        "page": "2.3.1"
+      },
+      "type": "SharedResources"
+    },
+    "customTheme": {
+      "name": "ShopPulseApp.json",
+      "reportVersionAtImport": {
+        "visual": "2.11.0",
+        "report": "3.4.0",
+        "page": "2.3.1"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "resourcePackages": [
+    {
+      "name": "SharedResources",
+      "type": "SharedResources",
+      "items": [
+        {
+          "name": "Fluent2-CY26SU10",
+          "path": "BaseThemes/Fluent2-CY26SU10.json",
+          "type": "BaseTheme"
+        }
+      ]
+    },
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "ShopPulseApp.json",
+          "path": "ShopPulseApp.json",
+          "type": "CustomTheme"
+        },
+        {
+          "name": "bg_overview_17200001.png",
+          "path": "bg_overview_17200001.png",
+          "type": "Image"
+        },
+        {
+          "name": "drawer_date_carrier_state_category_17200002.png",
+          "path": "drawer_date_carrier_state_category_17200002.png",
+          "type": "Image"
+        },
+        {
+          "name": "bg_fulfilment_17200003.png",
+          "path": "bg_fulfilment_17200003.png",
+          "type": "Image"
+        },
+        {
+          "name": "drawer_date_carrier_17200002.png",
+          "path": "drawer_date_carrier_17200002.png",
+          "type": "Image"
+        },
+        {
+          "name": "bg_carrier_17200004.png",
+          "path": "bg_carrier_17200004.png",
+          "type": "Image"
+        },
+        {
+          "name": "drawer_date_warehouse_state_17200002.png",
+          "path": "drawer_date_warehouse_state_17200002.png",
+          "type": "Image"
+        },
+        {
+          "name": "bg_voice_17200005.png",
+          "path": "bg_voice_17200005.png",
+          "type": "Image"
+        },
+        {
+          "name": "drawer_date_carrier_category_17200002.png",
+          "path": "drawer_date_carrier_category_17200002.png",
+          "type": "Image"
+        },
+        {
+          "name": "bg_risk_17200006.png",
+          "path": "bg_risk_17200006.png",
+          "type": "Image"
+        },
+        {
+          "name": "bg_demand_17200007.png",
+          "path": "bg_demand_17200007.png",
+          "type": "Image"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "useStylableVisualContainerHeader": true,
+    "exportDataMode": "AllowSummarized",
+    "defaultDrillFilterOtherVisuals": true,
+    "allowChangeFilterTypes": true,
+    "useEnhancedTooltips": true,
+    "useDefaultAggregateDisplayName": true
+  },
+  "objects": {
+    "outspacePane": [
+      {
+        "properties": {
+          "expanded": {
+            "expr": {
+              "Literal": {
+                "Value": "false"
+              }
+            }
+          },
+          "visible": {
+            "expr": {
+              "Literal": {
+                "Value": "false"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}
