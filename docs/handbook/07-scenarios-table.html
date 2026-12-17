@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopPulse business scenarios</title>
+<style>
+  body{font:14px/1.45 "Segoe UI",system-ui,sans-serif;margin:24px;color:#1b2430;background:#fff}
+  h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px}
+  p{margin:4px 0 14px;color:#4a5565}
+  .wrap{overflow-x:auto}
+  table{border-collapse:collapse;min-width:1100px;width:100%}
+  th,td{border:1px solid #d5dbe3;padding:8px 10px;vertical-align:top;text-align:left}
+  th{background:#117865;color:#fff;position:sticky;top:0}
+  tbody tr:nth-child(even){background:#f4f8f7}
+  td b{display:block;margin-bottom:3px}
+  .t{display:inline-block;border-radius:10px;padding:1px 8px;margin:0 3px 3px 0;font-size:12px;font-weight:600}
+  .pbi{background:#fdf0c3}.app{background:#dbe4ff}.cop{background:#f0ddf7}.da{background:#d3f1e6}.rt{background:#ffe0cc}
+  .yes{color:#0b6b3a;font-weight:600}.part{color:#9a5b00;font-weight:600}.no{color:#a1261b;font-weight:600}
+  ol{margin:0;padding-left:18px}
+</style>
+</head>
+<body>
+<h1>ShopPulse: business scenarios</h1>
+<p>Who asks what, which tools answer it, how it is set up and secured, and what exists today. The combined flows are designs, not built or tested.
+<span class="yes">Ready</span> = the data and pieces exist &middot; <span class="part">Partly</span> = some exist &middot; <span class="no">To build</span> = the key piece is missing.</p>
+
+<div class="wrap">
+<table>
+<thead><tr><th>#</th><th>Scenario, user, question</th><th>Tools and the job of each</th><th>How it flows</th><th>Setup</th><th>Security</th><th>In ShopPulse today</th><th>Watch out</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><b>Monday regional review</b>Regional manager<br>"How did last week go in my state?"</td>
+<td><span class="t pbi">Power BI</span> the numbers<br><span class="t cop">Copilot</span> summary and follow-ups</td>
+<td><ol><li>Open overview report</li><li>Ask Copilot what changed</li><li>Drill into the visual</li></ol></td>
+<td>Share report; turn on Copilot; clear field names and descriptions in the model</td>
+<td>Row security by state; read only</td>
+<td><span class="part">Partly</span>: report and roles exist, Copilot not set up</td>
+<td>Copilot wording needs checking against the visual</td></tr>
+
+<tr><td>2</td><td><b>Late orders</b>Operations manager<br>"Why are late orders up in Bavaria?"</td>
+<td><span class="t pbi">Power BI</span> spot it<br><span class="t app">Fabric App</span> ask and act<br><span class="t da">Data agent</span> break it down</td>
+<td><ol><li>Report shows the rise</li><li>Button opens app, filtered</li><li>Agent splits by carrier, warehouse, handling hours</li><li>Flag orders</li></ol></td>
+<td>Agent on the semantic model; app calls it; Flag calls <code>udf_writeback</code></td>
+<td>Agent runs as the user; Execute only; flag history in SQL</td>
+<td><span class="part">Partly</span>: flag write-back proven in the portal; app-to-agent not built</td>
+<td>Shows what moved together, not proven cause</td></tr>
+
+<tr><td>3</td><td><b>Claim against a carrier</b>Logistics lead<br>"Which delayed parcels should we claim?"</td>
+<td><span class="t pbi">Power BI</span> carrier delays<br><span class="t app">Fabric App</span> mark claims</td>
+<td><ol><li>Filter late orders per carrier</li><li>Flag as CARRIER_CLAIM</li><li>Export the list for the carrier</li></ol></td>
+<td>Carrier page; app list with the flag action</td>
+<td>Logistics role only; who flagged is recorded</td>
+<td><span class="part">Partly</span>: flag type exists; list is from a snapshot</td>
+<td>Carrier differences in this data are mostly chance</td></tr>
+
+<tr><td>4</td><td><b>Contact the customer</b>Service agent<br>"Which open orders will miss the promise date?"</td>
+<td><span class="t app">Fabric App</span> risk list and flag</td>
+<td><ol><li>Open risk orders</li><li>Call or mail outside the app</li><li>Flag CUSTOMER_CONTACTED, later RESOLVED</li></ol></td>
+<td>Daily scoring; app risk screen</td>
+<td>App shows pseudonymous order ids, no names; contact details stay in the shop system</td>
+<td><span class="part">Partly</span>: scores and flag types exist; snapshot only</td>
+<td>Purchase-stage risk model is weak (AUC 0.699)</td></tr>
+
+<tr><td>5</td><td><b>Peak demand</b>Planner<br>"Will we have enough for Black Friday?"</td>
+<td><span class="t pbi">Power BI</span> forecast against actual<br><span class="t app">Fabric App</span> override</td>
+<td><ol><li>Compare forecast and actual</li><li>Enter weekly override by category and warehouse</li><li>Next scoring run uses it</li></ol></td>
+<td>Forecast page; override screen; scoring pipeline</td>
+<td>Planners only; history kept in temporal table</td>
+<td><span class="part">Partly</span>: override rule is in the code; save from app not proven</td>
+<td>Weekly forecast error about 64%: treat as a hint</td></tr>
+
+<tr><td>6</td><td><b>Reorder rules</b>Inventory manager<br>"What should I reorder?"</td>
+<td><span class="t pbi">Power BI</span> stock position<br><span class="t app">Fabric App</span> change the rule<br><span class="t da">Data agent</span> quick look-ups</td>
+<td><ol><li>List items under reorder point</li><li>Ask agent for one product's history</li><li>Save new safety stock and maximum</li></ol></td>
+<td>Recommendation table; reorder screen</td>
+<td>SQL checks safety &le; reorder point &le; maximum</td>
+<td><span class="part">Partly</span>: recommendation and procedure exist</td>
+<td>Simulated stock events; no purchase order is created</td></tr>
+
+<tr><td>7</td><td><b>Question in Teams</b>Director<br>"Top categories and return rate this month?"</td>
+<td><span class="t da">Data agent</span> answers<br><span class="t cop">Microsoft 365 Copilot</span> where it is asked<br><span class="t pbi">Power BI</span> detail</td>
+<td><ol><li>Ask in Copilot</li><li>Agent answers</li><li>Open the report to check</li></ol></td>
+<td>Publish agent to the Agent Store; share agent and data</td>
+<td>Licence per user, same tenant, row security applies</td>
+<td><span class="part">Partly</span>: agent published, not connected to Microsoft 365 Copilot</td>
+<td>Charts from the agent show only inside Fabric</td></tr>
+
+<tr><td>8</td><td><b>Sudden drop in picks</b>Shift lead<br>"What happened in HAM in the last hour?"</td>
+<td><span class="t rt">Real-time dashboard + Activator</span> detect<br><span class="t da">Data agent</span> explain<br><span class="t app">Fabric App</span> ticket</td>
+<td><ol><li>Anomaly function flags the drop</li><li>Alert sent with link</li><li>Ask agent (KQL source)</li><li>Raise ticket</li></ol></td>
+<td>Activator on the KQL function; KQL source on the agent; ticket table and screen</td>
+<td>No personal data in alerts; duty role only</td>
+<td><span class="no">To build</span>: alert tested once; no ticket feature</td>
+<td>Drop detection not tested against a real baseline</td></tr>
+
+<tr><td>9</td><td><b>Unhappy customers</b>Quality manager<br>"What do bad reviews complain about?"</td>
+<td><span class="t pbi">Power BI</span> topics and scores<br><span class="t da">Data agent</span> count by topic<br><span class="t app">Fabric App</span> assign follow-up</td>
+<td><ol><li>See topic trend</li><li>Ask for the worst topic by warehouse</li><li>Create a follow-up task</li></ol></td>
+<td>Review page; agent on review facts; task screen</td>
+<td>Gold holds score and topic only, never review text</td>
+<td><span class="part">Partly</span>: topics exist; no task feature</td>
+<td>Carrier and category slicers do not filter reviews</td></tr>
+
+<tr><td>10</td><td><b>Is the data fresh and right?</b>Any manager<br>"This number looks wrong"</td>
+<td><span class="t pbi">Power BI</span> or <span class="t app">App</span> report it<br><span class="t cop">Copilot</span> explain the measure</td>
+<td><ol><li>Check "data as of"</li><li>Raise a data concern</li><li>Data team traces lineage and fixes</li></ol></td>
+<td>Concern button and table; lineage tool; run log</td>
+<td>Everyone can raise; only data team closes</td>
+<td><span class="no">To build</span>: run log and lineage tool exist; no concern button</td>
+<td>This is where your builder agents help, after the fact</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Which tool for which job</h2>
+<div class="wrap">
+<table>
+<thead><tr><th>Need</th><th>Power BI</th><th>Fabric App</th><th>Microsoft Copilot</th><th>Data agent</th></tr></thead>
+<tbody>
+<tr><td>See trends and drill down</td><td class="yes">Best</td><td>Possible, coded</td><td>Helps</td><td>Single answers</td></tr>
+<tr><td>Ask in own words</td><td>Through Copilot</td><td>Needs a backend</td><td class="yes">Best for general</td><td class="yes">Best for your rules</td></tr>
+<tr><td>Change or record something</td><td>Only with translytical task flows</td><td class="yes">Best</td><td>Needs extra build</td><td class="no">No, read only</td></tr>
+<tr><td>Guided step-by-step process</td><td>Weak</td><td class="yes">Best</td><td>No</td><td>No</td></tr>
+<tr><td>Build effort</td><td>Low to medium</td><td>High</td><td>Low</td><td>Medium</td></tr>
+<tr><td>Changing it later</td><td>Drag and drop</td><td>Code</td><td>Settings and model</td><td>Instructions and tests</td></tr>
+</tbody>
+</table>
+</div>
+</body>
+</html>
