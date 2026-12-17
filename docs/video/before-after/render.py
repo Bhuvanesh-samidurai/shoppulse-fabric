@@ -3,7 +3,6 @@
 Edit PAGES below (opening card text is in the HTML), then run:  python render.py
 """
 import base64
-import io
 import json
 import subprocess
 from pathlib import Path
