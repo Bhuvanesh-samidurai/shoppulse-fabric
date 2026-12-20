@@ -64,6 +64,24 @@ Check each, in this order.
 
 `infra/secrets/*.env` belong to the old tenant's identities; they will not work in a new tenant, so they do not need to be kept for reuse.
 
+## What happens to identities, Key Vault and capacity
+
+Entra ID and the Azure subscription are separate. Written 2026-12-20 from general knowledge, **not checked against Microsoft's pages**: confirm the starred rows in the Azure portal before relying on them.
+
+| Item | After the subscription ends |
+|---|---|
+| Entra tenant, agent identities (`sp-agent-*`), app registrations | Probably stay, because the tenant is not part of the subscription (*) |
+| Azure role assignments for those identities | Lost, because they are attached to subscription resources |
+| Key Vault and its secrets | Lost. A cancelled subscription usually keeps resources about 90 days, then deletes them (*) |
+| Paid F capacity (the AI workspaces) | Gone, because it is an Azure resource |
+| Fabric trial capacity | Independent of the subscription. Ends on its own, around late January 2027 (*) |
+| Workspace content (data, ML models, data agent, hand-made items) | Unusable once no capacity exists |
+| GitHub code, issues, PRs | Stay |
+
+- The identities' secrets sit in `infra/secrets/*.env`. Without a capacity and workspace role assignments they have nothing to sign in to. A new tenant needs new identities, so nothing has to be saved except the Key Vault values.
+- Read the pseudonym salts out of Key Vault and keep them privately. They cannot be regenerated without changing every customer pseudonym. Never paste them into chat or files.
+- Workspaces can be moved between the trial and the paid F capacity. Use the paid F capacity only for tests that need it (the data agent needs F2 or higher) while the subscription is alive, then move the workspaces back or pause it.
+
 ## First request in a new tenant
 
 Say: "Act as the Manager. We have a new tenant. Follow `docs/handbook/02-rebuild-guide.md` step by step, stop at every step that needs my sign-in, and note every place the guide was wrong." Then fix the guide while it is fresh.
