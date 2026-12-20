@@ -17,6 +17,8 @@
 
 | [07-scenarios-table.html](07-scenarios-table.html) | Ten scenarios in one detailed table (open in a browser) | Designs, not built |
 
+| [09-acting-as-the-agents.md](09-acting-as-the-agents.md) | How to ask Claude to act as each agent after the Azure subscription ends, and the backup list | Written |
+
 Start with 01, then 04, then read A to D in order. In A to D, **(stated)** means the reason is written in the code or docs; **(inferred)** means it is a reading of the code. Written from `dev` commit `6d52c45` by four helper agents; only a sample of their claims was checked. Generated files (report JSON, DDL notebooks) are explained by pattern, not line by line.
 
 ## Bugs found while writing (nothing fixed)
